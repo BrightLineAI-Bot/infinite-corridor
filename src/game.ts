@@ -56,7 +56,7 @@ import { immersionThreat, ordinaryRing, immersionLootLevels, immersionExtraDrop,
 import { beastCatchUp, DAMAGE_REDUCTION, reductionGuard, THREAT_SIGIL, threatStep, threatMax, ensureThreatSigil, BEAST_THREAT, beastTorment, beastHealthTier, beastThreatReference, statPointTotal } from "./stages.ts";
 export { DAMAGE_REDUCTION, reductionGuard, THREAT_SIGIL, threatStep, threatMax, ensureThreatSigil } from "./stages.ts"; // defence pack: the curve lives beside the beast references (stages.ts)
 import { POTIONS, potionToDrink, potionHeal, potionsReady, craftPotion, notePotion, SUPPLY_RECIPES, supplyCraftable, suppliesReady, craftSupply, ELIXIR_DROPS, rollElixirKill, grantElixir } from "./potions.ts";
-import { relicDropClass } from "./relic-drops.ts"; // the Elixir as loot (potions.ts ELIXIR_DROPS) grades a kill as the relic drops do
+import { relicDropClass, RELIC_NOTICE } from "./relic-drops.ts"; // the Elixir as loot (potions.ts ELIXIR_DROPS) grades a kill as the relic drops do
 import { CACHE_PICKUP_VISUAL_MS, CHEST_OPEN_VISUAL_MS, SHOVEL_DIG_VISUAL_MS, STONE_PLACE_VISUAL_MS, CONSUME_VISUAL_MS, cancelCachePickupVisual, cancelConsumeVisual, normalizePersistentCachePickupVisual, normalizeConsumeVisual, normalizeHurtVisual, sampleCachePickupVisual, sampleConsumeVisual, sampleHurtVisual } from "./consume-visual.ts";
 import { DUNGEON_LADDER, ladderTier, ladderRoll, crossingLadder, ladderGuardian, entranceKind } from "./dungeon-ladder.ts";
 import { diveGate, subGate, underwaterGate, mechGate, droneGate, MECH, MECH_POWER, MECH_LAVA, MECH_WATER, MECH_VOID, DRONE, DRONE_LIFT, DRONE_FIZZLE, INTERIOR_TRAVERSAL, interiorCeilingHeight, interiorArchAt, droneForbiddenAt, droneZoneOf, GLIDER_FORBIDDEN, gliderForbiddenAt, TREE_GLIDE, treeGlideWindowAt, ensureMech, mechAbsorb, voidTick, tickMech, setEmpowered, mechEmpowered, setMechMode, mechPlateMax, frameState, frameCycleAfter, MECH_NOTES, mechCode, mechChangeNote, MECH_NOTE_WORDS } from "./vehicle-gates.ts";
@@ -1886,6 +1886,13 @@ export function autoRelicTail(save, q) {
   if (!r || !N.forge.includes(r.id)) return N.none;
   return save?.[r.field]?.[r.flag] === true ? N.open : N.shut;
 }
+// A piece the quiet line counts as a relic: a relic piece, or relic-tier gear (relic-drops.ts RELIC_TIER_DROPS).
+export const relicNoticed = (q) => isRelicPiece(q) || (!!q && typeof q === "object" && itemTier(q) === "relic");
+// The quiet line's words for a relic auto-salvage took (AUTO_SALVAGE.relicNotice.quiet): whether its forge recipe is open.
+export function autoRelicQuiet(save, q) {
+  const N = AUTO_SALVAGE.relicNotice, t = autoRelicTail(save, q);
+  return t === N.open ? N.quiet.open : t === N.shut ? N.quiet.shut : N.quiet.none;
+}
 // The banner for a relic drop auto-salvaged on arrival: { title, detail, kind }, or null when it is not a relic piece.
 export function autoRelicNotice(save, q) {
   if (!isRelicPiece(q)) return null; const N = AUTO_SALVAGE.relicNotice;
@@ -1930,10 +1937,13 @@ export function autoSalvageNow(save) {
   return out;
 }
 // "Auto-salvaged 4 items: +6 cinder iron" (one line however many; never per item).
+// (2026-12-31, RELIC_NOTICE) relics in the tally are counted on the same quiet line: "Auto-salvaged 3 items, 2 relics: +9 cinder
+// iron"; one relic alone is named, with whether its forge recipe is open (AUTO_SALVAGE.relicNotice.quiet), in place of its old banner.
 export function autoSalvageText(save, tally) {
-  const n = Math.max(0, Number(tally?.count) || 0);
+  const n = Math.max(0, Number(tally?.count) || 0), rel = Math.max(0, Number(tally?.relics) || 0);
   const paid = tally?.lumenDust > 0 ? `+${tally.lumenDust} lumen dust` : salvageYieldMode(save) === "lumenDust" ? salvagePaidText(save, tally) : `+${tally?.iron || 0} cinder iron`;
-  return `Auto-salvaged ${n} item${n === 1 ? "" : "s"}: ${paid}`;
+  if (n === 1 && rel === 1 && tally.relic) return `Auto-salvaged ${tally.relic.name} +${Math.max(0, Number(tally.relic.upgradeRank) || 0)}: ${paid} · ${isRelicPiece(tally.relic) ? autoRelicQuiet(save, tally.relic) : "relic"}`;
+  return `Auto-salvaged ${n} item${n === 1 ? "" : "s"}${rel ? `, ${rel} relic${rel === 1 ? "" : "s"}` : ""}: ${paid}`;
 }
 // Aperture Resonance: the number of Aperture bands reached beyond Resonant (tier 3), and what each one grants.
 // Defence pack (Tim, 2026-11-26): health is the endless defence axis, so each band also adds `hpShare` of maximum health
@@ -16078,18 +16088,35 @@ export class Game {
     if (!this.glyphNotice || (prev && this.glyphNotice === prev.text)) this.glyphNotice = t.text;
     return t.text;
   }
+  // A quiet line (RELIC_NOTICE) keeps merging while it is still the line shown (or waiting) and no older than coalesceMs of game
+  // time; with no clock yet (no frame run) only the first rule applies.
+  quietLive(prev) {
+    if (!prev || (this.message !== prev.text && this.glyphNotice !== prev.text)) return false;
+    const now = Number(this.lastUpdateNow), at = Number(prev.at);
+    return !Number.isFinite(now) || !Number.isFinite(at) || now - at <= RELIC_NOTICE.coalesceMs;
+  }
   // Auto-salvage (AUTO_SALVAGE): one line for everything it salvaged, merged with the line before while that line is still shown.
+  // Relic pieces are counted on it (2026-12-31: no banner of their own any more).
   noteAuto(list) {
-    const prev = this.autoTally, was = prev?.text, live = prev && (this.message === was || this.glyphNotice === was);
-    const t = live ? prev : { count: 0, iron: 0, lumenDust: 0, text: "" };
-    for (const r of list) { t.count++; t.iron += r.iron || 0; t.lumenDust += r.lumenDust || 0; }
-    t.text = autoSalvageText(this.save, t); this.autoTally = t;
+    const prev = this.autoTally, was = prev?.text, live = this.quietLive(prev);
+    const t = live ? prev : { count: 0, iron: 0, lumenDust: 0, relics: 0, relic: null, text: "" };
+    for (const r of list) { t.count++; t.iron += r.iron || 0; t.lumenDust += r.lumenDust || 0; if (relicNoticed(r.item)) { t.relics = (t.relics || 0) + 1; t.relic = r.item; } }
+    t.text = autoSalvageText(this.save, t); t.at = this.lastUpdateNow; this.autoTally = t;
     if (!this.glyphNotice || (prev && this.glyphNotice === was)) this.glyphNotice = t.text; // the line it replaces is read before the tally's text changes
     return t.text;
   }
-  // A relic piece auto-salvage took on arrival (AUTO_SALVAGE.relicNotice): its own brass banner, saying whether it can be forged.
+  // A relic drop with no banner (relic-drops-run.ts: kept, but no better than what is worn): one quiet line, merged as noteAuto's.
+  noteRelicQuiet(detail) {
+    const prev = this.relicTally, was = prev?.text, live = this.quietLive(prev);
+    const t = live ? prev : { count: 0, text: "" };
+    t.count++; t.text = t.count === 1 ? RELIC_NOTICE.one(detail) : RELIC_NOTICE.many(t.count, detail); t.at = this.lastUpdateNow; this.relicTally = t;
+    if (!this.glyphNotice || (prev && this.glyphNotice === was)) this.glyphNotice = t.text;
+    return t.text;
+  }
+  // A relic piece auto-salvage took on arrival, as a banner (AUTO_SALVAGE.relicNotice). Since 2026-12-31 (RELIC_NOTICE) no drop
+  // raises it: noteAuto's line says it quietly. Kept for callers outside the drops.
   noteAutoRelic(item) { const n = autoRelicNotice(this.save, item); if (n) (this.questNotices ||= []).push(n); return n; }
-  // The relic drop banner's tail for a drop auto-salvaged on arrival (relic-drops-run.ts relicDropOnKill).
+  // The relic drop banner's tail for a drop auto-salvaged on arrival.
   autoRelicTail(item) { return autoRelicTail(this.save, item); }
   // The pickup's own lines: spares and auto-salvage merged, a first find said once.
   noteStored(r, item) {
@@ -16111,7 +16138,7 @@ export class Game {
     const item = this.dropItem(`${this.save.seed}:${src}:${n}`, ordinaryMonster, bonus);
     const r = storeInventoryItem(this.save, item, false, rankAndFile ? RANK_AND_FILE_LOOT.salvageShare : 1);
     this.noteStored(r, item); // SPARE_GEAR and AUTO_SALVAGE: one quiet line each, merged while nothing else is said
-    if (r.salvaged === item && r.auto?.length) this.noteAutoRelic(item); // a found relic (FOUND_LOOT) auto-salvaged on arrival: its own banner
+    // a found relic (FOUND_LOOT) auto-salvaged on arrival: said on noteAuto's quiet line (RELIC_NOTICE, 2026-12-31), no banner
     if (r.stored && (item.property === "brawler" || item.property === "orrery")) this.glyphNotice ||= `${item.name} found: it is in your Pack.`; // release 513: say so
     const iron = rankAndFile ? RANK_AND_FILE_LOOT.dropIron : DROP_IRON; if (iron > 0) this.save.materials.cinderIron = (Number(this.save.materials.cinderIron) || 0) + iron;
   }

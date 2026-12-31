@@ -207,3 +207,28 @@ export function rollRelicTierDrop(save, kill, make) {
   const base = make(`${save.seed}:${S}:item:${kill.key}`); if (!base || typeof base !== 'object') return null;
   return { item: shapeRelicTierDrop(base, rank, r), cls, points, rank };
 }
+
+// Quiet relic notices (Tim, 2026-12-31: "it should only let me know if I get a relic drop that's higher than the gear that I'm
+// wearing... otherwise it'll just salvage it, but doesn't need to tell you all the time... put it up in the HUD"). A relic drop
+// or relic-tier piece raises its brass banner only when it is kept AND beats what the Wayfarer wears in its slot
+// (relicUpgradeOverWorn). Every other drop, and every piece auto-salvage or spare gear takes, is one quiet line on the HUD's
+// message line (#message, where a Wardrobe cache or a relic nearby is said), merged with the line before while that line is still
+// the one shown and no older than `coalesceMs` (game.ts Game.noteRelicQuiet and noteAuto). Nothing new is saved.
+// - coalesceMs: how long a quiet line keeps merging (ms of game time, game.lastUpdateNow).
+// - upgradeTail: the banner's ending for an upgrade (a RELIC_POWER strong roll keeps its own words).
+export const RELIC_NOTICE = f({
+  coalesceMs: 12000,
+  upgradeTail: 'better than what you wear',
+  one: (detail) => `Relic drop: ${detail}`,
+  many: (count, detail) => `Relic drops ×${count} · latest ${detail}`,
+});
+const wornPower = (q) => Math.max(0, Number(q?.power) || 0);
+// A piece beats what is worn in its slot: more power than every equipped piece of that slot (by key or by the piece's own slot).
+// A slot with nothing equipped: its first drop is an upgrade. Power alone decides, as auto-salvage's "Keep upgrades" (game.ts
+// autoSalvageSlotUpgrade) and the full pack's keep do. Pure.
+export function relicUpgradeOverWorn(save, item) {
+  if (!item || typeof item !== 'object' || typeof item.slot !== 'string') return false;
+  let top = -1;
+  for (const [k, e] of Object.entries(save?.equipment || {})) if (e && typeof e === 'object' && (k === item.slot || e.slot === item.slot)) top = Math.max(top, wornPower(e));
+  return top < 0 || wornPower(item) > top;
+}

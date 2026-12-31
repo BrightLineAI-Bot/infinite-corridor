@@ -102,6 +102,8 @@ export const AUTO_SALVAGE = Object.freeze({
     open: "auto-salvaged · its forge recipe is open: forge a new one at the Forge",
     shut: "auto-salvaged · find it in the world to open its forge recipe",
     none: "auto-salvaged · it has no forge recipe: turn on “Keep relic weapons and relic armour” in Auto-salvage to keep the next one",
+    // (2026-12-31, relic-drops.ts RELIC_NOTICE) the same, on the HUD's quiet line in place of the banner
+    quiet: Object.freeze({ open: "relic · forge recipe open", shut: "relic · find it in the world to forge it", none: "relic · no forge recipe: Auto-salvage → Keep relic weapons and relic armour keeps the next" }),
   }),
   verdicts: Object.freeze(["keep", "salvage"]),
 });
