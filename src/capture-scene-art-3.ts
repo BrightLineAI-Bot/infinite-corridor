@@ -1745,6 +1745,19 @@ function* triCamScene(seq, calm) {
 // A leg on a sculpt rig: from `top` (hip or shoulder) through joints [dx, fraction of the height to the ground, radius] to a foot
 // on the ground; a mass at the top ([rx, ry, rz, dx, dy, rot]) that melts into the flank, a foot ([rx, ry, rz]); swung by `s`
 // (radians) with the foot lifted by `l`.
+// One continuous tail (pass 5, Tim: no visible joints): a Catmull-Rom spline through the control points, swept densely in one
+// sculpt group, its radius tapering smoothly from r0 at the root to r1 at the tip (`mats` [[from k, material], ...] for a
+// tail whose tip darkens). Returns the samples, their unit tangents and radii, for ridges and the tip's tuft or fan.
+function sweptTail(R, ctrl, r0, r1, mats, z0 = -2, z1 = -3, n = 30, sg = 1) {
+  const C = [ctrl[0], ...ctrl, ctrl[ctrl.length - 1]], segs = ctrl.length - 1, pts = [], tan = [], rad = [];
+  const cr = (a, b, c, d, t) => .5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t * t * t);
+  for (let i = 0; i <= n; i++) { const u = i / n * segs, j = Math.min(segs - 1, Math.floor(u)), t = u - j, P0 = C[j], P1 = C[j + 1], P2 = C[j + 2], P3 = C[j + 3];
+    pts.push([cr(P0[0], P1[0], P2[0], P3[0], t), cr(P0[1], P1[1], P2[1], P3[1], t)]); const k = i / n; rad.push(r1 + (r0 - r1) * Math.pow(1 - k, 1.15)); }
+  for (let i = 0; i <= n; i++) { const a = pts[Math.max(0, i - 1)], b = pts[Math.min(n, i + 1)], dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1; tan.push([dx / l, dy / l]); }
+  const matAt = (k) => { let m = mats[0][1]; for (const [from, mm] of mats) if (k >= from) m = mm; return m; };
+  for (let i = 0; i < n; i++) { const k = (i + .5) / n; R.c(pts[i], pts[i + 1], rad[i], rad[i + 1], matAt(k), sg, z0 + (z1 - z0) * i / n, z0 + (z1 - z0) * (i + 1) / n); }
+  return { pts, tan, rad, n };
+}
 function limb(R, top, J, rr, mass, foot, s, l, m, sg, z) {
   const Hh = -top[1], P = legPts(top, J.map(([dx, fy], i) => [dx, Hh * fy, rr[i + 1]]), s, l);
   if (mass) R.e([top[0] + mass[3], top[1] + mass[4], z], [mass[0], mass[1], mass[2]], m, mass[5], sg);
@@ -2151,9 +2164,13 @@ function sunSculpt({ phase = 0, walk = 0, head = 0, jaw = 0, flick = 0, roar = 0
   limb(R, [sh[0] + 6, shY + 6], foreJ, [7, 5.4, 4.4, 4.6], [9, 12, 8, 0, 4, .1], [6, 2.8, 4.5, 2], g.sw(0), g.lf(0), "far", 2, -12);
   limb(R, [hip[0] + 6, hipY + 5], hindJ, [8, 5.2, 3.8, 4.2], [11, 14, 9, -1, 4, -.2], [6, 2.6, 4.5, 2], g.sw(Math.PI), g.lf(Math.PI), "far", 2, -12);
   // the tail: low from the croup, curving down and up to its flame
-  const tb = [hip[0] - 10, hipY - 6], tail = [[tb[0], tb[1], 3.4, -2], [tb[0] - 14, tb[1] + 12, 2.6, -3], [tb[0] - 22, tb[1] + 8 - flick * 2, 2.2, -3], [tb[0] - 26, tb[1] - 4 - flick * 3, 2, -3]];
-  R.tube(tail, "hide");
-  const tf = [tb[0] - 27, tb[1] - 9 - flick * 3]; R.e([tf[0], tf[1], -2], [4, 6, 3], "mane1", .2 + flick * .3, 0); R.e([tf[0] + 1, tf[1] - 2, -1], [2.4, 4, 2], "face", .1, 0);
+  const tb = [hip[0] - 10, hipY - 6], ST = sweptTail(R, [[tb[0] + 2, tb[1] - 1], [tb[0] - 9, tb[1] + 9], [tb[0] - 19, tb[1] + 10 - flick], [tb[0] - 25, tb[1] + 3 - flick * 2], [tb[0] - 27, tb[1] - 5 - flick * 3]], 3.8, 1.6, [[0, "hide"]], -2, -3, 24);
+  // the flame tuft grows out of the tip along its line
+  const stt = ST.tan[ST.n], tf = [ST.pts[ST.n][0] + stt[0] * 3, ST.pts[ST.n][1] + stt[1] * 3], fa = Math.atan2(stt[1], stt[0]) + Math.PI / 2;
+  const sb = ST.pts[ST.n], ta2 = Math.atan2(stt[1], stt[0]); void tf; void fa;
+  for (let i = 0; i < 5; i++) { const ang = ta2 + (i - 2) * .38 + Math.sin(i * 2.3) * .1 - flick * .2, L2 = 11 + (2 - Math.abs(i - 2)) * 3, m1 = [sb[0] + Math.cos(ang) * L2 * .45, sb[1] + Math.sin(ang) * L2 * .45], end = [sb[0] + Math.cos(ang + .25) * L2, sb[1] + Math.sin(ang + .25) * L2];
+    R.c(sb, m1, ST.rad[ST.n], 3, i % 2 ? "mane0" : "mane1", 0, -1.5, -1); R.c(m1, end, 3, .3, i % 2 ? "mane0" : "mane1", 0, -1, -.5); }
+  R.c(sb, [sb[0] + stt[0] * 7, sb[1] + stt[1] * 7], 2.2, .9, "face", 0, 0, 0);
   const by = g.bob * .7;
   R.e([hip[0], hipY - 5 + by, 0], [12, 11, 12], "hide", 0); R.e([0, -44 + by, 1], [24, 11.5, 12], "hide", 0); R.e([sh[0], shY - 5 + by, 2], [13.5, 13.5, 13], "hide", .1);
   R.e([sh[0] - 3, shY + 4 + by, 6], [12, 5.5, 10], "belly", .25);
@@ -2256,15 +2273,14 @@ function lynxSculpt({ phase = 0, walk = 0, head = 0, jaw = 0, crouch = 0, fan = 
   const fH = limb(R, [hip[0] + 7, hipY + 5], hindJ, [5.6, 2.8, 1.8, 1.7], [7, 10, 6.5, 2, 3, -.3], null, g.sw(Math.PI), g.lf(Math.PI), "far", 2, -12);
   lynxToes(R, fF[fF.length - 1], "far", 2, -12); lynxToes(R, fH[fH.length - 1], "far", 2, -12);
   // the tail: low from the croup, dipping near the ground, curling up to the frond; the last spans darken to indigo
-  const tp = [[hip[0] - 7, hipY - 3, 5.4, -2], [hip[0] - 20, hipY + 10, 4.4, -3], [-56, -13, 3.6, -3], [-70, -11, 3, -3], [-79, -19, 2.5, -3], [-81, -32, 2.1, -3], [-77, -43, 1.8, -3]];
-  R.tube(tp.slice(0, 5), "hide"); R.tube(tp.slice(4), "tailInk");
-  // tail serrations, thinning towards the tip
-  for (let i = 0; i < 14; i++) { const k = i / 13, b = along(tp.map((q) => [q[0], q[1]]), k * .9), b2 = along(tp.map((q) => [q[0], q[1]]), Math.min(1, k * .9 + .02)), tx = b2[0] - b[0], ty = b2[1] - b[1], tl = Math.hypot(tx, ty) || 1, r0 = 4.4 - k * 2.6;
-    const nx = ty / tl, ny = -tx / tl, s = nx < 0 && ny < 0 ? 1 : (ny < 0 ? 1 : -1), L2 = 4.2 - k * 2.2; R.c([b[0] + nx * s * r0 * .7, b[1] + ny * s * r0 * .7], [b[0] + nx * s * (r0 + L2) - tx / tl * 1.6, b[1] + ny * s * (r0 + L2) - ty / tl * 1.6], 1.3 - k * .4, .2, "quill", 0, 2, 2); }
-  // the frond: five dark indigo blades fanned from the tip
-  const fc = [-76, -45];
-  for (let i = 0; i < 5; i++) { const ang = -Math.PI * .5 + (i - 2) * .5 * fan - .1, L2 = 15 - Math.abs(i - 2) * 1.2, m1 = [fc[0] + Math.cos(ang) * L2 * .55, fc[1] + Math.sin(ang) * L2 * .55], tip = [fc[0] + Math.cos(ang) * L2, fc[1] + Math.sin(ang) * L2];
-    R.c(fc, m1, 1.3, 3.4, "frond", 0, -1 + i * .2, 0); R.c(m1, tip, 3.4, .5, "frond", 0, 0, .5); }
+  const T = sweptTail(R, [[hip[0] - 6, hipY - 3], [hip[0] - 20, hipY + 9], [-56, -12], [-71, -12], [-80, -22], [-80, -35], [-76, -44]], 5.6, 1.7, [[0, "hide"], [.72, "tailInk"]], -2, -3, 36);
+  // the serrations along its top edge (the side the curl turns toward), one continuous run shrinking to the tip
+  for (let i = 2; i < T.n - 2; i += 2) { const k = i / T.n, [px, py] = T.pts[i], [tx, ty] = T.tan[i], nx = -ty, ny = tx, r = T.rad[i], L2 = 4.4 - k * 3;
+    R.c([px + nx * r * .6, py + ny * r * .6], [px + nx * (r + L2) - tx * 1.8, py + ny * (r + L2) - ty * 1.8], 1.4 - k * .7, .2, "quill", 0, 2, 2); }
+  // the frond: five dark indigo blades growing out of the already-indigo tip, starting at its width, fanned along its line
+  const tip = T.pts[T.n], [ttx, tty] = T.tan[T.n], base = [tip[0] - ttx * 1.5, tip[1] - tty * 1.5], ta = Math.atan2(tty, ttx);
+  for (let i = 0; i < 5; i++) { const ang = ta + (i - 2) * .48 * fan, L2 = 15 - Math.abs(i - 2) * 1.2, m1 = [base[0] + Math.cos(ang) * L2 * .55, base[1] + Math.sin(ang) * L2 * .55], end = [base[0] + Math.cos(ang) * L2, base[1] + Math.sin(ang) * L2];
+    R.c(base, m1, T.rad[T.n] * .9, 3, "frond", 0, -1.5, -1 + i * .2); R.c(m1, end, 3, .5, "frond", 0, -1 + i * .2, -.5); }
   // the body: lean haunch, tucked waist, deep chest, a high hump of shoulder blades
   R.e([hip[0], hipY - 1 + by, 1], [10, 9, 8.5], "hide", -.1);
   R.c([hip[0] + 5, hipY - 2 + by], [sh[0] - 9, shY + 4 + by], 8.8, 11, "hide", 1, 2, 2);
