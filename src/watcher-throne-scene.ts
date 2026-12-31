@@ -149,11 +149,11 @@ function viewN(C, x, y, z) { const wx = x * C.cy + z * C.sy, wz = -x * C.sy + z 
 // Materials: ramp, ambient, key, rim, fill, specular, emission floor, texture gain, outline.
 const MAT = [null];
 const mat = (o) => { MAT.push(f({ amb: .08, key: .9, rim: .9, fill: .22, spec: 0, emit: 0, tex: 1, line: true, ...o })); return MAT.length - 1; };
-const M_STONE = mat({ cool: R.stoneT, ramp: R.stone, amb: .1, key: 1, rim: 1, fill: .32, tex: 1, chisel: .17 });
-const M_SKIN = mat({ cool: R.skinC, ramp: R.skin, amb: .05, key: 1.1, rim: 1.5, fill: .2, tex: .8 });
+const M_STONE = mat({ coolUp: true, cool: R.stoneT, ramp: R.stone, amb: .1, key: 1, rim: 1, fill: .32, tex: 1, chisel: .17 });
+const M_SKIN = mat({ cool: R.skinC, ramp: R.skin, amb: .05, key: 1.1, rim: 1.5, fill: .2, spec: .22, tex: .8 });
 const M_DEEP = mat({ ramp: R.skin, amb: .04, key: .25, rim: .3, fill: .1, tex: .5 });
 const M_LINEN = mat({ ramp: R.linen, amb: .08, key: .9, rim: 1, fill: .26, tex: 1 });
-const M_HAIR = mat({ ramp: R.hair, amb: .2, key: .9, rim: 1.3, fill: .3, tex: 1.2 });
+const M_HAIR = mat({ ramp: R.hair, amb: .1, key: .85, rim: 1.3, fill: .24, tex: 1.2 });
 const M_IRON = mat({ ramp: R.iron, amb: .1, key: .7, rim: .9, fill: .25, spec: .8, tex: 1 });
 const M_ROPE = mat({ ramp: R.rope, amb: .12, key: .8, rim: .8, fill: .3, tex: 1 });
 const M_EYE = mat({ ramp: R.eye, amb: .38, key: .4, rim: .2, fill: .3, spec: .9, emit: .42, tex: 0, line: false });
@@ -236,7 +236,7 @@ function* shadeG(F, out, L, dither = .55) {
     let lx = L.ox - x, ly = y - L.oy, lz = L.oz - z; const dd = lx * lx + ly * ly + lz * lz, il = 1 / (Math.sqrt(dd) || 1); lx *= il; ly *= il; lz *= il;
     const att = 1 / (1 + dd / (L.of * L.of)), nl = nx * lx + ny * ly + nz * lz, key = Math.max(0, (nl + .12) / 1.12) * att;
     const l2 = 1 / (Math.sqrt(lx * lx + ly * ly) || 1), e = (1 - nz) * (1 - nz), rim = e * Math.max(0, (nx * lx + ny * ly) * l2) * (lz < 0 ? 1 : .55) * Math.min(1, att * 2.2);
-    const fill = Math.max(0, nx * SH.fx + ny * SH.fy + nz * SH.fz);
+    const fill = Math.max(0, nx * (L.fx ?? SH.fx) + ny * (L.fy ?? SH.fy) + nz * (L.fz ?? SH.fz));
     // cavity: nearer neighbours all round (a crease) darken it
     let cv = 0; if (x > 1 && y > 1 && x < w - 2 && y < h - 2) { const a = (Z[p - 2] + Z[p + 2] + Z[p - 2 * w] + Z[p + 2 * w]) * .25; if (a > z) cv = Math.min(1, (a - z) / (cav * 1.6)); }
     const kc = key * Mt.key * (L.keyK ?? 1) + rim * Mt.rim * (L.rimK ?? 1), fc = fill * Mt.fill * (L.fillK ?? 1);
@@ -245,7 +245,7 @@ function* shadeG(F, out, L, dither = .55) {
     if (Mt.spec) { const hx = lx, hy = ly, hz = lz + 1, hl = 1 / (Math.sqrt(hx * hx + hy * hy + hz * hz) || 1), s = Math.max(0, (nx * hx + ny * hy + nz * hz) * hl); v += Math.pow(s, 22) * Mt.spec * Math.min(1, att * 3); }
     v = Math.max(v, Mt.emit);
     let ramp = Mt.ramp;
-    if (Mt.cool && ny > .28 && fc > kc * 1.5 + .06 + (bay(x + 5, y + 3) - .5) * .04) ramp = Mt.cool; // the cold fill from the hole above, where it outshines the orb: the teal side
+    if (Mt.cool && (ny > .28 || !Mt.coolUp) && fc > kc * 1.5 + .06 + (bay(x + 5, y + 3) - .5) * .04) ramp = Mt.cool; // the cold fill from the hole above, where it outshines the orb: the teal side
     if (L.warm && Mt.warm) { // her lantern: warm light on her near side, in the warm ramp where it outshines the cool
       const W0 = L.warm; let wx = W0.x - x, wy = y - W0.y, wz = W0.z - z; const wd = wx * wx + wy * wy + wz * wz, iw = 1 / (Math.sqrt(wd) || 1);
       const wk = Math.max(0, (nx * wx + ny * wy + nz * wz) * iw) * W0.k / (1 + wd / (W0.r * W0.r)); if (wk > .18 && wk > v * .9) { ramp = Mt.warm; v = wk * .9; }
@@ -310,7 +310,7 @@ function poseAt(s) {
 const add = (a, x, y, z) => [a[0] + x, a[1] + y, a[2] + z];
 const mix3 = (a, b, k) => [lerp(a[0], b[0], k), lerp(a[1], b[1], k), lerp(a[2], b[2], k)];
 // Textures (u across, v along or down): skin mottle and muscle grain, abs, pectorals, linen folds, beard strands, pitted iron, rope.
-const texSkin = (u, v, x, y) => (vnoise(x * .22, y * .22, 41) - .5) * .07 + (vnoise(u * 2.2 + 9, v * 6, 42) - .5) * .08;
+const texSkin = (u, v, x, y) => (vnoise(x * .22, y * .22, 41) - .5) * .11 + (vnoise(u * 2.2 + 9, v * 6, 42) - .5) * .08;
 const texAbs = (u, v, x, y) => { const row = (v + 1) * 2.1, fr = row - Math.floor(row); return (Math.abs(u) < .06 ? -.16 : 0) + (fr < .14 && Math.abs(u) < .55 && v > -.55 ? -.12 : fr > .8 && Math.abs(u) < .5 ? .05 : 0) + texSkin(u, v, x, y); };
 const texPec = (u, v, x, y) => (v > .45 ? -.18 * ss(.45, .9, v) : 0) + (v < -.2 ? .06 : 0) + texSkin(u, v, x, y);
 const texRibs = (u, v, x, y) => { const band = (v + 1) * 3.4 + .2, fr = band - Math.floor(band); return (fr < .16 && Math.abs(u) > .55 && v > .15 ? -.1 : 0) + texSkin(u, v, x, y); };
@@ -388,20 +388,20 @@ function* paintSwordsman(F, C, s, wind) {
   yield;
   // the head: a strong bald skull, the heavy brow ridge, the deep socket and the one eye, cheekbones, a broad nose, ears
   for (let i = 0; i < 5; i++) { const sx = (i - 2) * .05 + (hash(i, 1, 58) - .5) * .02, w0 = wind * .04 * (1 + i * .1); capsule(F, C, add(hd, sx, -.02, -.13), add(hd, sx * 1.4 + w0, -.36 - hash(i, 2, 58) * .1, -.17), .02 + hash(i, 3, 58) * .01, .01, M_HAIR, texBeard(bsc)); }
-  ellipsoid(F, C, add(hd, 0, .07, -.02), .14, .175, .155, sk, (u, v, x, y) => texSkin(u, v, x, y) + (vnoise(x * .9, y * .9, 44) - .5) * .06);
+  ellipsoid(F, C, add(hd, 0, .075, -.025), .132, .185, .15, sk, (u, v, x, y) => texSkin(u, v, x, y) + (vnoise(x * .9, y * .9, 44) - .5) * .06);
   ellipsoid(F, C, add(hd, 0, -.06, .03), .115, .11, .12, sk, texSkin);
   ellipsoid(F, C, add(hd, .132, -.04, -.0), .022, .045, .034, sk); ellipsoid(F, C, add(hd, -.132, -.04, -.0), .022, .045, .034, sk);
   ellipsoid(F, C, add(hd, 0, -.034, .122), .07, .046, .03, M_DEEP); // the socket, deep under the brow
   ellipsoid(F, C, add(hd, 0, -.034, .142), .05, .032, .022, M_EYE);
   ellipsoid(F, C, add(hd, -.004, -.034, .16), .024, .025, .008, M_IRIS); ellipsoid(F, C, add(hd, -.004, -.034, .168), .01, .016, .004, M_PUPIL);
-  ellipsoid(F, C, add(hd, 0, .0, .045), .125, .062, .118, sk, (u, v, x, y) => texSkin(u, v, x, y) + (v > .3 ? -.1 : 0) - Math.abs(u) * .05); // the brow ridge, heavy, overhanging (set deep, so it rises out of the skull in a crease, not a brim)
-  ellipsoid(F, C, add(hd, 0, .075, .02), .1, .07, .125, sk, (u, v, x, y) => texSkin(u, v, x, y) + (((v + 1) * 3.2) % 1 < .2 && Math.abs(u) < .6 ? -.08 : 0)); // the furrowed forehead above it
+  ellipsoid(F, C, add(hd, 0, .0, .045), .095, .062, .118, sk, (u, v, x, y) => texSkin(u, v, x, y) + (v > .3 ? -.1 : 0) - Math.abs(u) * .05); // the brow ridge, heavy, overhanging (set deep, so it rises out of the skull in a crease, not a brim)
+  ellipsoid(F, C, add(hd, 0, .07, .0), .085, .06, .13, sk, (u, v, x, y) => texSkin(u, v, x, y) + (((v + 1) * 3.2) % 1 < .2 && Math.abs(u) < .5 ? -.07 : 0)); // the furrowed forehead above it
   ellipsoid(F, C, add(hd, .07, -.07, .085), .04, .026, .03, sk, texSkin); ellipsoid(F, C, add(hd, -.07, -.07, .085), .04, .026, .03, sk, texSkin); // cheekbones
-  capsule(F, C, add(hd, 0, -.066, .145), add(hd, 0, -.098, .162), .026, .036, sk, texSkin); // the nose's broad bridge
+  capsule(F, C, add(hd, 0, -.07, .14), add(hd, 0, -.092, .152), .03, .036, sk, texSkin); // the nose's broad bridge, short
   yield;
   // the beard: full from below the ears (sideburns), covering the jaw and where a mouth would be, falling long to a point on the chest
   { const bt = texBeard(bsc);
-    for (const sg of [1, -1]) capsule(F, C, add(hd, sg * .122, -.02, .0), add(hd, sg * .105, -.15, .07), .04, .05, M_HAIR, bt);
+    for (const sg of [1, -1]) capsule(F, C, add(hd, sg * .118, -.045, -.005), add(hd, sg * .1, -.15, .07), .034, .05, M_HAIR, bt);
     ellipsoid(F, C, add(hd, 0, -.155, .045), .14, .115, .125, M_HAIR, bt);
     ellipsoid(F, C, add(hd, 0, -.12, .135), .085, .04, .045, M_HAIR, bt); // over the lip: no mouth
     const n = 13; for (let i = 0; i < n; i++) { const k = i / (n - 1), c = add(hd, wind * .06 * k * k, -.24 - .48 * k, .11 + .05 * k - .05 * k * k);
@@ -525,7 +525,7 @@ function* paintFloor(S, horizon, vx, lx, ly, lr, seed, pool = null) {
       let pc = 0; if (pool) { const px = (x - pool.x) / pool.r, py = (y - pool.y) / (pool.r * .32); pc = 1 / (1 + (px * px + py * py) * 1.6) * (pool.k ?? 1) + (pool.amb ?? .12); }
       let v = .04 + att * .55 + (hash(col, row, seed) - .5) * .1 + (vnoise(x * .2, y * .35, seed) - .5) * .08, vc = pc * .55; if (edge) { v -= .12; vc *= .5; } else if (fr < .16 * (dy / 40) + .05) { v += att * .2; vc += pc * .2; } // each slab's far edge catching the light
       if (hash(x >> 2, y >> 1, seed + 5) < .04) v -= .1;
-      let idx = rampAt(vc > att * .7 + .03 ? R.stoneT : R.stone, cl(v + vc), x, y, .3); const fog = cl((h - y) / (h - horizon)) * 2.6, fl = Math.floor(fog + .5 + (bay(x, y) - .5) * .4); if (fl > 0) idx = FOG[Math.min(3, fl - 1)][idx];
+      let idx = rampAt(vc > att * .7 + .03 + (bay(x + 3, y + 7) - .5) * .08 ? R.stoneT : R.stone, cl(v + vc), x, y, .18); const fog = cl((h - y) / (h - horizon)) * 2.6, fl = Math.floor(fog + .5 + (bay(x, y) - .5) * .4); if (fl > 0) idx = FOG[Math.min(3, fl - 1)][idx];
       base[y * w + x] = idx; if (S.Z) S.Z[y * w + x] = -1e9;
     } if ((y & 3) === 3) yield; }
 }
@@ -555,8 +555,8 @@ function* buildHall(S) {
   const shaft = { x0: 58, x1: SET_H.stand.x, y0: 0, y1: SET_H.stand.y + 8, w0: 22, w1: 26 }; S.shaft = shaft;
   yield* paintAir(S, L.ox, L.oy, 70, shaft, { x: 66, y: -10, r: 80 });
   // the far wall: huge faceted planes, deep in the haze; buttresses of raw rock
-  yield* rock(S, jag([[-4, 0], [236, 0], [236, 188], [180, 192], [120, 186], [60, 190], [-4, 184]], 3, 9, 11), { cell: 30, tall: 2.2, ang: 1.25, seed: 11, lx: L.ox, ly: L.oy, lr: 70, fog: 1, amb: -.04, key: 1.25, rim: .25, cool: .45 }); yield;
-  yield* paintAir2(S, L.ox, L.oy, 64);
+  yield* rock(S, jag([[-4, 0], [236, 0], [236, 188], [180, 192], [120, 186], [60, 190], [-4, 184]], 3, 9, 11), { cell: 30, tall: 2.2, ang: 1.25, seed: 11, lx: L.ox, ly: L.oy, lr: 52, fog: .9, amb: -.07, key: 1.35, rim: .25, cool: .4 }); yield;
+  yield* paintAir2(S, L.ox, L.oy, 44);
   yield* rock(S, jag([[2, 0], [40, 0], [44, 60], [38, 120], [46, 200], [4, 206]], 3, 7, 12), { cell: 26, tall: 2.6, ang: 1.15, seed: 12, lx: L.ox, ly: L.oy, lr: 110, fog: .8, key: 1.1, rim: .12, amb: .02, cool: .7 }); yield;
   yield* rock(S, jag([[196, 0], [218, 0], [222, 90], [214, 170], [224, 200], [192, 204], [198, 120]], 3, 7, 13), { cell: 26, tall: 2.6, ang: 1.95, seed: 13, lx: L.ox, ly: L.oy, lr: 110, fog: .6, key: 1.3, rim: .12, amb: .02, cool: .35 }); yield;
   // the hole above: the broken floor of the eye's arena, its cold light; its torn lip
@@ -568,6 +568,9 @@ function* buildHall(S) {
   for (let i = 0; i < 16; i++) { const x = 20 + hash(i, 1, 21) * 190, y = 214 + hash(i, 2, 21) * 132, s = 2 + hash(i, 3, 21) * (y - 190) / 18; if (Math.abs(x - 150) < 40 && y < 232) continue;
     yield* rock(S, jag([[x - s, y], [x - s * .4, y - s * .9], [x + s * .6, y - s * .7], [x + s, y]], .6, 2, 22 + i), { cell: 3, seed: 22 + i, lx: L.ox, ly: L.oy, lr: 80, fog: cl((352 - y) / 160) * 1.6, tops: .12 }); }
   yield;
+  // foreground: dark masses framing the hall (a broken boulder heap low on the left, the near pillar on the right), lipped by the cold light
+  yield* rock(S, jag([[22, 324], [30, 302], [46, 290], [60, 296], [70, 310], [84, 324]], 2.5, 5, 41), { cell: 16, tall: 2, ang: .3, seed: 41, lx: L.ox, ly: L.oy, lr: 60, amb: -.06, key: .4, rim: .1, cool: .9, fillK: 1.2 }); yield;
+  yield* rock(S, jag([[188, 0], [236, 0], [236, 352], [196, 352], [200, 250], [192, 150], [196, 60]], 3, 8, 42), { cell: 30, tall: 2.6, ang: 1.6, seed: 42, lx: L.ox, ly: L.oy, lr: 90, amb: -.06, key: .7, rim: .3, cool: .3 }); yield;
   yield* rock(S, jag([[214, 120], [236, 112], [236, 352], [206, 352], [210, 260]], 3, 8, 40), { cell: 26, tall: 2.6, ang: 1.9, seed: 40, lx: L.ox, ly: L.oy, lr: 120, amb: .03, key: .6, rim: .15, cool: .4 }); yield;
   yield* paintShaft(S, shaft, 1);
   paintOrbGlow(S);
@@ -586,7 +589,7 @@ function* buildSide(S) {
   const c = SET_S.cam, C = camera(c.yaw, c.pitch, c.U, c.ox + (S.w - SET_S.w) * .5, c.oy); S.cam = C; const L = orbLight(S, C); S.light = L; S.orb = { x: L.ox, y: L.oy, r: TM.orb.r * c.U };
   yield* paintAir(S, L.ox, L.oy, 80, null, { x: -10, y: -30, r: 120 });
   yield* rock(S, jag([[-4, 0], [180, 0], [180, 214], [-4, 222]], 3, 10, 51), { cell: 34, tall: 2.2, ang: 1.3, seed: 51, lx: L.ox, ly: L.oy, lr: 90, fog: .9, amb: -.04, key: 1.25, rim: .2, cool: .5 }); yield;
-  yield* paintAir2(S, L.ox, L.oy, 70);
+  yield* paintAir2(S, L.ox, L.oy, 50);
   yield* rock(S, jag([[-4, 0], [26, 0], [34, 110], [22, 240], [-4, 256]], 3, 8, 52), { cell: 26, tall: 2.6, ang: 1.2, seed: 52, lx: L.ox, ly: L.oy, lr: 140, amb: .03, key: .8, rim: .15, fog: .4, cool: .8 }); yield;
   yield* paintFloor(S, 214, 60, L.ox, 230, 70, 53, { x: 10, y: 250, r: 70, k: .5 });
   if (S.w === SET_S.w) { yield* paintModel(S, C, false, 0, 19, L); paintOrbGlow(S); }
@@ -594,7 +597,7 @@ function* buildSide(S) {
 // -------- set E: the eye, close (gaze)
 export const SET_E = f({ w: 144, h: 256, cam: f({ yaw: -.35, pitch: -.04, U: 190, ox: 76, oy: 470 }) });
 function* buildEye(S) {
-  const c = SET_E.cam, C = camera(c.yaw, c.pitch, c.U, c.ox, c.oy); S.cam = C; const L = orbLight(S, C, { of: 4.2 * c.U, fillK: 1.6 }); S.light = L; S.orb = null;
+  const c = SET_E.cam, C = camera(c.yaw, c.pitch, c.U, c.ox, c.oy); S.cam = C; const L0 = orbLight(S, C, { of: 4.2 * c.U, fillK: 2.3 }), L = { ...L0, ox: L0.ox + 70, oy: L0.oy + 10 }; S.light = { ...L, fx: -.55, fy: .3, fz: .78 }; S.orb = null; // the orb up to the right of this close view: its rim down his right; the cold light from the shaft where she stands, in front of him and to his left, on his face
   // the throne's back behind the head, huge at this distance: rough planes, the orb's light falling over its top from above right
   yield* paintAir(S, 150, -60, 120, null, { x: -20, y: -30, r: 140 });
   const F = field(S.w, S.h); yield* block(F, C, TM.back.x0, TM.back.x1, 0, TM.back.high, TM.back.z0, TM.back.z1, 23, .03, 8, (x) => lerp(TM.back.low, TM.back.high, cl((x - TM.back.x0) / (TM.back.x1 - TM.back.x0)) ** 2)); yield;
@@ -769,14 +772,14 @@ function paintFall(t, still) {
   for (let i = 0; i < 64; i++) { const a = i / 64 * TAU - Math.PI; EDGE[i] = 1 + .28 * (vnoise(a * 2.2 + 5, 1, 95) - .5) + .12 * (hash(Math.floor(a * 14), 2, 96) - .5); }
   const reach = rad * 1.45;
   for (let y = 0; y < H; y++) { const fy = y / H, glow = Math.pow(fy, 2.6) * .4, dy = (y - hy) * 1.6;
-    if (dy > reach) { const v = cl(.06 + glow); for (let x = 0; x < W; x++) FRAME[y * W + x] = rampAt(R.haze, v, x, y, .35); continue; }
+    if (dy > reach) { const v = cl(.06 + glow); for (let x = 0; x < W; x++) FRAME[y * W + x] = rampAt(R.cool, v, x, y, .35); continue; }
     for (let x = 0; x < W; x++) { const p = y * W + x, dx = x - hx, r = Math.sqrt(dx * dx + dy * dy), edge = rad * EDGE[Math.min(63, Math.floor((Math.atan2(dy, dx) + Math.PI) / TAU * 64))];
       if (r < edge) { FRAME[p] = rampAt(R.shaft, cl(1.05 - r / edge * .5), x, y, .35); continue; }
       const under = r < edge + rad * .45 ? cl(1 - (r - edge) / (rad * .45)) : 0; // the broken floor's underside about the hole, catching its light at the lip
-      FRAME[p] = under > 0 ? rampAt(R.stone, cl(.1 + under * under * .55 + (hash(x >> 2, y >> 2, 97) - .5) * .12), x, y, .3) : rampAt(R.haze, cl(.06 + glow + (r < edge + rad * .8 ? .06 : 0)), x, y, .35); } }
+      FRAME[p] = under > 0 ? rampAt(R.stone, cl(.1 + under * under * .55 + (hash(x >> 2, y >> 2, 97) - .5) * .12), x, y, .3) : rampAt(R.cool, cl(.06 + glow + (r < edge + rad * .8 ? .06 : 0)), x, y, .35); } }
   // speed lines: dust rushing up past her
   for (let i = 0; i < 22; i++) { const x = Math.floor(hash(i, 1, 94) * W), len = 6 + hash(i, 2, 94) * 18, y0 = ((hash(i, 3, 94) * (H + 60) - (still ? 0 : t) * (320 + hash(i, 4, 94) * 200)) % (H + 60) + H + 60) % (H + 60) - 30;
-    for (let j = 0; j < len; j++) { const y = Math.floor(y0 + j); if (y >= 0 && y < H) FRAME[y * W + x] = j < 2 ? R.haze[7] : R.haze[5]; } }
+    for (let j = 0; j < len; j++) { const y = Math.floor(y0 + j); if (y >= 0 && y < H) FRAME[y * W + x] = j < 2 ? R.cool[7] : R.cool[5]; } }
   // the stones of the eye's mosaic floor, tumbling, rising past (she falls faster): a lit top face (white from above, the sigil's
   // purple inlaid on some) over a thickness lit violet from below
   for (let i = 0; i < FALL.stones; i++) {
