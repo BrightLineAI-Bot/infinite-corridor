@@ -8,6 +8,13 @@ Operator decision 2026-10-11: Test Bot makes all code changes through approved c
 
 
 
+## Release 1560 — The Flesh Giant
+
+Tim (2026-12-29/31): the Charnel Censer should raise a corpse golem: four arms, bile, smart AI, a Wraith form with an axe and a cleaver, grooming; "15% when he's up, 25% in wraith form"; renamed the Flesh Giant; then a polish pass to a readable, grotesque but beautiful body.
+
+**CODE:** `src/corpse-golem.ts` (behaviour, `GOLEM` data: raising from heaps on a Requiem Slam, following, target choice, punches, bile, grooming, Wraith form, damage shares of the Wayfarer's damage with a 1.87 ceiling, `look` colours, `view.flash`), `src/corpse-golem-view.ts` (standard view: top-heavy outline, hump, low head, apron, bindings, seams; `golemPose` maps blows by his own side, `G.side` +1 his right, arm 1 the axe and arm 3 the cleaver, timing from `GOLEM_POSE`; `golemFalling` drives the fall in both views; Close View effects `gBileDrop`, `gBileCrown`, `gLump`, `gShard` with numbers in `GOLEM_CV_FX`), `src/corpse-golem-beast.ts` (the skinned Close View body built from separate muscle masses; hide colours and crevice shading baked into vertex colours once per quality tier by `bakeHide`; 4604 / 2146 / 1198 triangles; `sampleGiant` writes bones from scratch arrays and allocates nothing; motion numbers in `GIANT_CV`). `close-view.ts` `admitGiant` keeps his body while the fall flash lasts. Hooks in `charnel-censer.ts`, `remains.ts` (heap `own` flag), `game.ts`, `progression.ts` (the Charnel Colossus tool form). Tests: `tests/corpse-golem*.test.ts`, `tests/golem-polish.test.ts`.
+
+**BOUNDARY:** One Giant at a time; his effects use the summon's existing slot allowance; the low tier stays within 1200 triangles; reduced motion holds his breath and sway still. Saves: additive at schema 14, normalised in `freshSave`/`migrateSave`. No generator change. Not checked on a device.
 ## Release 1559 — The Watcher reworked
 
 **CODE:**
