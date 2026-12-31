@@ -10,6 +10,32 @@ export const DEEP_DUNGEON_SCHEMA_VERSION = 3;
 // - an Oath Door's shortcut object stands on the first of its sealed cells that touches reachable floor, where it can be used;
 // - the terrain-hazard pass protects what lies behind the sealed final gate too (arenas.ts populateDungeonTerrainHazards).
 export const DEEP_PLACEMENT = { version: 2, storyReach: 12 };
+// The deep dungeons' foes tuned to the Wayfarer (Tim, 2026-12-30: the Threefold Deep's final bosses and its foes were "laughably
+// weak"; "they need to scale with your level... full on gate revenant damage and health"; 2026-12-31: every other deep archetype the
+// same, and Fractured packs inside one take the ordinary floor). Each is a share of a Gate Revenant tuned for her
+// (monster-pack.ts tuneGatePredator), before its region and the Threat Sigil, which then take it as they take a Gate Revenant or a
+// Margin Warden (game.ts regionalScale, applyThreatSigil): the final boss a whole Revenant (twice a Margin Warden), each warden half
+// of one (a Margin Warden's), every other foe (a Fractured pack's too) at least `ordinary` of one, weighed by its kind's base health
+// and blow against a `reference` kind's, never below what it would be without this (a "taste" rung's share still applies). The
+// Threefold Deep (deep-v1, deep-v2 threefold) and every deep-v2 archetype; never a Far Array run (game.ts) or a floor of the Deep
+// (the-deep.ts, its own floor scaling). Runtime only: no layout or spawn changes. `version` stamps a tuned foe (`threefoldTuning`);
+// one saved without it is retuned once, its wounds kept as a share.
+export const DEEP_TUNING = Object.freeze({ version: 1, revenantShare: Object.freeze({ finalBoss: 1, warden: .5, ordinary: .05 }), reference: "rootBrute" });
+export const THREEFOLD_TUNING = DEEP_TUNING; // its first name (the Threefold Deep alone)
+export const isTunedDeep = (map) => !!map && !map.deepFloor && (map.recipe === "deep-v1" ? map.name === DEEP_ARCHETYPES.threefold.name : !!map.deepDungeon && map.recipe === "deep-v2" && DEEP_ARCHETYPE_IDS.includes(map.archetype));
+export const isThreefoldDeep = (map) => !!map && (map.recipe === "deep-v1" || map.archetype === "threefold") && map.name === DEEP_ARCHETYPES.threefold.name;
+export const threefoldRank = (role) => role === "finalBoss" ? "finalBoss" : ["wingMiniboss", "objectiveGuardian", "gateWarden"].includes(role) ? "warden" : "ordinary";
+// `rev`: a Gate Revenant tuned for her ({ maxHp, damage }); `taste`: the ladder's share (1 at full); `weight` ({ hp, damage }): an
+// ordinary foe's kind against the reference kind; `now` ({ hp, damage }): an ordinary foe's vitals as its ordinary threat would leave
+// them (the floor never lowers it). Sets maxHp, hp, damage (and baseDamage) and the stamp; an ordinary foe already above its floor
+// is left as it is, unstamped.
+export function tuneDeepFoe(c, rev, { taste = 1, weight = null, now = null } = {}) {
+  const T = DEEP_TUNING, rank = threefoldRank(c.dungeonRole), k = T.revenantShare[rank] * (Number(taste) > 0 ? Number(taste) : 1);
+  let hp = rev.maxHp * k, damage = rev.damage * k;
+  if (rank === "ordinary") { const h = Number(now?.hp) || 0, d = Number(now?.damage) || 0; hp *= Number(weight?.hp) || 1; damage *= Number(weight?.damage) || 1; if (hp <= h && damage <= d) return c; hp = Math.max(h, hp); damage = Math.max(d, damage); } // the floor under it: none where its ordinary threat is already more (it is left to it, unstamped)
+  c.maxHp = c.hp = Math.max(1, Math.round(hp)); c.damage = Math.max(1, Math.round(damage)); if (c.baseDamage != null) c.baseDamage = c.damage;
+  c.threefoldTuning = T.version; return c;
+}
 export const DEEP_ARCHETYPE_IDS = ["threefold", "descent", "loop", "flooded", "fortress"];
 export const DEEP_MATERIALS = Object.fromEntries(DEEP_ARCHETYPE_IDS.map((id)=>[id,{floor:`${id}DeepFloor`,wall:`${id}DeepWall`} ]));
 

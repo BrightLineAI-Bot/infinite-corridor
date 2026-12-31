@@ -19,15 +19,15 @@ test('the Skull Drum: its own valid boss theme with liner notes, mapped to the P
   assert.ok(song.drums.combat.timp && song.drums.combat.tom && song.drums.drive.timp.split('').filter((c) => c !== '.').length >= 6);
 });
 
-test('the theme plays when he is engaged (a big room or an ambush), with the beast beat, and the song from before comes back after', () => {
+test('the theme plays when he is engaged (a big room or an ambush), with the beast beat, and the playlist goes on after', () => {
   for (const flags of [{ pachyRoom: true }, { pachyRoom: undefined, pachyAmbush: true }]) {
     const d = new MusicDirector({ seed: 3 }), memo = {}, foe = pachy(flags), beats = [];
-    let out = d.update(sampleMusic(world([]), memo), 0); const before = out.songId;
+    let out = d.update(sampleMusic(world([]), memo), 0); const before = out.songId, nextUp = d.general.order[d.general.at + 1];
     for (let t = .5; t <= 10; t += .5) { out = d.update(sampleMusic(world([foe]), memo), t); beats.push(...out.stingers); }
     assert.equal(out.songId, 'skullDrum', JSON.stringify(flags)); assert.equal(out.change, 'boss'); assert.deepEqual(beats, ['beast']);
     foe.hp = 0; foe.dead = true; out = d.update(sampleMusic(world([foe]), memo), 10.5); assert.deepEqual(out.stingers, ['victory']);
     for (let t = 11; t < 11 + DIRECTOR.bossLinger + 2; t += .5) out = d.update(sampleMusic(world([foe]), memo), t);
-    assert.equal(out.songId, before);
+    assert.equal(out.songId, nextUp, 'the playlist\'s next track (2026-12-30)'); assert.notEqual(out.songId, before);
   }
 });
 

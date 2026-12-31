@@ -4,15 +4,17 @@
 // - Place: musicContext() turns the area, the dungeon id, a town, the landscape, the sea and the far realms into one of
 //   MUSIC_CONTEXTS. Chapter: journeyChapter() reads progress the save already keeps (Aperture tier, world beasts slain,
 //   the Pentagon and the far realms reached), so a journey moves through the album (soundtrack-songs.ts LINER_NOTES).
-// - Song: the heaviest song MUSIC_SELECTION allows for the place and chapter; after DIRECTOR.dwell seconds of calm it rotates
-//   to another eligible song, never the same one twice running.
+// - Song: a playlist (PLAYLIST, Tim 2026-12-30): every song that is not a dedicated theme, shuffled without repeats until all
+//   have played, then reshuffled, never the same song twice running; a track plays PLAYLIST.bars bars, then the next comes in.
+//   Towns keep their own small shuffled rotation (PLAYLIST.townTheme). The older story ordering (the heaviest song
+//   MUSIC_SELECTION allows for the place and chapter, rotating after DIRECTOR.dwell seconds of calm) stays behind PLAYLIST.story.
 // - Intensity 0-1: rises quickly with hostiles engaged or near and with damage dealt or taken, holds a moment, then decays
 //   over about ten seconds. "Calm only" (the Soundtrack setting) holds it at 0.
 // - A world beast or boss in the fight switches to its own theme (BOSS_THEMES, by bossKey), or the shared boss track.
 // - A lemur troupe with the Wayfarer brings in one of its own grooves (TROUPE, pickTroupeSong), after a boss and the duel in priority.
 // - The dino duel (DUEL): while the Spinosaurus and the Wild Stegosaurus fight near the Wayfarer, the score is hushed (`hush`)
 //   and battle-sfx.ts carries the fight; no boss theme starts until it is over.
-import { SONGS, MUSIC_SELECTION, MUSIC_CONTEXTS } from "./soundtrack-songs.ts";
+import { SONGS, MUSIC_SELECTION, MUSIC_CONTEXTS, barSeconds } from "./soundtrack-songs.ts";
 import { apertureTier } from "./world.ts";
 import { townAt } from "./hometowns.ts";
 import { seededRandom } from "./soundtrack.ts";
@@ -196,6 +198,74 @@ export function songsFor(context, chapter, selection = MUSIC_SELECTION) {
   return use.slice().sort((a, b) => b[4] - a[4]).map(([, id, , , w]) => ({ id, weight: w }));
 }
 
+// The playlist (Tim, 2026-12-30: "the music is getting a little bit repetitive ... we can have songs that are dedicated to the bosses
+// and different themes ... But other than that, we should just be rotating through the songs ... a playlist"). Ordinary play (the
+// overworld, dungeons, the deep, the sea, halls, the sky) plays every song that is not a dedicated theme, in a shuffled order: no
+// song comes twice before all have played, then the list reshuffles, and the new order never opens on the song that just played.
+// Dedicated themes still take over exactly as before (a boss's or world beast's theme, the shared boss track, the lemur troupe's
+// grooves, the dino duel's hush); when one ends the playlist goes on with its next track, never back to the one it left.
+// - story: true brings back the place-and-chapter choice (songsFor, DIRECTOR.dwell rotation) in place of the playlist.
+// - townTheme: a town (inTown) keeps its own rotation, the songs MUSIC_SELECTION's town rows hold, shuffled the same way; the town
+//   songs written for towns alone (heard nowhere else) stay out of the general playlist. false: towns play the playlist too.
+// - bars: a track's length in its own bars (six eight-bar phrases, about 2.3-3.3 minutes at the album's 58-84 bpm). A track that has
+//   run its length waits for a calm moment (intensity under `calm`) for at most `patience` s more, then the next comes in on the
+//   song's next phrase line (soundtrack.ts quantum "rotate") with the usual crossfade and bridge.
+// - storeKey: main.ts keeps the shuffle (each list's order and place) on this device under this localStorage key, so a reload goes
+//   on with the next track instead of reshuffling; it is no part of the save.
+export const PLAYLIST = { story: false, townTheme: true, bars: 48, calm: .2, patience: 60, storeKey: "corridor-playlist" };
+// Is `song` a dedicated theme (a boss's, the shared boss track, an encounter's)?
+export const dedicatedSong = (song) => !!(song?.boss || song?.encounter);
+// The songs only a town's rows of `selection` name.
+export function townOnlySongs(selection = MUSIC_SELECTION) {
+  const out = new Set(selection.filter(([c]) => c === "town").map(([, id]) => id));
+  for (const [c, id] of selection) if (c !== "town") out.delete(id);
+  return [...out];
+}
+// The general playlist: every song in `songs` that is not dedicated, in catalogue order; with townTheme, not the town-only songs.
+export function playlistSongs(songs = SONGS, { townTheme = PLAYLIST.townTheme, selection = MUSIC_SELECTION } = {}) {
+  const town = townTheme ? new Set(townOnlySongs(selection)) : new Set();
+  return Object.keys(songs).filter((id) => !dedicatedSong(songs[id]) && !town.has(id));
+}
+// The town rotation: the songs the town rows name (any chapter), in table order.
+export function townPlaylistSongs(songs = SONGS, selection = MUSIC_SELECTION) {
+  return [...new Set(selection.filter(([c, id]) => c === "town" && songs[id] && !dedicatedSong(songs[id])).map(([, id]) => id))];
+}
+// A Fisher-Yates shuffle of `ids` by `rand`; when it would open on `last` (and there is another), the opener trades places with a
+// random other track, so a reshuffle never repeats the song that just played.
+export function shuffleOrder(ids, rand, last = null) {
+  const a = ids.slice();
+  for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); const t = a[i]; a[i] = a[j]; a[j] = t; }
+  if (a.length > 1 && a[0] === last) { const j = 1 + Math.floor(rand() * (a.length - 1)); a[0] = a[j]; a[j] = last; }
+  return a;
+}
+// One shuffled list: `order` (a permutation of `ids`), `at` (the place of the track last drawn, -1 before the first) and `last`.
+// `saved` ({ order, at, last }, as state() gives) is taken only when its order is still exactly a permutation of `ids`; otherwise
+// a fresh shuffle starts, still stepping past a known `last`.
+export class Playlist {
+  constructor(ids, rand, saved = null) {
+    this.ids = ids.slice(); this.rand = rand; this.order = []; this.at = -1; this.last = null;
+    if (saved && typeof saved === "object") {
+      if (typeof saved.last === "string" && this.ids.includes(saved.last)) this.last = saved.last;
+      const o = Array.isArray(saved.order) ? saved.order : null, at = Number(saved.at);
+      if (o && o.length === this.ids.length && new Set(o).size === o.length && o.every((id) => this.ids.includes(id)) && Number.isInteger(at) && at >= -1 && at < o.length) {
+        this.order = o.slice(); this.at = at; if (at >= 0) this.last = o[at];
+      }
+    }
+  }
+  // The next track: the next in the order, or the first of a new shuffle once every track has played.
+  next() {
+    if (!this.ids.length) return null;
+    if (this.at + 1 >= this.order.length) { this.order = shuffleOrder(this.ids, this.rand, this.last); this.at = -1; }
+    this.at++; this.last = this.order[this.at];
+    return this.last;
+  }
+  state() { return { order: this.order.slice(), at: this.at, last: this.last }; }
+}
+// A stored playlist record (main.ts, PLAYLIST.storeKey) read back: { v: 1, general, town } or null. Anything else is dropped.
+export function readPlaylistState(text) {
+  try { const v = JSON.parse(text || "null"); return v && typeof v === "object" && v.v === 1 ? v : null; } catch { return null; }
+}
+
 // One reading of the game for the director. `memo` keeps what it needs between readings (the boss being fought).
 export function sampleMusic(game, memo = {}) {
   const p = game?.player || {}, save = game?.save || {}, D = DIRECTOR;
@@ -247,8 +317,16 @@ export function sampleMusic(game, memo = {}) {
 }
 
 export class MusicDirector {
-  constructor({ seed = 11, calmOnly = false, songs = SONGS, selection = MUSIC_SELECTION, bossThemes = BOSS_THEMES } = {}) {
+  // story: the older place-and-chapter choice (PLAYLIST.story). playlist: a stored record (readPlaylistState) to go on from.
+  // onPlaylist(record): called whenever a list draws a track, with the record to store.
+  constructor({ seed = 11, calmOnly = false, songs = SONGS, selection = MUSIC_SELECTION, bossThemes = BOSS_THEMES, story = PLAYLIST.story, townTheme = PLAYLIST.townTheme, playlist = null, onPlaylist = null } = {}) {
     this.rand = seededRandom(seed); this.calmOnly = calmOnly; this.songs = songs; this.selection = selection; this.bossThemes = bossThemes;
+    this.story = !!story; this.townTheme = !!townTheme; this.onPlaylist = onPlaylist;
+    // The playlist's own shuffles draw on a stream of their own, so the story mode's choices are as they were for a seed.
+    const shuffle = seededRandom((seed ^ 0x5f3759df) >>> 0);
+    this.general = new Playlist(playlistSongs(songs, { townTheme: this.townTheme, selection }), shuffle, playlist?.general);
+    this.town = new Playlist(this.townTheme ? townPlaylistSongs(songs, selection) : [], shuffle, playlist?.town);
+    this.list = null;
     this.songId = null; this.previous = null; this.since = 0; this.dwell = this.nextDwell();
     this.intensity = 0; this.lastHot = -Infinity; this.lastHurt = -Infinity; this.lastHit = -Infinity; this.lastTime = null;
     this.last = null; this.bossId = null; this.bossQuiet = false; this.bossSeen = -Infinity; this.cool = {}; this.context = null; this.chapter = null;
@@ -274,6 +352,33 @@ export class MusicDirector {
     return others[0].id;
   }
   choose(id, now, change) { if (id && id !== this.songId) { this.previous = this.songId; this.songId = id; this.since = now; this.dwell = this.nextDwell(); this.change = change; } }
+  // The playlist's record, as main.ts stores it.
+  playlistState() { return { v: 1, general: this.general.state(), town: this.town.state() }; }
+  // Draw the next track of `list` and play it; the same song again (a one-song list) only restarts its clock.
+  advanceList(list, now, change) {
+    this.list = list; const id = list.next();
+    if (id && id === this.songId) this.since = now; else this.choose(id, now, change);
+    try { this.onPlaylist?.(this.playlistState()); } catch { /* storing is a nicety */ }
+    return id;
+  }
+  // Is a dedicated theme holding the music (a boss or its linger, the troupe, the dino duel), so the playlist waits?
+  holding() { return !!(dedicatedSong(this.songs[this.songId]) || this.duel !== "off" || this.troupe === "on" || this.troupe === "tail"); }
+  // Options -> Audio -> Next track: the next track of the list playing now, within a bar (change "skip"). Nothing while a dedicated
+  // theme holds the music or in story mode. Returns the new song id, or null.
+  skip(now) {
+    if (this.story || !this.list || this.holding()) return null;
+    return this.advanceList(this.list, now, "skip");
+  }
+  // The playlist's step for a reading with no dedicated theme: a town's list or the general one; after a theme, a change of list or
+  // at the start, the list's next track; once a track has run its length, the next, at a calm moment or after `patience` s.
+  playlistStep(snap, now, dueling = false) {
+    if (dueling && this.songId) return; // the dino duel's hush: the playlist waits under it
+    const P = PLAYLIST, list = this.townTheme && snap.context === "town" && this.town.ids.length ? this.town : this.general;
+    if (!list.ids.length) return;
+    if (!this.songId || list !== this.list || dedicatedSong(this.songs[this.songId])) { this.advanceList(list, now, "context"); return; }
+    const song = this.songs[this.songId], due = this.since + (song?.bpm ? barSeconds(song) * P.bars : 180);
+    if (now >= due && (this.intensity < P.calm || now >= due + P.patience)) this.advanceList(list, now, "rotate");
+  }
   // snap: from sampleMusic (or a test). now: seconds. Returns { songId, intensity, change, stingers }.
   update(snap, now) {
     const D = DIRECTOR, dt = this.lastTime == null ? 0 : Math.max(0, Math.min(1, now - this.lastTime)), prev = this.last, stingers = [];
@@ -323,8 +428,9 @@ export class MusicDirector {
     else this.troupe = "tail";
     const troupeOn = !bossOn && !dueling && (this.troupe === "on" || this.troupe === "tail");
     if (troupeOn && this.troupeSong) this.choose(this.troupeSong, now, "troupe");
-    // Places and chapters.
-    if (!bossOn && !troupeOn) {
+    // The playlist (PLAYLIST), or with `story` the places and chapters.
+    if (!bossOn && !troupeOn && !this.story) { this.bossId = null; this.bossQuiet = false; this.playlistStep(snap, now, dueling); }
+    else if (!bossOn && !troupeOn) {
       this.bossId = null; this.bossQuiet = false;
       const wasBoss = this.songs[this.songId]?.boss || this.songs[this.songId]?.encounter, moved = snap.context !== this.context, turned = snap.chapter !== this.chapter;
       const list = songsFor(snap.context, snap.chapter, this.selection).map((s) => s.id);

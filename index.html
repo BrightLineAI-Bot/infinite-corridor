@@ -8,7 +8,7 @@
     />
     <meta name="theme-color" content="#10151d" />
     <link rel="manifest" href="./manifest.webmanifest" />
-    <link rel="stylesheet" href="./styles.css?v=1549" />
+    <link rel="stylesheet" href="./styles.css?v=1555" />
     <title>Infinite Corridor</title>
   </head>
   <body>
@@ -157,7 +157,13 @@
         <label id="dungeonLevelPicker" class="wayglass-picker" hidden>Discovered level
           <select id="dungeonLevelSelect" aria-label="Discovered dungeon level"></select>
         </label>
+        <!-- Atlas pages (2026-12-30): the Wayglass finder takes the map's place while open -->
+        <div id="mapFinderPanel" class="map-finder" role="region" aria-label="Wayglass finder" hidden>
+          <div class="map-finder-head"><input id="mapFinderFilter" type="search" placeholder="Filter: name, folio or section" aria-label="Filter Wayglasses" autocomplete="off"><button id="mapFinderClose" type="button" aria-label="Close the Wayglass finder">×</button></div>
+          <div id="mapFinderList" class="map-finder-list"></div>
+        </div>
         <canvas id="mapCanvas"></canvas>
+        <div id="mapPageBar" class="map-pagebar" role="group" aria-label="Atlas pages"><button id="mapPages" type="button" aria-pressed="false">Pages</button><span class="map-page-arrows" role="group" aria-label="Step a page"><button id="mapPageW" type="button" aria-label="Page to the west">◀</button><button id="mapPageN" type="button" aria-label="Page to the north">▲</button><button id="mapPageS" type="button" aria-label="Page to the south">▼</button><button id="mapPageE" type="button" aria-label="Page to the east">▶</button></span><button id="mapLabels" type="button" aria-pressed="false" title="Show page labels, counts and explored arcs" hidden>Labels</button><button id="mapInk" type="button" aria-pressed="false" title="The mural as a tattoo: black on white" hidden>Ink</button><button id="mapMyPage" type="button">My page</button><button id="mapFinder" type="button" aria-expanded="false" aria-controls="mapFinderPanel">Wayglasses</button></div>
         <div class="maptools">
           <button id="mapPlus">+</button><button id="mapMinus">−</button
           ><button id="mapWorld" type="button">World</button><select id="mapPlaces" aria-label="Go to a place"></select
@@ -178,7 +184,8 @@
         <p id="mapDetail">Select an explored section for details.</p>
         <p id="mapInstructions">
           Pinch, scroll or use +/− to zoom; double-tap a section to zoom in. Zoom far out for the whole world,
-          or use World and Go to…. Tap an explored section to select it, then Set waypoint.
+          and once more for the pages (folios of 15 × 15 sections): tap one to open it. Pages, the arrows and My page
+          step between pages; Wayglasses lists every Wayglass by page. Tap an explored section to select it, then Set waypoint.
         </p>
         <details id="mapLegendFold" class="atlas-legend-fold"><summary>Map symbols</summary>
           <div id="mapLegend" class="atlas-legend" aria-label="Atlas symbol guide"></div>
@@ -187,7 +194,7 @@
       </dialog>
     </main>
     <script type="module">
-      const release = "1549";
+      const release = "1555";
       const params = new URLSearchParams(location.search);
       const entry = params.get("dev") === "proving-ground"
         ? "./src/proving-ground.js"

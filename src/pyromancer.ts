@@ -265,7 +265,7 @@ export function tickPyromancer(game, dt, now) {
       for (const e of game.enemies) {
         if (!hittable(e)) continue; let power = 0; const ex = fx(e), ey = fy(e), pad = extra(e);
         for (const s of K.swathes) if (s.power > power && inSwathe(s, ex, ey, pad)) power = s.power;
-        if (power > 0) { const dealt = game.artBlow(e, power * S.share * relicStatusDamage(game.save) /* the Garb: a ground field's damage over time */, now, 0, ex, ey, 0); ignite(game, e, dealt, now); }
+        if (power > 0) { const dealt = game.artBlow(e, power * S.share * relicStatusDamage(game.save) /* the Garb: a ground field's damage over time */, now, 0, ex, ey, 0, false /* damage over time: no Imbue */); ignite(game, e, dealt, now); }
       }
     }
   } else K.tick = S.tick;

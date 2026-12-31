@@ -127,9 +127,9 @@ const snapOf = (troupe, extra = {}) => ({ ...base, troupe, ...extra });
 
 const base = { context: 'day', chapter: 1, engaged: 0, near: 0, foeHp: 0, playerHp: 100, dead: false, boss: null, bossDefeated: false, duel: false, duelFall: null, troupe: false, checkpoint: null, region: null, atHome: false };
 
-test('the director: the theme comes in after the lead-in, lingers, then the song from before picks up', () => {
+test('the director: the theme comes in after the lead-in, lingers, then the playlist goes on with its next track', () => {
   const d = new MusicDirector({ seed: 3 });
-  let out = d.update(base, 0); const before = out.songId;
+  let out = d.update(base, 0); const before = out.songId, nextUp = d.general.order[d.general.at + 1];
   assert.ok(!FAMILY.includes(before));
   // A lemur bounding past for less than the lead-in changes nothing.
   out = d.update({ ...base, troupe: true }, .25); assert.equal(out.songId, before); assert.equal(out.troupe, 'lead');
@@ -147,7 +147,7 @@ test('the director: the theme comes in after the lead-in, lingers, then the song
   for (; t < gone + TROUPE.linger - .5; t += .25) { out = d.update(base, t); assert.equal(out.songId, ID, `lingers at ${t - gone}`); }
   assert.equal(out.troupe, 'tail');
   for (; t < gone + TROUPE.linger + 1; t += .25) out = d.update(base, t);
-  assert.equal(out.troupe, 'off'); assert.equal(out.songId, before, 'the song from before');
+  assert.equal(out.troupe, 'off'); assert.equal(out.songId, nextUp, 'the playlist\'s next track (2026-12-30)'); assert.notEqual(out.songId, before);
   // Back within the linger, the theme simply goes on.
   const d2 = new MusicDirector({ seed: 3 });
   for (let s = 0; s < 4; s += .25) out = d2.update({ ...base, troupe: true }, s);
