@@ -283,6 +283,61 @@ const PREP = {
       }
     } };
   },
+  // Smoke (2026-12-31, the capture scenes' painter; docs/art-bible.md): soft volumes that wisp. A tile of fractal noise,
+  // seamless on both axes, is read through a second, domain-warping tile, and both slide a whole number of tile sizes per
+  // loop (`speed` [x, y], `warpSpeed` [x, y]) at different rates, so the edges curl and the density boils while the whole
+  // drifts, and the loop is seamless. Opaque, posterised through `ramp` (dark to light) and lit toward `light` with a lit
+  // `rim`; a dithered fringe `edge` wide at its threshold; shaped by `profile` (vertical, like clouds) and `column`
+  // [cx, halfWidthTop, halfWidthBottom] (a plume), thickened by `bias` [top, bottom] (added density, top to bottom of
+  // `area`), or into a `ring` [cx, cy, r0, r1, squash] (a halo). Costs four lookups a pixel a frame; still with no speeds.
+  smoke(L, S) {
+    const [ax, ay, aw, ah] = L.area, ramp = L.ramp.map(S.col), n = ramp.length, rim = L.rim ? S.col(L.rim) : -1, seed = S.seed + (L.seed ?? 311);
+    const [sx, sy] = L.scale || [24, 14], cx = Math.max(1, Math.round(aw / sx)), cy = Math.max(1, Math.round(ah / sy)), tw = cx * sx, th = cy * Math.round(sy);
+    const D = new Float32Array(tw * th), WX = new Float32Array(tw * th), WY = new Float32Array(tw * th);
+    for (let j = 0; j < th; j++) for (let i = 0; i < tw; i++) {
+      const X = i / sx, Y = j / sy, k = j * tw + i;
+      const fine = L.detail ?? .2; D[k] = (1 - fine) * (.62 * vnoise(X, Y, seed, cx, cy) + .38 * vnoise(X * 2, Y * 2, seed + 1, cx * 2, cy * 2)) + fine * vnoise(X * 4, Y * 4, seed + 2, cx * 4, cy * 4);
+      WX[k] = (vnoise(X * 1.5, Y * 1.5, seed + 5, Math.round(cx * 1.5) || 1, Math.round(cy * 1.5) || 1) - .5) * 2; WY[k] = (vnoise(X * 1.5, Y * 1.5, seed + 9, Math.round(cx * 1.5) || 1, Math.round(cy * 1.5) || 1) - .5) * 2;
+    }
+    const [kx, ky] = L.speed || [0, 0], [wx, wy] = L.warpSpeed || [0, 0], warp = L.warp ?? 6, thr = L.threshold ?? .5, edge = L.edge ?? .05, prof = L.profile || null, col = L.column || null;
+    const [lx0, ly0] = L.light || [0, -1], ln = Math.hypot(lx0, ly0) || 1, lx = Math.round(lx0 / ln * (L.litDepth ?? 3)), ly = Math.round(ly0 / ln * (L.litDepth ?? 3));
+    const shapeY = new Float32Array(ah); for (let j = 0; j < ah; j++) { const yr = (j + .5) / ah; shapeY[j] = prof ? (yr < prof[1] ? smooth01(prof[0], prof[1], yr) : 1 - smooth01(prof[1], prof[2], yr)) : 1; }
+    const anim = !!(kx || ky || wx || wy), fps = L.fps ?? 12, cache = new Uint8Array(aw * ah), gain = L.gain ?? 1.1, bias = L.bias || null, soft = L.columnSoft ?? .3;
+    // the column's weight along each row, computed once per row and x
+    const colW = col ? new Float32Array(aw * ah) : null;
+    if (col) for (let j = 0; j < ah; j++) { const cw = col[1] + (col[2] - col[1]) * (j / ah); for (let i = 0; i < aw; i++) colW[j * aw + i] = 1 - smooth01(soft, 1, Math.abs(ax + i - col[0]) / (cw || 1)); }
+    // or a ring [cx, cy, r0, r1, squash] (a halo of cloud): densest between r0 and r1, soft either side
+    const rg = L.ring || null, ringW = rg ? new Float32Array(aw * ah) : null;
+    if (rg) { const [rcx, rcy, r0, r1, rsq = 1] = rg, mid = (r0 + r1) / 2, half = Math.max(1, (r1 - r0) / 2);
+      for (let j = 0; j < ah; j++) for (let i = 0; i < aw; i++) { const d = Math.hypot(ax + i - rcx, (ay + j - rcy) / rsq); ringW[j * aw + i] = 1 - smooth01(.4, 1.4, Math.abs(d - mid) / half); } }
+    let lastKey = -1;
+    // Paint the volume at loop phase u into `cache` (255 clear). Smoke moves on its own beat (`fps`, 12 by default), so a
+    // frame between beats only copies.
+    const paint = (u) => {
+      const ox = ((Math.round(u * kx * tw) % tw) + tw) % tw, oy = ((Math.round(u * ky * th) % th) + th) % th, qx = ((Math.round(u * wx * tw) % tw) + tw) % tw, qy = ((Math.round(u * wy * th) % th) + th) % th;
+      const W2 = warp * 1, T2 = tw * 4, H2 = th * 4;
+      for (let j = 0; j < ah; j++) { const sh = shapeY[j], rowB = bias ? bias[0] + (bias[1] - bias[0]) * j / ah : 0, wj = ((j - qy + H2) % th) * tw, base = j * aw;
+        if (sh <= 0) { cache.fill(255, base, base + aw); continue; }
+        for (let i = 0; i < aw; i++) {
+          const shp = (colW ? sh * colW[base + i] : sh) * (ringW ? ringW[base + i] : 1); if (shp <= 0) { cache[base + i] = 255; continue; }
+          const wk = wj + (i - qx + T2) % tw, si = (Math.round(i - ox + WX[wk] * W2) + T2) % tw, sj = (Math.round(j - oy + WY[wk] * W2) + H2) % th;
+          const d = (D[sj * tw + si] * gain + rowB) * shp, x = ax + i, y = ay + j, b = BAYER[(y & 3) * 4 + (x & 3)]; S.ops++;
+          if (d < thr - edge * .5 || (d < thr + edge * .5 && b > (d - thr + edge * .5) / edge)) { cache[base + i] = 255; continue; }
+          const d2 = (D[((sj + ly + th) % th) * tw + (si + lx + tw) % tw] * gain + rowB) * shp, lit = clamp((d - d2) * (L.litGain ?? 6));
+          const v = (L.value ?? .25) + lit * (L.lit ?? .6) + clamp((d - thr) * (L.core ?? 1.2)) * (L.coreK ?? .2);
+          cache[base + i] = rim >= 0 && d2 < thr && lit > (L.rimAt ?? .3) ? rim : ramp[clamp(level(clamp(v), n - 1, b, L.dither ?? .7), 0, n - 1)];
+        }
+      }
+    };
+    return { anim, bounds: [ax, ay, ax + aw, ay + ah], draw(S, C, buf, an, u) {
+      const key = anim ? Math.floor(u * S.period * fps) : 0;
+      if (key !== lastKey) { paint(anim ? key / (S.period * fps) : 0); lastKey = key; }
+      const { w, h } = S, dep = S.depth, li = C.li, xa = Math.max(0, ax), xb = Math.min(w, ax + aw), ya = Math.max(0, ay), yb = Math.min(h, ay + ah);
+      for (let y = ya; y < yb; y++) { const row = (y - ay) * aw - ax; for (let x = xa; x < xb; x++) {
+        const c = cache[row + x]; if (c === 255) continue; const p = y * w + x; S.ops++; if (an) { if (dep[p] > li) continue; } else dep[p] = li; buf[p] = c;
+      } }
+    } };
+  },
   // Mist: clouds of puffs, each living one cycle (born small, drifting, swelling, fading) with staggered phases, summed
   // into a field and applied as dithered steps of a tint table. Loops because every life cycle is an integer fraction of it.
   mist(L, S) {
@@ -605,6 +660,33 @@ const PREP = {
             const p = y * w + x; S.ops++; if (dep[p] > li) continue; own[p] = li; buf[p] = c;
           } }
       } };
+  },
+  // A painted image on the story clock (2026-12-31, the capture scenes' painter): a sprite of poses (each one or more
+  // frames of rows and a key, like an actor's) placed by keys [{ t, x, y, scale?, alpha?, pose?, flip? }]: x, y, scale
+  // and alpha eased between keys and held past the ends, `pose` and `flip` switching at their key's time. Drawn with its
+  // `anchor` at (x, y), scaled by nearest neighbour, faded by dither, its frames cycling at `fps`; repaints `area`.
+  image(L, S) {
+    const spr = L.sprite, key = spr.key, [ax, ay] = spr.anchor || [0, 0], fps = L.fps ?? spr.idleFps ?? 2, poses = {};
+    for (const [name, frames] of Object.entries(spr.poses)) poses[name] = frames.map((rows) => { const fh = rows.length, fw = Math.max(...rows.map((r) => r.length)), A = new Uint8Array(fw * fh).fill(255);
+      rows.forEach((row, j) => { for (let i = 0; i < row.length; i++) { const ch = row[i]; if (ch !== "." && ch !== " ") A[j * fw + i] = S.col(key[ch]); } }); return { fw, fh, A }; });
+    const first = Object.keys(poses)[0], K = (L.keys || [{ t: 0 }]).slice().sort((a, b) => a.t - b.t);
+    const track = (n, def) => { const pts = []; for (const k of K) if (typeof k[n] === "number") pts.push(k.t, k[n]); if (!pts.length) pts.push(0, def); return Float64Array.from(pts); };
+    const at = (A, tau) => { const n = A.length; if (n === 2 || tau <= A[0]) return A[1]; if (tau >= A[n - 2]) return A[n - 1];
+      let i = 0; while (A[i + 2] <= tau) i += 2; return A[i + 1] + (A[i + 3] - A[i + 1]) * smooth01(A[i], A[i + 2], tau); };
+    const X = track("x", 0), Y = track("y", 0), SC = track("scale", 1), AL = track("alpha", 1);
+    const step = (n, def, tau) => { let v = def; for (const k of K) { if (k.t > tau) break; if (k[n] !== undefined) v = k[n]; } return v; };
+    const [bx, by, bw, bh] = L.area || [0, 0, S.w, S.h];
+    return { anim: true, bounds: [bx, by, bx + bw, by + bh], draw(S, C, buf, anim, u, ta, clk) {
+      const tau = clk.tau, a = clamp(at(AL, tau)); if (a <= 0) return;
+      const pose = poses[step("pose", first, tau)] || poses[first]; if (!pose) return;
+      const F = pose[Math.floor(tau * fps) % pose.length], k = Math.max(.05, at(SC, tau)), flip = !!step("flip", false, tau), x0 = at(X, tau) - (flip ? F.fw - 1 - ax : ax) * k, y0 = at(Y, tau) - ay * k;
+      const { w, h } = S, dep = S.depth, own = S.own, li = C.li;
+      const xa = Math.max(0, bx, Math.floor(x0)), xb = Math.min(w, bx + bw, Math.ceil(x0 + F.fw * k)), ya = Math.max(0, by, Math.floor(y0)), yb = Math.min(h, by + bh, Math.ceil(y0 + F.fh * k));
+      for (let y = ya; y < yb; y++) { const j = Math.floor((y + .5 - y0) / k); if (j < 0 || j >= F.fh) continue; const row = j * F.fw;
+        for (let x = xa; x < xb; x++) { let i = Math.floor((x + .5 - x0) / k); if (i < 0 || i >= F.fw) continue; if (flip) i = F.fw - 1 - i;
+          const c = F.A[row + i]; if (c === 255) continue; const p = y * w + x; S.ops++; if (dep[p] > li) continue;
+          if (a < 1 && BAYER[(y & 3) * 4 + (x & 3)] >= a) continue; own[p] = li; buf[p] = c; } }
+    } };
   },
   // Line art on the story clock (2026-12-29, Omnividence): shapes laid in a plane and seen through a view that can tilt,
   // so a flat world can be watched from straight above and then from the side, and a square can rise into a cube. The

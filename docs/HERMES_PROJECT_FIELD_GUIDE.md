@@ -8,6 +8,27 @@ Operator decision 2026-10-11: Test Bot makes all code changes through approved c
 
 
 
+## Release 1556 — Capture scenes
+
+**CODE:**
+- **`capture-scenes.ts`:** the rule table, 43 rows at table version 3. Each row has a title, a screen-reader line, a trigger `catch|forge|hatch|fell` (with `fellCount` 5) and a `since`. It also holds `save.captureScenes {v, seen, queue}`, normalised in freshSave and migrateSave.
+- **Moments:** read from facts the save already keeps: `mounts.caught`, forged mounts, the hatchling's XP, `codex.kills`, slain counts.
+- **Art modules:**
+  - `capture-scene-paint.ts`: the creature painter. It builds height fields from capsules, ellipsoids, membranes, cylinders and bevelled boxes, with sculpt groups. It lights them per pixel through hue-shifted ramps and paints faceted rock.
+  - `capture-scene-art.ts` and `capture-scene-art-2.ts` to `capture-scene-art-5.ts` build the full and calm sequences. `capture-scene-kit.ts` holds shared helpers.
+- **Engine:** `pixel-scene.ts` gains `smoke` (domain-warped drifting volumes) and `image` (painted sprites on story keys).
+- **Playback:**
+  - `capture-scene-run.ts` builds the queued scene in steps during a 1.4 s calm wait, then plays it over the paused game.
+  - Replay from the Bestiary: main.ts `playCaptureReplay`, and menu-journal.ts.
+- **Tests:** tests/capture-scenes.test.ts.
+
+**BOUNDARY:**
+- **Playing:** a scene plays at most once per journey. A record missing, or older than the table, marks every moment already passed as seen, never queued. The queue holds at most 4.
+- **Calm versions:** no flash, burst or shake.
+- **Replays** write nothing.
+- **Presentation only:** no reward, fact or gameplay state.
+- **The art bar is docs/art-bible.md.** The existing pixel-scene layer kinds and story scenes are unchanged.
+
 ## Release 1555 — Atlas cleanup
 
 Tim (2026-12-31), from screenshots of the colour overview: take off the chevrons ("we don't need the extra flutter"); remove the circles and semicircles that mark nothing ("it's not going to show just a waypoint unless it's significant, and if it's significant it has its own symbol"); every emblem's axis perpendicular to its long side points to the Ember Refuge, the stair's base toward it; and the left great-circle band must mirror the right one across the diagonal.
