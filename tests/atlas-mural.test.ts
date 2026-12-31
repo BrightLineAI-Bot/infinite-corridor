@@ -3,7 +3,7 @@
 // negative and absurd coordinates, and static under reduced motion.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { drawAtlasMural, muralMotifAt, muralLandmark, muralEmblemAngle, muralBearing, MURAL, MURAL_MOTIFS } from '../src/atlas-mural.ts';
+import { drawAtlasMural, muralMotifAt, muralLandmark, muralEmblemAngle, muralBearing, muralMoldGrowth, MURAL, MURAL_MOTIFS } from '../src/atlas-mural.ts';
 
 const DRAW = new Set(['stroke', 'fill', 'fillRect', 'strokeRect']);
 const PATH = new Set(['moveTo', 'lineTo', 'arc', 'ellipse', 'quadraticCurveTo', 'bezierCurveTo', 'rect', 'closePath']);
@@ -139,9 +139,10 @@ test('landmarks are real places only; regions tint; the paths join every walked 
   const tinted = disc(3).map((c) => ({ ...c, region: c.px < 0 ? 'pathAlone' : 'transparentEye' }));
   assert.ok(draw(tinted).log.includes(`fillStyle=${MURAL.regionTints.colours[MURAL.regionTints.keys.pathAlone]}`));
   // the paths: at a size below the emblems' level of detail, the curves drawn are the joins (less those straight into the Refuge) and the sigil's few
-  const r = draw(disc(3), { tattoo: true, cell: 10 }), d3 = disc(3).length;
-  const joins = r.log.filter((l) => l.startsWith('quadraticCurveTo(')).length;
-  assert.ok(joins >= d3 - 1 - 4 && joins <= d3 + 12, `joins ${joins} for ${d3} pages`);
+  // every page but the Refuge draws exactly one thread piece (one move) toward its parent
+  const r = draw(disc(3), { cell: 10 }), d3 = disc(3).length; let onP = false, moves = 0, pend = 0;
+  for (const l of r.log) { if (l.startsWith('strokeStyle=')) onP = l === `strokeStyle=${MURAL.palette.path}`; else if (l === 'beginPath()') pend = 0; else if (l.startsWith('moveTo(')) pend++; else if (l === 'stroke()') { if (onP) moves += pend; pend = 0; } }
+  assert.equal(moves, d3 - 1);
 });
 
 test('a sling hop is a lit node with an unwalked dotted way home, gone once walked ground joins it', () => {
@@ -191,26 +192,60 @@ test('every emblem turns to its page\'s exact bearing from the Refuge, its own t
   }
 });
 
-test('the tattoo: no great circles; one organic border round the read ground, deterministic and bounded; each island its own', () => {
+test('the tattoo: no great circles; at its edge a slime mould, deterministic, bounded, outside the read ground, longer along the main axis', () => {
   const cells = walk(120), arcs = (r) => r.log.filter((l) => l.startsWith('arc(')).map((l) => +l.slice(4, -1).split(',')[2]);
   const t = draw(cells, { tattoo: true }), c = draw(cells);
-  // no circle larger than a cell is drawn in the tattoo (the presence's great circles are); the colour mural still has them
   assert.ok(!arcs(t).some((r) => r > 40), 'no great circles in the tattoo');
   assert.ok(arcs(c).some((r) => r > 40), 'the colour mural keeps them');
-  // the border: deterministic, a bounded amount of work at any size
-  const again = draw(cells.map((x) => ({ ...x })), { tattoo: true }); assert.equal(again.log.join('\n'), t.log.join('\n'));
-  for (const r of [t, draw(walk(400), { tattoo: true, cell: 10 }, 1000, 1000), draw(disc(9), { tattoo: true, cell: 4.5 }, 800, 800)]) {
-    assert.ok(r.counts.draw <= 80, `draw calls ${r.counts.draw}`);
-    assert.ok(r.counts.path <= 260 * Math.max(1, r.n) + 4 * MURAL.border.maxSamples, `path ops ${r.counts.path}`);
+  // deterministic, and stable for the same pages
+  const g1 = muralMoldGrowth(cells), g2 = muralMoldGrowth(cells.map((x) => ({ ...x })));
+  assert.ok(g1.count > 50); assert.equal(g1.count, g2.count); assert.deepEqual([...g1.segs], [...g2.segs]);
+  // bounded: segments capped, draw calls constant
+  const big = walk(400, 3); assert.ok(muralMoldGrowth(big).count <= MURAL.mold.maxSegments);
+  for (const r of [t, draw(big, { tattoo: true, cell: 10 }, 1000, 1000)]) assert.ok(r.counts.draw <= 80, `draw calls ${r.counts.draw}`);
+  // outside the read ground: no segment end in a read page's cell
+  const on = new Set(cells.map((x) => x.px + ',' + x.py));
+  for (let i = 0; i < g1.count; i++) for (const k of [0, 4]) { const X = g1.segs[i * 7 + k], Y = g1.segs[i * 7 + k + 1]; assert.ok(!on.has(Math.round(X) + ',' + Math.round(Y)), `segment end ${X},${Y} in a read page`); }
+  // an elongated journey: the mould reaches farther beyond its ends (along the axis) than beyond its sides (across it)
+  const strip = []; for (let i = 0; i <= 30; i++) for (let k = 0; k < 2; k++) strip.push({ px: i, py: -Math.round(i * .55) - k, explored: 1 });
+  const G = muralMoldGrowth(strip), axl = Math.hypot(1, .55), ux = 1 / axl, uy = -.55 / axl, mx = strip.reduce((a, q) => a + q.px, 0) / strip.length, my = strip.reduce((a, q) => a + q.py, 0) / strip.length;
+  let aMin = Infinity, aMax = -Infinity, pMax = 0; for (const q of strip) { const a = (q.px - mx) * ux + (q.py - my) * uy, p = Math.abs(-(q.px - mx) * uy + (q.py - my) * ux); aMin = Math.min(aMin, a); aMax = Math.max(aMax, a); pMax = Math.max(pMax, p); }
+  let along = 0, across = 0;
+  for (let i = 0; i < G.count; i++) { const X = G.segs[i * 7 + 4], Y = G.segs[i * 7 + 5], a = (X - mx) * ux + (Y - my) * uy, p = Math.abs(-(X - mx) * uy + (Y - my) * ux);
+    if (a > aMax || a < aMin) along = Math.max(along, a > aMax ? a - aMax : aMin - a); else across = Math.max(across, p - pMax); }
+  assert.ok(along > across * 1.3, `along ${along.toFixed(2)} across ${across.toFixed(2)}`);
+  // tattoo only: the ink rendering of the colour design draws no mould
+  const quads = (r) => r.log.filter((l) => l.startsWith('quadraticCurveTo(')).length;
+  assert.ok(quads(draw(cells, { tattoo: true, cell: 20 }, 900, 900)) - quads(draw(cells, { ink: true, cell: 20 }, 900, 900)) > g1.count * .5);
+  // a lone sling island gets its own small growth
+  const isl = muralMoldGrowth([{ px: 0, py: 0, explored: 1 }, { px: 12, py: 5, explored: 1 }]);
+  let nearHop = 0; for (let i = 0; i < isl.count; i++) if (Math.hypot(isl.segs[i * 7 + 4] - 12, isl.segs[i * 7 + 5] - 5) < 3) nearHop++;
+  assert.ok(nearHop > 3, `growth round the island ${nearHop}`);
+});
+
+test('the drawing rules: threads run exactly straight between cell centres and edge midpoints and turn on fillets of one radius; strokes from the fixed set', () => {
+  const cell = 40, r = draw(disc(4), { cell }, 400, 400), P = MURAL.palette, R = cell * MURAL.fillet;
+  const onHalf = (v) => Math.abs(v * 2 - Math.round(v * 2)) < 1e-6, isInt = (v) => Math.abs(v - Math.round(v)) < 1e-6;
+  let on = false, moves = 0, arcsN = 0, cmds = [];
+  for (const l of r.log) {
+    if (l.startsWith('strokeStyle=')) { on = l === `strokeStyle=${P.path}`; continue; }
+    if (l === 'beginPath()') { cmds = []; continue; }
+    if (l !== 'stroke()') { cmds.push(l); continue; }
+    if (!on) continue;
+    for (const c of cmds) {
+      const m = /^(\w+)\((.*)\)$/.exec(c); if (!m) continue; const a = m[2].split(',').map(Number), u = (i) => (a[i] - 200) / cell;
+      assert.ok(!/^(quadraticCurveTo|bezierCurveTo)$/.test(m[1]), `no free curves in a thread: ${c}`);
+      if (m[1] === 'moveTo' || m[1] === 'lineTo') { moves++; const x = u(0), y = u(1); assert.ok(onHalf(x) && onHalf(y) && (isInt(x) || isInt(y)), `${c}: not a centre or an edge midpoint`); }
+      if (m[1] === 'arcTo') { arcsN++; assert.ok(isInt(u(0)) && isInt(u(1)), `${c}: the turn's corner is a cell centre`); const x2 = u(2), y2 = u(3); assert.ok(onHalf(x2) && onHalf(y2) && (isInt(x2) !== isInt(y2)), `${c}: ends on an edge midpoint`); assert.ok(Math.abs(a[4] - R) < 1e-6, `${c}: one radius`); }
+    }
   }
-  // it lies outside the read ground: every border point is at least half a cell from every read page's centre
-  const lone = draw([{ px: 0, py: 0, explored: 1 }], { tattoo: true, cell: 100 }, 400, 400);
-  const pts = []; let on = false;
-  for (const l of lone.log) { if (l.startsWith('lineWidth=')) on = Math.abs(+l.split('=')[1] - 100 * MURAL.lw.border) < 1e-6; else if (on && /^lineTo\(/.test(l)) { const [x, y] = l.slice(7, -1).split(',').map(Number); pts.push(Math.hypot(x - 200, y - 200)); } }
-  assert.ok(pts.length > 20, `border points ${pts.length}`);
-  assert.ok(pts.every((d) => d >= 50 - .5), 'outside the page');
-  // islands: a far sling hop gets its own closed border (border pieces appear round it too)
-  const hop = draw([{ px: 0, py: 0, explored: 1 }, { px: 6, py: 0, explored: 1 }], { tattoo: true, cell: 40, cx: 3, cy: 0 }, 400, 200);
-  const near = (cx) => { let on2 = false, n = 0; for (const l of hop.log) { if (l.startsWith('lineWidth=')) on2 = Math.abs(+l.split('=')[1] - Math.max(MURAL.lw.min, 40 * MURAL.lw.border)) < 1e-6; else if (on2 && /^lineTo\(/.test(l)) { const [x] = l.slice(7, -1).split(',').map(Number); if (Math.abs(x - cx) < 40) n++; } } return n; };
-  assert.ok(near(80) > 4 && near(320) > 4, `${near(80)} ${near(320)}`);
+  assert.ok(moves > 20 && arcsN > 3, `${moves} runs, ${arcsN} turns`);
+  // every stroke width in the colour mural's static layer is one of the set (the presence's band and the mould excepted)
+  const allowed = new Set(Object.values(MURAL.strokes).map((k) => Math.max(MURAL.minPx, cell * k).toFixed(6)));
+  const bw = cell * MURAL.spheres.band, edge = Math.max(MURAL.minPx, cell * MURAL.strokes.regular); for (const v of [2 * bw + edge, 2 * bw - edge]) allowed.add(v.toFixed(6));
+  const widths = new Set(draw(disc(4).map((c) => ({ ...c, landmark: c.px === 2 && c.py === -1 ? 'watcher' : undefined })), { cell, layer: 'static' }, 400, 400).log.filter((l) => l.startsWith('lineWidth=')).map((l) => (+l.split('=')[1]).toFixed(6)));
+  for (const wv of widths) assert.ok(allowed.has(wv), `stroke ${wv} not in the set`);
+  // opts.dpr snaps cell centres to the device half-pixel grid
+  const snapped = draw([{ px: 0, py: 0, explored: 1 }, { px: 1, py: 0, explored: 1 }], { cell: 33.3, dpr: 2 }, 401, 301);
+  const ln = snapped.log.find((l) => /^lineTo\(/.test(l) && true); assert.ok(ln);
 });

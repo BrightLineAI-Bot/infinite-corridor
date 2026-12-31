@@ -30,8 +30,9 @@
 //    runs past the edge, the tools beneath) in a Wayglass ring that is a halo from outside and a maw from inside. Every path
 //    ends in it. The stroke runs on along the north-east to south-west diagonal through every read page on it.
 //  - THE TATTOO (opts.tattoo: black on white). The same cells as light outlines, region borders heavier, the paths as weighted
-//    seams, the hops dotted, landmark emblems small and thin, the sigil pared down; no great circles, but one quiet organic
-//    border round all the read ground (each sling island its own), with a few short forked tendrils off it.
+//    seams, the hops dotted, landmark emblems small and thin, the sigil pared down; no great circles. At its edge, a slime
+//    mould (muralMoldGrowth): nothingness outside, entropy at the edge, clarity within. It grows out of each island's edge
+//    (each sling island its own), farther along the island's main axis, thick at its roots and fine at its front.
 //  - Nothing is written anywhere in the mural.
 //
 // drawAtlasMural(ctx, x, y, w, h, cells, opts): `cells` [{ px, py, explored 0..1, kind?, landmark?, region? }]; opts { cell (px per page), cx, cy
@@ -52,15 +53,28 @@ export const MURAL = Object.freeze({
   motif: .5,          // a landmark emblem's unit radius, of the apothem (the tattoo's: `tattooMotif`)
   tattooMotif: .36,
   frame: .1,          // the double frame's inner line inset, of the apothem
-  // line widths, of the cell (clamped to px)
-  lw: { motif: .02, thin: .009, frame: .028, ring: .012, deep: .01, sphere: .016, inkSphere: .009, path: .014, tattooPath: .02, cellInk: .009, border: .014, min: .6, max: 9 },
+  // THE DRAWING RULES (Tim, 2026-12-31: "clean vector images... the lines and the curves... radius reliably and
+  // consistently"). Every stroke is one of `strokes` (of the cell, never under `minPx` device px, so nothing is drawn
+  // mushy); caps and joins are round everywhere; the orderly lattice has no jitter: threads run exactly straight between
+  // cell centres and edge midpoints and turn on quarter-circle fillets of one radius (`fillet`, of the cell); opts.dpr, if
+  // given, snaps every cell centre to the device half-pixel grid so straight lines land crisp.
+  strokes: Object.freeze({ hair: .006, fine: .009, regular: .014, bold: .022, heavy: .032 }),
+  minPx: .75,
+  fillet: .5,
+  // line widths, of the cell (clamped to px), each one of the strokes above
+  lw: { motif: .022, thin: .009, frame: .032, ring: .009, deep: .009, sphere: .014, inkSphere: .006, path: .014, tattooPath: .022, cellInk: .009, min: .75, max: 9 },
   // the paths' weight: a path's flow is the pages that feed it; its class is floor(log2(flow) / `per`), up to `classes` - 1,
   // and its width the path width × (1 + `grow` × class)
-  flow: { per: 1.4, classes: 6, grow: .7 },
-  // the tattoo's border: `reach` cells from each read page's centre (in a norm `octagon` parts octagon to the rest circle),
-  // sampled `perCell` times a cell (never more than `maxSamples` points); tendrils on about `branch` of its length a cell,
-  // `min`..`max` cells long, at most `maxBranches`
-  border: { reach: .8, octagon: .4, perCell: 6, maxSamples: 60000, branch: .11, min: .18, max: .55, maxBranches: 160 },
+  flow: { per: 1.4, classes: 6, steps: ["fine", "regular", "regular", "bold", "bold", "heavy"], tattooSteps: ["regular", "regular", "bold", "bold", "heavy", "heavy"] },
+  // the tattoo's edge, a slime mould (muralMoldGrowth): from roots on each island's outer edges it grows by space colonisation
+  // toward attraction points scattered `spacing` cells apart (hashed jitter) in an envelope round the island: `reach` cells
+  // across its main axis, out to `reach` + `along` × (σ1 − σ2) along it (σ: the cells' spread on the axis and across it, by
+  // principal components), never past `maxReach`; roots on about `rootShare` of the island's outer edges (at least one). Each step is `step` cells, turned by up to `turn` radians; a node takes
+  // attractors within `influence` and eats those within `kill`. Tubes are `wMin` + `wGrow` × √(the growth they feed) cells
+  // wide, up to `wMax`, in `classes` stroke weights; up to `loops` fused loops an island, between tips within `fuse` cells.
+  // Caps: `maxAttract` attractors an island, `maxIter` rounds, `maxSegments` segments in all.
+  mold: { spacing: .3, reach: 1.9, along: .5, maxReach: 6, step: .14, turn: .2, influence: 1.3, kill: .2, wMin: .005, wGrow: .009, wMax: .065,
+    classes: 6, loops: 40, fuse: .42, maxAttract: 2400, maxIter: 90, maxSegments: 2800, maxRoots: 600, rootShare: .3 },
   // emblem units (outward is up): a beast home's inverted hollow triangle, its apex at `beastAt` (pointing in, toward the
   // Refuge), its base `beastLen` farther out, `beastHalf` wide;
   // the tattoo's disc under an emblem
@@ -84,8 +98,8 @@ export const MURAL = Object.freeze({
   here: { threads: 8, reach: .46, ring: .2 }, // the explorer's node: threads converging on the page they stand in
   // level of detail by cell size in px
   lod: { motif: 12, lowMotif: 24, deep: 14, seed: 4, iris: 40, node: 8 },
-  alphas: [.38, .62, .85, 1],          // partly explored landmarks, by band; ink draws them thinner instead
-  inkWidths: [.55, .7, .85, 1],
+  alphas: [.38, .62, .85, 1],          // partly explored landmarks, by band; ink draws them thinner instead, in the strokes below
+  inkSteps: Object.freeze({ ring: ["hair", "hair", "fine", "fine"], motif: ["fine", "regular", "regular", "bold"], tattooMotif: ["fine", "fine", "regular", "regular"] }),
   // the deep order (roots reaching out of the frame): how much shows, by the count of explored pages (none at `none`, all at `full`)
   deep: { none: 3, full: 140, rootReach: .5 },
   // the presence: concentric rings round the Refuge every `ringStep` pages (from `ringFirst`), and one sphere in each block of
@@ -310,6 +324,107 @@ function tintOf(region) {
   let h = 0; for (let i = 0; i < region.length && i < 64; i++) h = Math.imul(h ^ region.charCodeAt(i), 0x01000193); return (h >>> 0) % T.colours.length;
 }
 
+// ---- the slime mould (the tattoo's edge) ----
+// Where the orderly read ground ends, growth: nothingness outside, the mould at the edge, clarity within. Pure and
+// deterministic: the same explored pages give the same mould, whatever the view. Returns { segs: Float32Array of
+// [x1, y1, cx, cy, x2, y2, width] in page units, each a quadratic curve (smooth through the nodes), count }. Cached on the last cells seen (the caller redraws only when they change).
+let MOLD_CACHE = { ref: null, sig: -1, out: { segs: new Float32Array(0), count: 0 } };
+export function muralMoldGrowth(cells) {
+  const list = Array.isArray(cells) ? cells : [];
+  let sig = list.length >>> 0;
+  for (const c of list) if (c && Number(c.explored) > 0) sig = (Math.imul(sig ^ (mix(sane(c.px) | 0, sane(c.py) | 0, 3)), 0x01000193) >>> 0);
+  if (MOLD_CACHE.ref === list && MOLD_CACHE.sig === sig) return MOLD_CACHE.out;
+  const M = MURAL.mold, on = new Set(), pts = [];
+  for (const c of list) { if (!c || !(Number(c.explored) > 0)) continue; const px = sane(c.px), py = sane(c.py); if (!Number.isFinite(px) || !Number.isFinite(py) || Math.abs(px) > 1e9 || Math.abs(py) > 1e9) continue; const k = px + "," + py; if (!on.has(k)) { on.add(k); pts.push(px, py); } }
+  const has = (i, j) => on.has(i + "," + j);
+  // the islands (four-connected), nearest the Refuge first
+  const seen = new Set(), islands = [];
+  for (let i = 0; i < pts.length; i += 2) {
+    const k0 = pts[i] + "," + pts[i + 1]; if (seen.has(k0)) continue; seen.add(k0); const isl = [pts[i], pts[i + 1]];
+    for (let q = 0; q < isl.length; q += 2) for (let j = 0; j < 8; j += 2) { const nx = isl[q] + DX[j], ny = isl[q + 1] + DY[j], k = nx + "," + ny; if (on.has(k) && !seen.has(k)) { seen.add(k); isl.push(nx, ny); } }
+    let near = Infinity; for (let q = 0; q < isl.length; q += 2) near = Math.min(near, Math.hypot(isl[q], isl[q + 1])); islands.push({ cells: isl, near });
+  }
+  islands.sort((a, b) => a.near - b.near || a.cells[0] - b.cells[0] || a.cells[1] - b.cells[1]);
+  const out = []; let total = 0;
+  // distance from a point to the read ground's edge (about: to the nearest read page's centre, less half a page)
+  let NX = 0, NY = 0;   // the nearest read page found by edge()
+  const edge = (X, Y, rmax) => { const i0 = Math.round(X), j0 = Math.round(Y); let best = Infinity;
+    for (let r = 0; r <= rmax; r++) { for (let dj = -r; dj <= r; dj++) for (let di = -r; di <= r; di++) { if (Math.max(Math.abs(di), Math.abs(dj)) !== r || !has(i0 + di, j0 + dj)) continue; const d = Math.hypot(X - i0 - di, Y - j0 - dj); if (d < best) { best = d; NX = i0 + di; NY = j0 + dj; } } if (best <= r - .71) break; }
+    return best - .5; };
+  for (const isl of islands) {
+    if (total >= M.maxSegments) break;
+    const C = isl.cells, n = C.length / 2, budget = Math.min(M.maxSegments - total, Math.max(60, Math.round(M.maxSegments * n / (pts.length / 2))));
+    // the island's axes, by principal components
+    let mx = 0, my = 0; for (let q = 0; q < C.length; q += 2) { mx += C[q]; my += C[q + 1]; } mx /= n; my /= n;
+    let sxx = 0, syy = 0, sxy = 0; for (let q = 0; q < C.length; q += 2) { const dx = C[q] - mx, dy = C[q + 1] - my; sxx += dx * dx; syy += dy * dy; sxy += dx * dy; } sxx /= n; syy /= n; sxy /= n;
+    const th = .5 * Math.atan2(2 * sxy, sxx - syy), tr = sxx + syy, det = Math.sqrt(Math.max(0, (sxx - syy) * (sxx - syy) / 4 + sxy * sxy));
+    const s1 = Math.sqrt(Math.max(0, tr / 2 + det)), s2 = Math.sqrt(Math.max(0, tr / 2 - det)), ax = Math.cos(th), ay = Math.sin(th);
+    const r2 = M.reach, r1 = Math.min(M.maxReach, M.reach + M.along * (s1 - s2)), rmax = Math.ceil(r1) + 2;
+    // how far it may reach here: long where it heads out along the axis (from its nearest read page), short across it
+    const reachAt = (X, Y) => { const dx = X - NX, dy = Y - NY, d = Math.hypot(dx, dy) || 1, c = (dx * ax + dy * ay) / d; return r2 + (r1 - r2) * Math.pow(Math.abs(c), 3); };
+    // attraction points in the envelope, on a jittered lattice (coarser if the island is big)
+    let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity; for (let q = 0; q < C.length; q += 2) { minX = Math.min(minX, C[q]); maxX = Math.max(maxX, C[q]); minY = Math.min(minY, C[q + 1]); maxY = Math.max(maxY, C[q + 1]); }
+    minX -= r1 + 1; maxX += r1 + 1; minY -= r1 + 1; maxY += r1 + 1;
+    let g = M.spacing; const ring = Math.max(1, (maxX - minX) * (maxY - minY) - n); if (ring / (g * g) > M.maxAttract * 2.5) g = Math.sqrt(ring / (M.maxAttract * 2.5));
+    const atx = [], aty = [];
+    for (let j = 0, gy = minY; gy <= maxY && atx.length < M.maxAttract; j++, gy = minY + j * g) for (let i = 0, gx = minX; gx <= maxX && atx.length < M.maxAttract; i++, gx = minX + i * g) {
+      const h = mix(Math.floor(gx * 64), Math.floor(gy * 64), 131), X = gx + (unit(h) - .5) * g * .9, Y = gy + (unit(h >>> 7) - .5) * g * .9;
+      if (has(Math.round(X), Math.round(Y))) continue; const e = edge(X, Y, rmax), lim = reachAt(X, Y); if (e < .12 || e > lim) continue;
+      // fewer out at the far reach: the front thins into capillaries
+      if (unit(h >>> 3) > 1 - .4 * (e / Math.max(.01, lim))) continue;
+      atx.push(X); aty.push(Y);
+    }
+    if (!atx.length) continue;
+    // roots: the outer edges of the island
+    const nX = [], nY = [], par = [];
+    for (let q = 0; q < C.length && nX.length < M.maxRoots; q += 2) for (let j = 0; j < 8; j += 2) { if (has(C[q] + DX[j], C[q + 1] + DY[j])) continue; if (unit(mix(C[q] * 4 + j, C[q + 1], 141)) >= M.rootShare && n > 2) continue; nX.push(C[q] + DX[j] * .52); nY.push(C[q + 1] + DY[j] * .52); par.push(-1); }
+    if (!nX.length) { nX.push(C[0] + .52); nY.push(C[1]); par.push(-1); }
+    const roots = nX.length;
+    // space colonisation, on a grid of nodes `influence` wide
+    const cellOf = (X, Y) => Math.floor(X / M.influence) + "," + Math.floor(Y / M.influence), grid = new Map();
+    const addNode = (i) => { const k = cellOf(nX[i], nY[i]); let a = grid.get(k); if (!a) grid.set(k, (a = [])); a.push(i); };
+    for (let i = 0; i < nX.length; i++) addNode(i);
+    const alive = new Uint8Array(atx.length).fill(1), sumX = new Map(), sumY = new Map(); let segs = 0;
+    for (let it = 0; it < M.maxIter && segs < budget; it++) {
+      sumX.clear(); sumY.clear(); let anyLive = false;
+      for (let a = 0; a < atx.length; a++) {
+        if (!alive[a]) continue; anyLive = true; const gx = Math.floor(atx[a] / M.influence), gy = Math.floor(aty[a] / M.influence); let best = -1, bd = M.influence;
+        for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) { const arr = grid.get((gx + di) + "," + (gy + dj)); if (!arr) continue; for (const ni of arr) { const d = Math.hypot(atx[a] - nX[ni], aty[a] - nY[ni]); if (d < bd) { bd = d; best = ni; } } }
+        if (best < 0) continue; if (bd < M.kill) { alive[a] = 0; continue; }
+        sumX.set(best, (sumX.get(best) || 0) + (atx[a] - nX[best]) / bd); sumY.set(best, (sumY.get(best) || 0) + (aty[a] - nY[best]) / bd);
+      }
+      if (!anyLive || !sumX.size) break;
+      const grow = [...sumX.keys()].sort((p, q) => p - q);
+      for (const ni of grow) {
+        if (segs >= budget) break;
+        let dx = sumX.get(ni), dy = sumY.get(ni); const l = Math.hypot(dx, dy); if (l < 1e-6) continue; dx /= l; dy /= l;
+        const h = mix(ni * 7 + it, Math.floor(nX[ni] * 97), 151), t = (unit(h) - .5) * 2 * M.turn, c = Math.cos(t), sn = Math.sin(t), ux = dx * c - dy * sn, uy = dx * sn + dy * c;
+        const X = nX[ni] + ux * M.step, Y = nY[ni] + uy * M.step; if (has(Math.round(X), Math.round(Y))) continue;
+        nX.push(X); nY.push(Y); par.push(ni); addNode(nX.length - 1); segs++;
+      }
+    }
+    // the flow each tube carries: every node it feeds
+    const size = new Float32Array(nX.length), kids = new Uint16Array(nX.length);
+    for (let i = nX.length - 1; i >= roots; i--) { size[i] += 1; size[par[i]] += size[i]; kids[par[i]]++; }
+    for (let i = roots; i < nX.length; i++) {   // a curve from the middle of the parent's tube, through the parent, to the middle of this one
+      if (total >= M.maxSegments - 1) break;
+      const p = par[i], g2 = par[p], w = Math.min(M.wMax, M.wMin + M.wGrow * Math.sqrt(size[i])), ex = (nX[p] + nX[i]) / 2, ey = (nY[p] + nY[i]) / 2;
+      if (g2 < 0) out.push(nX[p], nY[p], (nX[p] + ex) / 2, (nY[p] + ey) / 2, ex, ey, w); else out.push((nX[g2] + nX[p]) / 2, (nY[g2] + nY[p]) / 2, nX[p], nY[p], ex, ey, w);
+      if (!kids[i]) { out.push(ex, ey, (ex + nX[i]) / 2, (ey + nY[i]) / 2, nX[i], nY[i], w); total++; }   // and on to the tip
+      total++;
+    }
+    // a few fused loops: a tip joined to a nearby node of another branch
+    let loops = 0;
+    for (let i = roots; i < nX.length && loops < M.loops && total < M.maxSegments; i++) {
+      if (kids[i]) continue; const k = cellOf(nX[i], nY[i]), arr = grid.get(k); if (!arr) continue;
+      for (const j of arr) { if (j === i || j === par[i] || par[j] === i || par[j] === par[i] || (par[i] >= 0 && par[par[i]] === j)) continue; const d = Math.hypot(nX[i] - nX[j], nY[i] - nY[j]); if (d < M.fuse && d > M.step * 1.5 && (mix(i, j, 171) & 3) === 0) { out.push(nX[i], nY[i], (nX[i] + nX[j]) / 2, (nY[i] + nY[j]) / 2, nX[j], nY[j], M.wMin * 1.4); total++; loops++; break; } }
+    }
+  }
+  const res = { segs: Float32Array.from(out), count: out.length / 7 };
+  MOLD_CACHE = { ref: list, sig, out: res };
+  return res;
+}
+
 // ---- the drawing ----
 let KEYS = null;
 const key = (px, py) => px + "," + py;
@@ -318,6 +433,8 @@ function octPath(cx, cy, apo) { const r = apo / C225; CX.moveTo(cx + VC[0] * r, 
 function side(cx, cy, apo, j) { const r = apo / C225; CX.moveTo(cx + VC[j] * r, cy + VS[j] * r); CX.lineTo(cx + VC[j + 1] * r, cy + VS[j + 1] * r); }
 function outerSide(px, py, j) { if (!(j & 1)) return !isOn(px + DX[j], py + DY[j]); return !isOn(px + DX[j], py) && !isOn(px, py + DY[j]) && !isOn(px + DX[j], py + DY[j]); }
 const clampW = (v) => Math.max(MURAL.lw.min, Math.min(MURAL.lw.max, v));
+// One of the drawing rules' stroke widths at cell size s, in px.
+const strokeAt = (name, s) => Math.max(MURAL.minPx, Math.min(MURAL.lw.max * 1.5, s * (MURAL.strokes[name] || MURAL.strokes.regular)));
 const band = (e) => e >= 1 ? 3 : e >= .67 ? 2 : e >= .34 ? 1 : 0;
 
 export function drawAtlasMural(ctx, x, y, w, h, cells, opts = {}) {
@@ -330,6 +447,8 @@ export function drawAtlasMural(ctx, x, y, w, h, cells, opts = {}) {
   // page (px, py) is drawn at (x + w/2 + (px - cx)·s, y + h/2 + (py - cy)·s); offsets kept relative so huge pages stay exact
   const hw = w / 2, hh = h / 2, apo = s * (.5 - MURAL.gap);
   const list = Array.isArray(cells) ? cells : [];
+  const dpr = Number(opts.dpr) > 0 ? Number(opts.dpr) : 0, snap = (v) => dpr ? (Math.round(v * dpr - .5) + .5) / dpr : v;   // a cell centre on the device half-pixel grid
+  const strokeW = (name) => strokeAt(name, s);
   CX = ctx; ctx.save(); ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip();
   let drawn = 0;
   try {
@@ -348,7 +467,7 @@ export function drawAtlasMural(ctx, x, y, w, h, cells, opts = {}) {
       const k = key(px, py); if (KEYS.has(k)) continue;
       const rx = px - ccx, ry = py - ccy;
       const rec = { px, py, e, kind: typeof c.kind === "string" ? c.kind : "", landmark: typeof c.landmark === "string" ? c.landmark : "", region: typeof c.region === "string" ? c.region : "",
-        sx: x + hw + rx * s, sy: y + hh + ry * s, motif: "", tone: -1, tint: -1, mark: false, dist: -1, parent: null, kids: 0, flow: 0, hop: false };
+        sx: snap(x + hw + rx * s), sy: snap(y + hh + ry * s), motif: "", tone: -1, tint: -1, mark: false, dist: -1, parent: null, kids: 0, flow: 0, hop: false };
       KEYS.set(k, rec); all.push(rec); if (Math.abs(rx) <= mx && Math.abs(ry) <= my) vis.push(rec);
     }
     const reveal = ramp(all.length, MURAL.deep.none, MURAL.deep.full);
@@ -365,7 +484,7 @@ export function drawAtlasMural(ctx, x, y, w, h, cells, opts = {}) {
     const addSeed = (px, py) => { const k = key(px, py); if (KEYS.has(k) || seen.has(k)) return; if (Math.abs(px - ccx) > mx || Math.abs(py - ccy) > my) return; seen.add(k); seeds.push(px, py); };
     for (const c of list) if (c && !(Number(c.explored) > 0)) { const px = sane(c.px), py = sane(c.py); if (Number.isFinite(px) && Number.isFinite(py)) addSeed(px, py); }
     for (const c of vis) for (let j = 0; j < 8; j++) addSeed(c.px + DX[j], c.py + DY[j]);
-    ctx.strokeStyle = LINE; ctx.lineWidth = lwThin * (ink ? .7 : 1); ctx.globalAlpha = ink ? 1 : .2; ctx.beginPath();
+    ctx.strokeStyle = LINE; ctx.lineWidth = strokeW(ink ? "hair" : "fine"); ctx.globalAlpha = ink ? 1 : .2; ctx.beginPath();
     if (!ink) { for (let i = 0; i < seeds.length; i += 2) octPath(x + hw + (seeds[i] - ccx) * s, y + hh + (seeds[i + 1] - ccy) * s, apo); ctx.stroke(); }
     else {   // ink: ground not yet read is only a point, so read cells are the only outlines
       ctx.fillStyle = LINE; const r = Math.max(.6, s * .014); for (let i = 0; i < seeds.length; i += 2) { const sx = x + hw + (seeds[i] - ccx) * s, sy = y + hh + (seeds[i + 1] - ccy) * s; ctx.moveTo(sx + r, sy); ctx.arc(sx, sy, r, 0, TAU); } ctx.fill();
@@ -379,11 +498,11 @@ export function drawAtlasMural(ctx, x, y, w, h, cells, opts = {}) {
       ctx.globalAlpha = 1;
     }
     if (!tattoo) presence();   // the tattoo has no great circles: its border carries the edge instead
-    else border();
+    else mold();
     if (!tattoo) {
       // the roots of the deep order reach out of the frame into ground not yet read
       if (s >= MURAL.lod.deep && q > 0 && reveal > 0) {
-        ctx.strokeStyle = ink ? LINE : P.deep; ctx.lineWidth = lwDeep; ctx.globalAlpha = ink ? 1 : .8; ctx.beginPath();
+        ctx.strokeStyle = ink ? LINE : P.deep; ctx.lineWidth = strokeW("fine"); ctx.globalAlpha = ink ? 1 : .8; ctx.beginPath();
         for (const c of vis) for (let j = 1; j < 8; j += 2) {
           if (!outerSide(c.px, c.py, j) || unit(mix(c.px + j * 7, c.py, 53)) >= reveal * MURAL.deep.rootReach) continue;
           const ux = DX[j] * R2, uy = DY[j] * R2, bx = -uy, by = ux, x0 = c.sx + ux * apo, y0 = c.sy + uy * apo, len = s * (.2 + .18 * unit(mix(c.px, c.py, 54 + j))), f = (mix(c.px, c.py, 55 + j) & 1) ? 1 : -1;
@@ -400,33 +519,36 @@ export function drawAtlasMural(ctx, x, y, w, h, cells, opts = {}) {
       }
     }
     // every read cell's outline, crisp; the region borders; the edge of all the read ground
-    ctx.strokeStyle = LINE; ctx.lineWidth = tattoo ? clampW(s * MURAL.lw.cellInk) : lwThin * 1.1; ctx.globalAlpha = ink ? 1 : .5; ctx.beginPath(); for (const c of vis) octPath(c.sx, c.sy, apo); ctx.stroke();
-    ctx.globalAlpha = ink ? 1 : .8; ctx.lineWidth = tattoo ? lwFrame * .9 : lwThin * 1.8; ctx.beginPath(); let borders = false;
+    ctx.strokeStyle = LINE; ctx.lineWidth = strokeW("fine"); ctx.globalAlpha = ink ? 1 : .5; ctx.beginPath(); for (const c of vis) octPath(c.sx, c.sy, apo); ctx.stroke();
+    ctx.globalAlpha = ink ? 1 : .8; ctx.lineWidth = strokeW(tattoo ? "bold" : "regular"); ctx.beginPath(); let borders = false;
     for (const c of vis) for (let j = 0; j < 4; j += 2) { const n = KEYS.get(key(c.px + DX[j], c.py + DY[j])); if (n && n.region !== c.region) { borders = true; side(c.sx, c.sy, apo, j); side(n.sx, n.sy, apo, j + 4); } }
     if (borders) ctx.stroke(); ctx.globalAlpha = 1;
-    ctx.lineWidth = tattoo ? clampW(s * MURAL.lw.cellInk) * 1.6 : lwFrame; ctx.beginPath();
+    ctx.lineWidth = strokeW(tattoo ? "regular" : "bold"); ctx.beginPath();
     for (const c of vis) for (let j = 0; j < 8; j++) if (outerSide(c.px, c.py, j)) side(c.sx, c.sy, apo, j);
     ctx.stroke();
     // the Watcher's stroke along the north-east to south-west diagonal, and on past the last page
     const ringR = apo * MURAL.ring;
-    ctx.strokeStyle = ink ? LINE : P.glass; ctx.lineWidth = lwThin * (tattoo ? 1.3 : 1.2); ctx.beginPath();
+    ctx.strokeStyle = ink ? LINE : P.glass; ctx.lineWidth = strokeW("regular"); ctx.beginPath();
     for (const c of vis) { if (c.px !== -c.py) continue;
       for (let dir = -1; dir <= 1; dir += 2) { const ux = dir * R2, uy = -dir * R2, r0 = c.mark ? ringR : apo * .2;
         if (isOn(c.px + dir, c.py - dir)) { if (dir === 1) { const n = KEYS.get(key(c.px + 1, c.py - 1)), r1 = n.mark ? ringR : apo * .2; ctx.moveTo(c.sx + ux * r0, c.sy + uy * r0); ctx.lineTo(c.sx + ux * (s * Math.SQRT2 - r1), c.sy + uy * (s * Math.SQRT2 - r1)); } }
         else if (Math.sign(c.px) === dir || c.px === 0) { ctx.moveTo(c.sx + ux * r0, c.sy + uy * r0); ctx.lineTo(c.sx + ux * s * 1.1, c.sy + uy * s * 1.1); } } }
     ctx.stroke();
-    // the paths, by flow: thin twigs first, the trunks last
-    const base = clampW(s * (tattoo ? MURAL.lw.tattooPath : MURAL.lw.path));
-    ctx.strokeStyle = ink ? LINE : P.path;
+    // the paths, by flow: thin twigs first, the trunks last. Exactly straight from a cell's centre or edge midpoint to the
+    // next; a turn is a quarter circle of radius `fillet` × cell, tangent to both runs (arcTo), so every join meets exactly.
+    ctx.strokeStyle = ink ? LINE : P.path; const R = s * MURAL.fillet;
     for (let cls = 0; cls < MURAL.flow.classes; cls++) {
       let any = false; ctx.beginPath();
       for (const c of vis) {
         const p = c.parent; if (!p || flowClass(c.flow) !== cls) continue; any = true;
         const m1x = (c.sx + p.sx) / 2, m1y = (c.sy + p.sy) / 2;
         if (c.kids === 0) { ctx.moveTo(c.sx, c.sy); ctx.lineTo(m1x, m1y); } else ctx.moveTo(m1x, m1y);
-        if (p.parent) ctx.quadraticCurveTo(p.sx, p.sy, (p.sx + p.parent.sx) / 2, (p.sy + p.parent.sy) / 2); else ctx.lineTo(p.sx, p.sy);
+        if (!p.parent) { ctx.lineTo(p.sx, p.sy); continue; }
+        const m2x = (p.sx + p.parent.sx) / 2, m2y = (p.sy + p.parent.sy) / 2;
+        if ((c.px - p.px) === (p.px - p.parent.px) && (c.py - p.py) === (p.py - p.parent.py)) ctx.lineTo(m2x, m2y);   // straight on
+        else { ctx.arcTo(p.sx, p.sy, m2x, m2y, R); ctx.lineTo(m2x, m2y); }                                              // a turn
       }
-      if (!any) continue; ctx.lineWidth = Math.min(MURAL.lw.max * 1.5, base * (1 + MURAL.flow.grow * cls)); ctx.stroke();
+      if (!any) continue; ctx.lineWidth = strokeW((tattoo ? MURAL.flow.tattooSteps : MURAL.flow.steps)[cls]); ctx.stroke();
     }
     // a hop (ground reached without walking: the sling, a fold): an unwalked way home, dotted, fading toward the Refuge; it
     // goes when walked ground joins the hop to the rest
@@ -444,14 +566,14 @@ export function drawAtlasMural(ctx, x, y, w, h, cells, opts = {}) {
     // the quiet nodes: a twig's open tip, a junction's point, a part-read page's ring part drawn, a hop lit
     if (s >= MURAL.lod.node) {
       const rTip = apo * .09, rDot = Math.max(.8, apo * .065), rRead = apo * .17;
-      ctx.strokeStyle = LINE; ctx.lineWidth = Math.max(MURAL.lw.min, base * .8); ctx.globalAlpha = ink ? 1 : .85; ctx.fillStyle = ink ? GROUND : P.lit;
+      ctx.strokeStyle = LINE; ctx.lineWidth = strokeW("fine"); ctx.globalAlpha = ink ? 1 : .85; ctx.fillStyle = ink ? GROUND : P.lit;
       ctx.beginPath(); for (const c of vis) if (!c.mark && c.kids === 0 && !c.hop) { ctx.moveTo(c.sx + rTip, c.sy); ctx.arc(c.sx, c.sy, rTip, 0, TAU); } ctx.fill(); ctx.stroke();
-      ctx.beginPath(); for (const c of vis) if (!c.mark && c.e < 1) { const a0 = Math.atan2(c.py, c.px); ctx.moveTo(c.sx + Math.cos(a0) * rRead, c.sy + Math.sin(a0) * rRead); ctx.arc(c.sx, c.sy, rRead, a0, a0 + Math.max(.3, c.e * TAU)); } ctx.lineWidth = lwThin; ctx.stroke();
+      ctx.beginPath(); for (const c of vis) if (!c.mark && c.e < 1) { const a0 = Math.atan2(c.py, c.px); ctx.moveTo(c.sx + Math.cos(a0) * rRead, c.sy + Math.sin(a0) * rRead); ctx.arc(c.sx, c.sy, rRead, a0, a0 + Math.max(.3, c.e * TAU)); } ctx.lineWidth = strokeW("fine"); ctx.stroke();
       ctx.fillStyle = LINE; ctx.beginPath(); for (const c of vis) if (!c.mark && c.kids >= 2) { ctx.moveTo(c.sx + rDot, c.sy); ctx.arc(c.sx, c.sy, rDot, 0, TAU); } ctx.fill();
       ctx.globalAlpha = 1;
       // a hop's node is lit: a ring with a bright point, a beacon not yet walked to
       ctx.beginPath(); let hops = false; for (const c of vis) if (c.hop && !c.mark) { hops = true; ctx.moveTo(c.sx + apo * .2, c.sy); ctx.arc(c.sx, c.sy, apo * .2, 0, TAU); ctx.moveTo(c.sx + apo * .3, c.sy); ctx.arc(c.sx, c.sy, apo * .3, 0, TAU); }
-      if (hops) { ctx.strokeStyle = ink ? LINE : P.gold; ctx.lineWidth = lwThin * 1.3; ctx.stroke(); ctx.fillStyle = ink ? LINE : P.gold; ctx.beginPath(); for (const c of vis) if (c.hop && !c.mark) { const r = Math.max(.8, apo * .08); ctx.moveTo(c.sx + r, c.sy); ctx.arc(c.sx, c.sy, r, 0, TAU); } ctx.fill(); }
+      if (hops) { ctx.strokeStyle = ink ? LINE : P.gold; ctx.lineWidth = strokeW("regular"); ctx.stroke(); ctx.fillStyle = ink ? LINE : P.gold; ctx.beginPath(); for (const c of vis) if (c.hop && !c.mark) { const r = Math.max(.8, apo * .08); ctx.moveTo(c.sx + r, c.sy); ctx.arc(c.sx, c.sy, r, 0, TAU); } ctx.fill(); }
     }
     // the landmarks: a thin ring and the emblem, sitting in the cell (the tattoo: the emblem alone, small and thin); a world
     // beast's home carries the Atlas's hollow triangle in the cell's upper corner
@@ -462,7 +584,7 @@ export function drawAtlasMural(ctx, x, y, w, h, cells, opts = {}) {
           let any = false; ctx.beginPath();
           for (const c of vis) { if (!c.mark || band(c.e) !== b || (!c.px && !c.py)) continue; any = true; const a0 = Math.atan2(c.py, c.px), sweep = c.e >= 1 ? TAU : Math.max(.15, c.e * TAU);
             ctx.moveTo(c.sx + Math.cos(a0) * ringR, c.sy + Math.sin(a0) * ringR); ctx.arc(c.sx, c.sy, ringR, a0, a0 + sweep); }
-          if (!any) continue; ctx.globalAlpha = ink ? 1 : MURAL.alphas[b]; ctx.lineWidth = lwRing * (ink ? MURAL.inkWidths[b] : 1); ctx.stroke();
+          if (!any) continue; ctx.globalAlpha = ink ? 1 : MURAL.alphas[b]; ctx.lineWidth = strokeW(ink ? MURAL.inkSteps.ring[b] : "fine"); ctx.stroke();
         }
         ctx.globalAlpha = 1;
       }
@@ -474,72 +596,36 @@ export function drawAtlasMural(ctx, x, y, w, h, cells, opts = {}) {
           for (const c of vis) { if (!c.mark || (!c.px && !c.py) || band(c.e) !== b || c.tone !== tone) continue; any = true; placePen(c, mk); MOTIFS[c.motif](mode); }
           if (!any) continue;
           ctx.globalAlpha = ink ? 1 : MURAL.alphas[b];
-          if (mode === 0) { ctx.strokeStyle = col; ctx.lineWidth = lwM * (ink ? MURAL.inkWidths[b] : 1); ctx.stroke(); } else { ctx.fillStyle = col; ctx.fill(); }
+          if (mode === 0) { ctx.strokeStyle = col; ctx.lineWidth = strokeW(tattoo ? MURAL.inkSteps.tattooMotif[b] : ink ? MURAL.inkSteps.motif[b] : "bold"); ctx.stroke(); } else { ctx.fillStyle = col; ctx.fill(); }
         }
       }
       ctx.globalAlpha = 1;
       if (!tattoo) { ctx.fillStyle = ink ? LINE : P.gold; ctx.beginPath(); let lit = false;
         for (const c of vis) { if (!c.mark || c.e < 1 || (!c.px && !c.py) || !LIT.has(c.motif)) continue; lit = true; placePen(c, mk); MOTIFS[c.motif](2); }
         if (lit) ctx.fill(); }
-      ctx.strokeStyle = ink ? LINE : P.gold; ctx.lineWidth = tattoo ? lwThin * 1.5 : lwThin * 1.6; ctx.beginPath(); let beasts = false;
+      ctx.strokeStyle = ink ? LINE : P.gold; ctx.lineWidth = strokeW("regular"); ctx.beginPath(); let beasts = false;
       for (const c of vis) { if (!c.landmark.startsWith("beast:") || (!c.px && !c.py)) continue; beasts = true; placePen(c, mk); beastMark(); }
       if (beasts) ctx.stroke();
     }
     if (centreOn && s >= MURAL.lod.node) (tattoo ? drawTattooCentre : drawCentre)(centre, apo, lwMotif, lwThin, lwDeep, reveal);
     return vis.length;
 
-    // The tattoo's border: one quiet line round all the read ground, a little outside it, softened; and a few short forked
-    // tendrils off it, outward, where a hash says (MURAL.border). Marching squares over a field: for each sample point, the
-    // least of a blended octagon-and-circle distance to a read page's centre, less `reach`. Each island of read ground (a
-    // sling hop) gets its own small border. Sampling is capped (`maxSamples`), so the work is bounded at any size.
-    function border() {
-      const B = MURAL.border; if (!vis.length || s < MURAL.lod.node) return;
-      let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
-      for (const c of vis) { if (c.sx < minX) minX = c.sx; if (c.sx > maxX) maxX = c.sx; if (c.sy < minY) minY = c.sy; if (c.sy > maxY) maxY = c.sy; }
-      const x0 = Math.max(x - s, minX - s), x1 = Math.min(x + w + s, maxX + s), y0 = Math.max(y - s, minY - s), y1 = Math.min(y + h + s, maxY + s);
-      if (!(x1 > x0 && y1 > y0)) return;
-      let step = s / B.perCell; const area = (x1 - x0) * (y1 - y0); if (area / (step * step) > B.maxSamples) step = Math.sqrt(area / B.maxSamples);
-      const nx = Math.min(2000, Math.ceil((x1 - x0) / step) + 1), ny = Math.min(2000, Math.ceil((y1 - y0) / step) + 1), F = new Float32Array(nx * ny);
-      // a page counts if read, or if it is a small hole the read ground closes round (three or four read neighbours)
-      const inside = (i, j) => KEYS.has(key(i, j)) || (isOn(i + 1, j) + isOn(i - 1, j) + isOn(i, j + 1) + isOn(i, j - 1)) >= 3;
-      const field = (X, Y) => {
-        const qx = ccx + (X - x - hw) / s, qy = ccy + (Y - y - hh) / s, i = Math.round(qx), j = Math.round(qy); let best = 9;
-        for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) { if (!inside(i + di, j + dj)) continue; const dx = Math.abs(qx - i - di), dy = Math.abs(qy - j - dj);
-          const oct = Math.max(dx, dy, (dx + dy) * R2), n = B.octagon * oct + (1 - B.octagon) * Math.hypot(dx, dy); if (n < best) best = n; }
-        return best - B.reach;
-      };
-      for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) F[j * nx + i] = field(x0 + i * step, y0 + j * step);
-      ctx.strokeStyle = LINE; ctx.lineWidth = clampW(s * MURAL.lw.border); ctx.beginPath(); let branches = 0;
-      const lerp = (a, b) => a / (a - b);
-      for (let j = 0; j < ny - 1; j++) for (let i = 0; i < nx - 1; i++) {
-        const a = F[j * nx + i], b = F[j * nx + i + 1], c = F[(j + 1) * nx + i + 1], d = F[(j + 1) * nx + i];
-        const code = (a < 0 ? 8 : 0) | (b < 0 ? 4 : 0) | (c < 0 ? 2 : 0) | (d < 0 ? 1 : 0); if (code === 0 || code === 15) continue;
-        const X = x0 + i * step, Y = y0 + j * step;
-        // the crossing points on the cell's four edges: top (a-b), right (b-c), bottom (d-c), left (a-d)
-        const tX = X + step * lerp(a, b), rY = Y + step * lerp(b, c), bX = X + step * lerp(d, c), lY = Y + step * lerp(a, d);
-        const seg = (ax, ay, bx, by) => {
-          ctx.moveTo(ax, ay); ctx.lineTo(bx, by);
-          const hsh = mix(i, j, 97); if (branches >= B.maxBranches || unit(hsh) >= B.branch * step / s) return;
-          // a tendril from the middle of this piece, outward (the side where the field rises), a short fork near its end
-          const mx = (ax + bx) / 2, my = (ay + by) / 2; let ux = by - ay, uy = ax - bx; const ul = Math.hypot(ux, uy) || 1; ux /= ul; uy /= ul;
-          if (field(mx + ux * step * .5, my + uy * step * .5) < field(mx - ux * step * .5, my - uy * step * .5)) { ux = -ux; uy = -uy; }
-          const len = s * (B.min + (B.max - B.min) * unit(hsh >>> 5)), bend = (hsh & 1 ? 1 : -1) * len * .35, ex = mx + ux * len - uy * bend * .3, ey = my + uy * len + ux * bend * .3;
-          ctx.moveTo(mx, my); ctx.quadraticCurveTo(mx + ux * len * .5 - uy * bend, my + uy * len * .5 + ux * bend, ex, ey);
-          if (hsh & 2) { const fx = mx + ux * len * .62 - uy * bend * .55, fy = my + uy * len * .62 + ux * bend * .55; ctx.moveTo(fx, fy); ctx.lineTo(fx + (ux + uy * (hsh & 4 ? 1 : -1)) * len * .3, fy + (uy - ux * (hsh & 4 ? 1 : -1)) * len * .3); }
-          branches++;
-        };
-        switch (code) {
-          case 1: case 14: seg(X, lY, bX, Y + step); break;
-          case 2: case 13: seg(bX, Y + step, X + step, rY); break;
-          case 3: case 12: seg(X, lY, X + step, rY); break;
-          case 4: case 11: seg(tX, Y, X + step, rY); break;
-          case 6: case 9: seg(tX, Y, bX, Y + step); break;
-          case 7: case 8: seg(X, lY, tX, Y); break;
-          case 5: seg(X, lY, tX, Y); seg(bX, Y + step, X + step, rY); break;
-          case 10: seg(tX, Y, X + step, rY); seg(X, lY, bX, Y + step); break;
+    // The tattoo's edge: the slime mould round each island of read ground (muralMoldGrowth, cached on the cells), drawn in its
+    // stroke weights, thickest at the roots; only the segments in view.
+    function mold() {
+      if (s < MURAL.lod.node) return; const G = muralMoldGrowth(list), M = MURAL.mold, seg = G.segs; if (!G.count) return;
+      ctx.strokeStyle = LINE;
+      const vx0 = ccx - hw / s - 1, vx1 = ccx + hw / s + 1, vy0 = ccy - hh / s - 1, vy1 = ccy + hh / s + 1;
+      for (let k = 0; k < M.classes; k++) {
+        let any = false; ctx.beginPath();
+        for (let i = 0; i < G.count; i++) {
+          const o = i * 7, wdt = seg[o + 6], cls = Math.min(M.classes - 1, Math.floor((wdt - M.wMin) / (M.wMax - M.wMin) * M.classes)); if (cls !== k) continue;
+          const ax = seg[o], ay = seg[o + 1], qx = seg[o + 2], qy = seg[o + 3], bx = seg[o + 4], by = seg[o + 5];
+          if (Math.max(ax, bx) < vx0 || Math.min(ax, bx) > vx1 || Math.max(ay, by) < vy0 || Math.min(ay, by) > vy1) continue;
+          any = true; ctx.moveTo(x + hw + (ax - ccx) * s, y + hh + (ay - ccy) * s); ctx.quadraticCurveTo(x + hw + (qx - ccx) * s, y + hh + (qy - ccy) * s, x + hw + (bx - ccx) * s, y + hh + (by - ccy) * s);
         }
+        if (!any) continue; ctx.lineWidth = Math.max(MURAL.minPx, s * (M.wMin + (k + .5) / M.classes * (M.wMax - M.wMin))); ctx.stroke();
       }
-      ctx.stroke();
     }
 
     // The presence: great circles in page space, whole, clipped to the read ground. In colour a knocked-out band (one path,
@@ -565,11 +651,11 @@ export function drawAtlasMural(ctx, x, y, w, h, cells, opts = {}) {
       const bxa = Math.floor((ccx - mx) / S.block) - 1, bxb = Math.floor((ccx + mx) / S.block) + 1, bya = Math.floor((ccy - my) / S.block) - 1, byb = Math.floor((ccy + my) / S.block) + 1;
       let count = 0;
       for (let j = 0; j <= byb - bya && count < S.maxSpheres; j++) for (let i = 0; i <= bxb - bxa && count < S.maxSpheres; i++, count++) { blockSphere(bxa + i, bya + j); const ex = x + hw + (SX - ccx) * s, ey = y + hh + (SY - ccy) * s, R = SR * s; ctx.moveTo(ex + R, ey); ctx.arc(ex, ey, R, 0, TAU); }
-      if (tattoo) { ctx.lineWidth = clampW(s * MURAL.lw.inkSphere); ctx.stroke(); }
-      else { const edge = clampW(s * (ink ? MURAL.lw.inkSphere : MURAL.lw.sphere)), bw = s * S.band; ctx.lineWidth = 2 * bw + edge; ctx.stroke(); ctx.strokeStyle = ink ? GROUND : P.lit; ctx.lineWidth = Math.max(.5, 2 * bw - edge); ctx.stroke(); }
+      if (tattoo) { ctx.lineWidth = strokeW("hair"); ctx.stroke(); }
+      else { const edge = strokeW(ink ? "hair" : "regular"), bw = s * S.band; ctx.lineWidth = 2 * bw + edge; ctx.stroke(); ctx.strokeStyle = ink ? GROUND : P.lit; ctx.lineWidth = Math.max(.5, 2 * bw - edge); ctx.stroke(); }
       ctx.restore();
       if (s >= MURAL.lod.motif) {
-        ctx.strokeStyle = ink ? LINE : P.sphere; ctx.lineWidth = lwThin * 1.3; ctx.beginPath(); let any = false; count = 0;
+        ctx.strokeStyle = ink ? LINE : P.sphere; ctx.lineWidth = strokeW("regular"); ctx.beginPath(); let any = false; count = 0;
         for (let j = 0; j <= byb - bya && count < S.maxSpheres; j++) for (let i = 0; i <= bxb - bxa && count < S.maxSpheres; i++, count++) {
           blockSphere(bxa + i, bya + j); const fx = SX - .5, fy = SY - .5; let n = 0; for (let k = 0; k < 4; k++) if (isOn(fx + (k & 1), fy + (k >> 1))) n++;
           if (n < 3) continue; any = true;
@@ -590,17 +676,17 @@ export function drawAtlasMural(ctx, x, y, w, h, cells, opts = {}) {
     const glass = ink ? LINE : P.glass, gold = ink ? LINE : P.gold, deep = ink ? LINE : P.deep;
     pen(c.sx, c.sy, 0, apo * MURAL.centre);
     // a second octagon inside the first, and eight points for the eight ways out
-    ctx.strokeStyle = LINE; ctx.lineWidth = lwThin * 1.2; ctx.beginPath(); octPath(c.sx, c.sy, apo * .92); ctx.stroke();
+    ctx.strokeStyle = LINE; ctx.lineWidth = strokeW("regular"); ctx.beginPath(); octPath(c.sx, c.sy, apo * .92); ctx.stroke();
     ctx.fillStyle = gold; ctx.beginPath(); const vr = apo * .92 / C225, dr = Math.max(.8, s * .016);
     for (let i = 0; i < 8; i++) { const vx = c.sx + VC[i] * vr, vy = c.sy + VS[i] * vr; ctx.moveTo(vx + dr, vy); ctx.arc(vx, vy, dr, 0, TAU); } ctx.fill();
     // beneath the ring: roots go down, more of them the more is read; and a fine second ring that does not line up with the first
-    ctx.strokeStyle = deep; ctx.lineWidth = lwDeep * 1.1; ctx.beginPath();
+    ctx.strokeStyle = deep; ctx.lineWidth = strokeW("fine"); ctx.beginPath();
     const roots = 3 + Math.round(reveal * 4);
     for (let i = 0; i < roots; i++) { const u = (i - (roots - 1) / 2) * .22, sg = i & 1 ? 1 : -1; M(u * .8, 1.3); Q(u * 1.1 + .1 * sg, 1.48, u * 1.3, 1.66); if (i % 2 === 0) { M(u * 1.05, 1.48); Q(u * 1.2 - .12 * sg, 1.55, u * 1.22 - .2 * sg, 1.64); } }
     if (q > 0) for (let i = 0; i < 16; i++) { const a = i * TAU / 16 + TAU / 32; M(Math.cos(a) * .97, Math.sin(a) * .97); Q(Math.cos(a + .1) * 1.04, Math.sin(a + .1) * 1.04, Math.cos(a + .2) * .97, Math.sin(a + .2) * .97); }
     ctx.stroke();
     // the Wayglass ring: a halo from outside (rays out), a maw from inside (teeth in), open at the top where the way goes on
-    ctx.strokeStyle = glass; ctx.lineWidth = lwMotif; ctx.beginPath();
+    ctx.strokeStyle = glass; ctx.lineWidth = strokeW("bold"); ctx.beginPath();
     A(0, 0, 1.2, -Math.PI / 2 + .26, -Math.PI / 2 - .26 + TAU); A(0, 0, 1.1, -Math.PI / 2 + .3, -Math.PI / 2 - .3 + TAU);
     for (let i = 1; i < 24; i++) { const a = -Math.PI / 2 + i * TAU / 24, ca = Math.cos(a), sa = Math.sin(a), rl = i % 2 ? 1.42 : 1.33;
       M(ca * 1.26, sa * 1.26); L(ca * rl, sa * rl);
@@ -610,20 +696,20 @@ export function drawAtlasMural(ctx, x, y, w, h, cells, opts = {}) {
   }
   // The sigil itself: the shut lid, the open eye, the tools beneath, the stroke through both and on past the edge of the stone.
   function sigil(lwMotif, lwDeep, glass, gold, deep, iris) {
-    ctx.strokeStyle = LINE; ctx.lineWidth = lwMotif * 1.1; ctx.beginPath();
+    ctx.strokeStyle = LINE; ctx.lineWidth = strokeW(iris ? "bold" : "regular"); ctx.beginPath();
     M(-.52, -.62); Q(0, -.3, .52, -.62); M(-.3, -.5); L(-.36, -.36); M(0, -.46); L(0, -.32); M(.3, -.5); L(.36, -.36);
     almond(0, 0, .66, .26); O(0, 0, .22);
     M(-.16, .54); L(.14, .66); L(0, .86); M(.22, .45); L(.26, .47);
     ctx.stroke();
-    ctx.strokeStyle = glass; ctx.lineWidth = lwMotif * .9; ctx.beginPath(); M(-1.6, 1.6); L(-.3, .3); M(.3, -.3); L(1.6, -1.6); M(-.2, .2); L(-.11, .11); M(.11, -.11); L(.2, -.2); ctx.stroke();
-    if (iris && q > 0 && s >= MURAL.lod.iris) { ctx.strokeStyle = deep; ctx.lineWidth = lwDeep * .8; ctx.beginPath();
+    ctx.strokeStyle = glass; ctx.lineWidth = strokeW(iris ? "regular" : "fine"); ctx.beginPath(); M(-1.6, 1.6); L(-.3, .3); M(.3, -.3); L(1.6, -1.6); M(-.2, .2); L(-.11, .11); M(.11, -.11); L(.2, -.2); ctx.stroke();
+    if (iris && q > 0 && s >= MURAL.lod.iris) { ctx.strokeStyle = deep; ctx.lineWidth = strokeW("hair"); ctx.beginPath();
       for (let j = 0; j < 2; j++) { const r = j ? .12 : .17, off = j ? 0 : Math.PI / 8; M(Math.cos(off) * r, Math.sin(off) * r); for (let i = 1; i <= 8; i++) { const a = off + i * Math.PI / 4; L(Math.cos(a) * r, Math.sin(a) * r); } } ctx.stroke(); }
     ctx.fillStyle = gold; ctx.beginPath(); M(0, -.1); Q(.085, .02, 0, .085); Q(-.085, .02, 0, -.1); Z(); ctx.fill();   // the ember
   }
   // The tattoo's centre, pared down: one halo-and-maw ring and the sigil.
   function drawTattooCentre(c, apo, lwMotif, lwThin, lwDeep) {
     pen(c.sx, c.sy, 0, apo * MURAL.centre);
-    ctx.strokeStyle = LINE; ctx.lineWidth = lwThin * 1.6; ctx.beginPath();
+    ctx.strokeStyle = LINE; ctx.lineWidth = strokeW("regular"); ctx.beginPath();
     A(0, 0, 1.12, -Math.PI / 2 + .3, -Math.PI / 2 - .3 + TAU);
     for (let i = 1; i < 16; i++) { const a = -Math.PI / 2 + i * TAU / 16, ca = Math.cos(a), sa = Math.sin(a); M(ca * 1.2, sa * 1.2); L(ca * (i % 2 ? 1.42 : 1.32), sa * (i % 2 ? 1.42 : 1.32)); M(ca * 1.04, sa * 1.04); L(ca * .94, sa * .94); }
     ctx.stroke();
@@ -639,7 +725,7 @@ export function drawAtlasMural(ctx, x, y, w, h, cells, opts = {}) {
       const ex = x + hw + (hx - ccx) * s, ey = y + hh + (hy - ccy) * s, H = MURAL.here;
       if (ex > x - s && ex < x + w + s && ey > y - s && ey < y + h + s) {
         const pulse = .5 + .5 * Math.sin(t * 1.7), r0 = apo * H.ring * (1 + .12 * pulse), r1 = apo * (H.ring + H.reach);
-        ctx.strokeStyle = ink ? LINE : P.stitch; ctx.lineWidth = clampW(s * MURAL.lw.thin) * 1.1; ctx.globalAlpha = ink ? 1 : .7 + .3 * pulse; ctx.beginPath();
+        ctx.strokeStyle = ink ? LINE : P.stitch; ctx.lineWidth = strokeW("fine"); ctx.globalAlpha = ink ? 1 : .7 + .3 * pulse; ctx.beginPath();
         for (let i = 0; i < H.threads; i++) { const a = i * TAU / H.threads + Math.PI / H.threads, ca = Math.cos(a), sa = Math.sin(a), b = a + .35, cb = Math.cos(b), sb = Math.sin(b);
           ctx.moveTo(ex + cb * r1, ey + sb * r1); ctx.quadraticCurveTo(ex + Math.cos(a + .18) * (r0 + r1) * .5, ey + Math.sin(a + .18) * (r0 + r1) * .5, ex + ca * r0, ey + sa * r0); }
         ctx.moveTo(ex + r0, ey); ctx.arc(ex, ey, r0, 0, TAU); ctx.stroke();
