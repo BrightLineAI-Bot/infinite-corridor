@@ -460,13 +460,26 @@ export function drawCleaverRushBlade(ctx, game, s, lift = 0) {
 // castBrawler like Shadow Boxing) that lasts `seconds`. While it lasts every melee hit adds magic damage: each swing (and its
 // glyph echo strike, at the echo's share), each Iron Fists punch, and each Hammerfall and Great Sweep blow (the strikes
 // Spellblade calls melee), and the Shadow Clone's swing at its share (Tim, 2026-11-19: the clone's swing gets what hers gets;
-// game.ts cloneSwing). Not the Awakened crescent, tool shots (the clone's included), Mirage of Blades or the golem.
+// game.ts cloneSwing). Tim, 2026-12-30 ("Imbue weapons should work on all of the weapons... all melee weapons"): every melee
+// weapon's own attacks too, its arts, charge-ladder releases, awakened moves and the projectiles it makes (the Moon Phase's
+// thrusts and moonbeams, the Trephining Blade's crescents, the Compass, the Quandrix Staff, the whip's crack, the Awakened
+// crescent: game.ts weaponImbue, artBlow and each weapon's own blow). A blow carries `imbueShare`: one whole Imbue for a full
+// hit of the weapon, less for a lesser one (its share of a normal hit, capped at `shareCap`), so a release, an Echo copy or the
+// Shadow Clone's copy carries it at its share and never more than one Imbue a blow. Never the Greatbow (not a melee weapon:
+// arrows take none), tool shots (the clone's included), spells, Heavenly Pact's strikes, a mount's or an item's blows (the Ki
+// Blast), Mirage of Blades, the golem, or damage over time a status deals (the blade's bleeds, a burning seal or swathe: the
+// ticks the Timemaster's Garb scales). The Bender's Gourd keeps its own rule (benders-gourd.ts OWN: one whole Imbue on each of
+// its own blows) and the Ascetic's Headdress its share (ascetic-headdress.ts ASCETIC.imbue).
 // The amount per hit, before the Imbue spell's own glyph damage mod and the spell-damage multipliers of armor glyphs, meals
 // and pages (not Pairings, not melee multipliers): `focus` × (Focus − 1), plus `magic` × the magic bonus once Focus has had
 // `gate` points put in (scaled in linearly below that). Focus 1, the starting value, adds exactly nothing. Recasting while it
 // runs sets it back to the full `seconds` (it never stacks). It does not count as "a spell running" (Spellblade, Charged Air),
 // so a Might build gains nothing through those passives either. `sparks` bounds the hit flashes drawn (a fixed ring).
-export const IMBUE = { seconds: 20, focus: .3, magic: .18, gate: 20 /* 100 before the spell boosts (Tim, 2026-12-05): the magic-bonus share whole by Focus 21 */, sparks: 8, sparkLife: .3 };
+export const IMBUE = { seconds: 20, focus: .3, magic: .18, gate: 20 /* 100 before the spell boosts (Tim, 2026-12-05): the magic-bonus share whole by Focus 21 */, sparks: 8, sparkLife: .3,
+  shareCap: 1 /* the most of one Imbue a single blow carries (imbueShare) */,
+  // A weapon's own factor on Imbue's magic for its arts, releases and projectiles (game.ts weaponImbue; a key of
+  // imbueWeaponKey): 1 unless measured otherwise. The guardrail (2026-12-30): no weapon may become the top one by Imbue alone.
+  weapon: Object.freeze({}) };
 // The aura, motes and hit flashes (drawBrawlerAuras): crimson with a dark edge.
 export const IMBUE_COLORS = { glow: "#d4143a38", rim: "#ff2e4d", edge: "#2a0610", mote: "#ff5a6e", spark: "#ff3a55" };
 const IMBUE_RIM = [[IMBUE_COLORS.edge, 3.5], [IMBUE_COLORS.rim, 1.5]], IMBUE_RAYS = [[IMBUE_COLORS.edge, 4], [IMBUE_COLORS.spark, 2]]; // dark under, red over
@@ -474,6 +487,14 @@ export function imbueAmount(focus, magicBonus) {
   const f = Math.max(0, (Number(focus) || 1) - 1); if (!(f > 0)) return 0;
   return IMBUE.focus * f + IMBUE.magic * Math.max(0, Number(magicBonus) || 0) * Math.min(1, f / IMBUE.gate);
 }
+// Imbue's magic on one blow of a weapon (Tim, 2026-12-30): `imbue` (game.imbueBonus) x min(`shareCap`, `share`), `share` the
+// blow's part of a full hit of the weapon (1: a whole hit; an Echo copy's, a tick's or a splash's less). 0 for no share.
+export function imbueShare(imbue, share) {
+  const n = Number(imbue), k = Number(share); if (!(n > 0) || !(k > 0)) return 0;
+  const v = n * Math.min(IMBUE.shareCap, k); return Number.isFinite(v) ? v : 0;
+}
+// The weapon's factor on that magic (IMBUE.weapon, 1 when not set).
+export function imbueWeaponFactor(key) { const f = key ? Number(IMBUE.weapon[key]) : NaN; return Number.isFinite(f) && f >= 0 ? f : 1; }
 // A hit flash where an imbued blow landed: a fixed ring of IMBUE.sparks slots, reused (no growth, no per-frame allocation).
 export function imbueSpark(game, x, y, now) {
   const r = (game.imbueSparks ||= Array.from({ length: IMBUE.sparks }, () => ({ x: 0, y: 0, at: -1e9 }))), i = (game.imbueSparkAt = ((game.imbueSparkAt || 0) + 1) % r.length);
@@ -665,7 +686,7 @@ export const HEAVENLY_PACT = {
   masterySkips: ["Finesse"], // the stamina stat: a Finesse build's pact strength is its bigger pool, not a mastery too
   weapons: { // items.ts weaponKey -> class
     "iron-fists": "light", "fourfold-daggers": "light", "salvage-blade": "light", "benders-gourd": "light", "drivers-whip": "light",
-    "cinder-pike": "medium", "trephining-blade": "medium", "quandrix-staff": "medium", "rampart-staff": "medium", "sentinel-rig": "medium",
+    "cinder-pike": "medium", "trephining-blade": "medium", "quandrix-staff": "medium", "rampart-staff": "medium", "charnel-censer": "medium" /* the Charnel Censer (charnel-censer.ts CHARNEL_CENSER.pact) */, "sentinel-rig": "medium",
     "greatbow": "medium", "architects-compass": "medium", "ascetic-headdress": "medium",
     "verge-cleaver": "heavy", "sky-hammer": "heavy", "atlas-stone": "heavy", "moonbeam": "heavy",
   },

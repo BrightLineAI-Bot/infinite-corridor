@@ -8,6 +8,87 @@ Operator decision 2026-10-11: Test Bot makes all code changes through approved c
 
 
 
+## Release 1551 — Sea bosses tuned to the Wayfarer
+
+**CODE:**
+- **`SEA_BOSS_POWER`:** `seaRef {hpShare 1, blowShare .5}` of the tuned Gate Revenant (`tuneGatePredator`), so health is about twice a Margin Warden's and blows about a warden's.
+- **Per-kind hp/blow shares:**
+
+  | Boss | hp | blow |
+  |---|---|---|
+  | tyrantMosasaur | .8 | 1.15 |
+  | undertowLeviathan | .7 | 1.05 |
+  | reefKraken | 1 | .8 |
+  | abyssalKraken | 1 | .9 |
+  | stormkraken | 1 | .8 |
+  | elderWyrm | 1.2 | 1 |
+
+- **Tuning functions:** `tuneSeaBoss` and `tuneSeaSummon`. Tentacles get 1.5 strikes of health, and `gripBreak` is a share of HP. The risen Tyrant is tuned too.
+- **Blows:** blows read `seaBlow` (= `e.damage`), and ordinary sea creatures' blows use `e.damage`.
+- **Tests:** tests/sea-bosses.test.ts.
+
+**BOUNDARY:**
+- Runtime vitals only. Spawns, generation and moves are unchanged.
+- No extra ×1.3 on sea creatures.
+- Weaker player damage at sea stays a rule: no Strider Rig aboard.
+- Mages not appearing in water is unchanged.
+
+## Release 1550 — Imbue Weapon on every melee weapon
+
+Tim (2026-12-30): "Imbue weapons should work on all of the weapons... all melee weapons"; not the Greatbow ("I don't think you can imbue your arrows"); Focus-scaled, so it needs Focus investment.
+
+**CODE:** `brawler-spells.ts` `IMBUE.shareCap` (1) and `IMBUE.weapon` (a per-weapon factor keyed by items.ts `weaponKey`, empty, so 1 for every weapon); `imbueShare(imbue, share)` = imbue × min(shareCap, share); `imbueWeaponFactor(key)`. `game.ts` `weaponImbue(amount, base, now)` = round(imbueShare(imbueBonus, amount / base) × factor); `imbueUp(now)` gates the base reads; `imbueHitBase` = rampartHitBase, bladeHitBase or artPower. `artBlow(..., imbue = true)` adds it after the glyphs; `false` is passed by the Atlas Stone's roll and the Sky Hammer's slam (their powers already hold Imbue), the Triceratops and forge-mount blows, and damage over time (Transpose's seal, Pyromancer's swathes, the Fissure's lava); the Ki Blast item never takes it. Each weapon's own blow takes it against its own base: `bladeBlow` (not bleeds), `compassBlow`, `quandrixBlow`, `hammerMagic`, `mageBlow`, `hawkBlow` (`twinBlow` passes false) and `whipCrackBlow`'s Echo copy. The Awakened crescent (`AWAKENED_ARTS.crescentShare` .7) and the Starfall wave snapshot `imbue` on the shot. `moonbeam.ts` `action` snapshots `imbue` (`game.moonbeamImbue`), `hit` adds `imbue × min(1, share)`, `validAction` clamps it. Unchanged: the Bender's Gourd and the Headdress share. Test: `tests/imbue-melee.test.ts`.
+
+**BOUNDARY:** No save change (the Moon Phase action's optional `imbue` is runtime and resume-clamped). Never imbued: the Greatbow, tools and tool shots, spells, Pact strikes, mounts, the Ki Blast item, Two Infinities' second weapon, damage over time. No blow carries more than one Imbue; Echo and Shadow Clone copies carry it at their share. Measured on Tim's fixture (Focus 277, Pact off, 1 foe / 5 foes): Moon Phase rapier 10.6k / 29.9k → 17.0k / 47.2k; Moonbeam 16.6k / 79.0k → 23.8k / 112.6k; Trephining 28.8k / 128.5k → 29.8k / 130.5k (still the strongest); Greatbow unchanged. Under the Pact the gain is 1–11%.
+## Release 1549 — The Crown Sling
+
+**CODE:**
+- **`src/crown-sling.ts` (new):**
+  - **Table:** `CROWN_SLING` holds steps 100..500, cost 1 per 100, `regionCostScale` 2, compass max 500, landing (tree radius 16, 5 probes, 1 isolated build, grace 2500 ms), ground fallback, the nearest-crown note, region search (near 40, ±30° cone to 1500, step 4, max 60000 reads), keep-off 6, guard (foes 8, hurt 5000 ms), log 8, and unlock on a felling or `ascended`.
+  - **Functions:** `ensureCrownSling`, `crownSlingUnlocked`, `slingGuard`, `crownSlingReady`, `planCrownSling` (isolated clones only), `looseCrownSling` (load, re-verify or revert, place, `clearCarriedStates`, `takeCrownRest`, spend, log), `layCrownSling` (at the end of `loadArea`).
+- **`src/crown-sling-render.ts`:** the Standard View sling, bound when locked.
+- **`src/close-view-crown-relics.ts`:** the `crownSling` and `crownSlingBound` models.
+- **`src/crown-sling-scene.ts`:** the two-shot pixel scene. The commit runs behind its first painted frame, and it is skippable.
+- **main.ts:** the panel. **skylands.ts:** a `VISCERA_GUIDE` sink.
+- **Tests:** tests/crown-sling.test.ts.
+
+**BOUNDARY:**
+- No generator, tile or pin change. The sling is an object laid after every other placement; crown-relics' fingerprint leaves it out, and the overworld-793 digest is unchanged.
+- **Save:** additive at schema 14 (`save.crownSling`).
+- **Exploration:** only the landing section is explored.
+- **Never written:** the player's waypoint, compass and quests.
+- **Region aim** never forces a type; it searches the generated world.
+- **Off course:** the nearest-crown map pin awaits the Atlas pages work; for now it's a cue and a log entry.
+- **Reduced motion:** a 0.35 s white fade.
+
+## Release 1548 — The Watcher in three lives
+
+**CODE:**
+- **`src/watcher-fight.ts`:**
+  - Versions: `WATCHER_FIGHT.version` 2 for the fight state; `arena.version` 1 pins the floor's hash key and history.
+  - `WATCHER_FIGHT.v2`: `reference { hpScale 3, damageShare .24 }`, `bars [.5, .45, .55]`, `shift 3`, per-life tables, `heads`, caps (sunder 4, rim 4, ink 3).
+  - Functions: `setWatcherReference`, `tuneWatcher`, `watcherLivesBegin`, `watcherLifeHold` (in `defeatEnemy` before `watcherBreath`), `watcherRestoreFloor`, `watcherMeterOf`.
+- **New modules:**
+  - `src/watcher-floor.ts`: the broken floor and the page, built at runtime from the v1 floor, with a reachability pass on every change. The page hash key is `watcher-page:v1`.
+  - `src/watcher-depth.ts`: Immersion re-fights. `boonScale [.5, .35, .25]`; each re-fight's eye moves 300–500 beyond the farthest point, stored once in `watcher.reopened` (cap 12).
+  - `src/watcher-sword.ts` and `watcher-sword-render.ts`: the Swordsman's `WATCHER_SWORD` duel (lunge-spin, beams with optional return, clap rings, ≤6 after-image blades, feint, stance, whirl, plant, 12 combos, the flurry below 25% with a 2.4 s rest).
+- **game.ts:** `watcherRing`/`watcherReference`; `loadArea` drops a mid-fight state, except on a last breath; the shut notice.
+- **close-view.ts:** `CLOSE_VIEW_PLACES` v6 adds `eye`, and the actor `closeViewHead` hook.
+- **Other files:** boss-kit.ts excludes the Watcher; landscape-render.ts gains the page painters.
+- **Tests:** watcher-three and watcher-sword.
+
+**BOUNDARY:**
+- **Saves:** additive at schema 14 (`watcher.depths` and the extra `reopened` entries).
+- **Generation:** no overworld generation change beyond a moved eye's own sites, which are first seen with it, as the reopenings already were. The arena floor is byte-identical to v1.
+- **Mid-fight saves:** the broken floor and the page are runtime only. A mid-fight save reloads a fresh fight at the entry; a last breath resumes exactly.
+- **Older kills:** kills from before this release ask for no depth.
+- **Bounds:** fixed pools, no `Math.random` or `Math.hypot`, and a reduced-motion cut for the fade.
+
+## Release 1546 — The Charnel Censer
+
+**CODE:** `src/remains.ts` (`REMAINS`) holds the heaps, independent of any weapon: fixed pools on `game.remains` (heaps 8, marks 3, lances 16, flashes 10, chain 12, kicked 4, boss trackers 4); `remainsLay`/`remainsSowMark` lay them; `remainsFoeFell` runs from `game.ts defeatEnemy` after `bladeFoeFell` (a Trephining viscera-pile kill takes precedence); `remainsBurstAll`, `remainsCrackAll`, `remainsLances`, `remainsBurstCrackAll`, `remainsRise` and `kickTarget` spend them; `tickRemains` runs kicks along the dodge path, rising, chain bursts, lances, kicked heaps and their merge into a Grave Bomb, and boss husks; `remainsTown` keeps them out of towns; exact resume in `playerRuntime.remains`. `src/charnel-censer.ts` (`CHARNEL_CENSER`) holds Incense (`addIncense`, `corpseScale`: corpse damage only), the Drop's mark, the Orbit Spin (`tickSpin`), the ladder (`censerHoldTick`, `censerRelease` → `castBurst`, `castLances`, `castSlam`, handed over by `weapon-arts.ts CENSER_ART`) and Requiem (`openRequiem`), saved additively in `playerRuntime.charnelCenser`. `melee-swing.ts PRIMARY_SWINGS['charnel-censer']` adds multi-hit steps (`hits`, `stepHits`, `hitWindow`). `src/charnel-censer-rig.ts`: `censerMotion` (one motion model for both views and the hero pose, with blended transitions) and `tickCenserRig` (a 6-node Verlet rope in Float64Arrays, hung from the real grip in Close View). `close-view-hero.ts CENSER_POSES`/`censerPose`. Views: `charnel-censer-view.ts`, `charnel-censer-cv.ts` (thurible 94 + 32 glow triangles, 10 chain links, planned first), `remains-view.ts`, `remains-cv.ts` (80 slots). Items and find: `items.ts CENSER_ITEM` and the `'magic+vigor'` blend; `charnel-censer-find.ts` (`sexton-lychgate-find:v1`, rings 30–46). Tests: `charnel-censer`, `charnel-censer-ladder`, `charnel-censer-roles` (the role matrix).
+
+**BOUNDARY:** Heaps exist only while the Censer is in hand; they are floor decals, not actors, and never count against the summon budget. None in towns, from illusions, ambient creatures or people; a new area clears them and death clears the remains and the censer runtime. A small band with no heap in reach fizzles and keeps the charge; the medium never fizzles. Chains go at most 2 links deep, with at most 12 bursts per 2 s. Incense multiplies corpse damage only. Every pool is fixed and replaces its oldest record; the chain and thurible take at most half the low Close View tier. Shares were set in a real arena by the role matrix (rotation survey geometric mean 1.33). Saves additive at schema 14; the find appears only on unexplored ground under its own key; no generator change. Not checked on a device.
 ## Release 1545 — The Blood Bus run-over is final
 
 **CODE:** `blood-bus-hooks.ts runOver` sets hp 0 and `game._fatalBlow = true`; a dodge's i-frames are ignored while `game.beastPass?.dive` is set (Mire Walk: Tim, 2026-12-30, "you die even if you're underground"). `game.ts` clears `_fatalBlow` each frame beside `_fatalFall` (before `bloodBusTick`) and, after the Strider Rig plating, `mechAbsorb` and `bladeAbsorb` have settled, the line that makes a fatal fall final also reads `_fatalBlow`, so the absorbers hand nothing back. `_fatalFall` itself is not reused because it records a death by falling for the Nimbus quest. Test: `tests/blood-bus.test.ts` (absorbers, dodge, underground kills).

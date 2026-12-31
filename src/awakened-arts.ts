@@ -63,10 +63,11 @@ function toSegment(px, py, x0, y0, x1, y1) {
 // How far a line from (x, y) along (dx, dy) runs before a wall, up to `length` (quarter-tile steps).
 function reach(game, x, y, dx, dy, length) { let d = 0; while (d + .25 <= length + 1e-9 && game.artOpen(x + dx * (d + .25), y + dy * (d + .25))) d += .25; return d; }
 // Every foe within `width` of the segment takes `amount`; knocked away from its nearest point (or along `kx, ky`).
-function strikeLine(game, x0, y0, x1, y1, width, amount, now, stun, knock) {
+// `imbue` false: damage over time (the Fissure's lava), which carries no Imbue Weapon (game.ts artBlow).
+function strikeLine(game, x0, y0, x1, y1, width, amount, now, stun, knock, imbue = true) {
   let n = 0; for (const e of game.enemies) {
     if (!hittable(e) || toSegment(fx(e), fy(e), x0, y0, x1, y1) > width + extra(e)) continue;
-    game.artBlow(e, amount, now, stun, AT.x, AT.y, knock); n++;
+    game.artBlow(e, amount, now, stun, AT.x, AT.y, knock, imbue); n++;
   } return n;
 }
 function burst(game, x, y, r, amount, now, stun, knock) {
@@ -146,7 +147,7 @@ export function tickAwakenedArts(game, dt, now) {
       if (F.up) { F.lava = true; F.left = FA.up.life * relicStatusDuration(game.save) /* the Timemaster's Garb: once, as the crack opens */; F.tick = FA.up.tick; } else F.on = false;
     } else {
       F.left -= dt; F.tick -= dt;
-      while (F.tick <= 0 && F.left > -1e-9) { strikeLine(game, F.x0, F.y0, F.x1, F.y1, FA.width, F.power * FA.up.share * relicStatusDamage(game.save) /* the Garb: a ground field's damage over time */, now, 0, 0); F.tick += FA.up.tick; }
+      while (F.tick <= 0 && F.left > -1e-9) { strikeLine(game, F.x0, F.y0, F.x1, F.y1, FA.width, F.power * FA.up.share * relicStatusDamage(game.save) /* the Garb: a ground field's damage over time */, now, 0, 0, false); F.tick += FA.up.tick; }
       if (F.left <= 0) F.on = false;
     }
   }

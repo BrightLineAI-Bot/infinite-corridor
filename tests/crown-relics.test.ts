@@ -26,7 +26,8 @@ const SITES = {
   star: { x: 80, y: 23, pin: { ...PIN, starPlace: 1 }, fp: '63c51edd5ca0e7c9', stand: [6, 19], far: [4, 19] }, // a Star Door (first Starfield placement)
   rite: { x: 0, y: 11, pin: PIN, fp: 'ace2496ac9bfd778', rite: true, stand: [21, 8], far: [23, 8] }, // a risen rite tree: its bloom and its door
 };
-const fp = (m: any) => createHash('sha256').update(JSON.stringify([m.canopy, m.canopyDecks || null, m.canopyPaths || null, m.tiles.map((t: any) => [t.kind, t.elev, t.slope, t.leaves, t.pad, t.walk, t.bridge, t.canopy, t.blocked]), m.objects.map((o: any) => [o.id, o.kind, o.x, o.y, o.dest || null, o.state || null])])).digest('hex').slice(0, 16);
+// The Crown Sling (crown-sling.ts, laid at load beside the Crown Rest) is left out: it is presentation and interaction, not generation.
+const fp = (m: any) => createHash('sha256').update(JSON.stringify([m.canopy, m.canopyDecks || null, m.canopyPaths || null, m.tiles.map((t: any) => [t.kind, t.elev, t.slope, t.leaves, t.pad, t.walk, t.bridge, t.canopy, t.blocked]), m.objects.filter((o: any) => o.kind !== 'crownSling').map((o: any) => [o.id, o.kind, o.x, o.y, o.dest || null, o.state || null])])).digest('hex').slice(0, 16);
 function site(key: string, at: number[] | null = null, closeView = true) {
   const S = (SITES as any)[key], s: any = freshSave(); s.seed = 'CLIMB18'; s.maxHp = 400; s.atlas = { [`${S.x},${S.y}`]: { ...S.pin } };
   if (S.rite) s.ascendancy = { [riteKey(S.x, S.y)]: { tries: 1, done: true, risen: true, bloom: false, tree: ASCENDANCY.treeVersion } };
