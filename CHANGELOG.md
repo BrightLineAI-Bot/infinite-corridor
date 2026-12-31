@@ -2,7 +2,22 @@
 
 ## Unreleased
 
-- Release 1547: Imbue Weapon now works on every melee weapon's own attacks: arts, charge releases, awakened moves and the shots they make (the Moon Phase's thrusts and moonbeams, the Trephining crescents, the Compass, the Quandrix Staff, the whip's crack, the Sky Hammer's spears). A full hit carries one whole Imbue, and a lesser hit or an Echo carries its share. The Greatbow, spells, Pact strikes and tool shots are still left out.
+- Unreleased: Imbue Weapon now works on every melee weapon's own attacks: arts, charge releases, awakened moves and the shots they make (the Moon Phase's thrusts and moonbeams, the Trephining crescents, the Compass, the Quandrix Staff, the whip's crack, the Sky Hammer's spears). A full hit carries one whole Imbue, and a lesser hit or an Echo carries its share. The Greatbow, spells, Pact strikes and tool shots are still left out.
+- Release 1549, the Crown Sling: a living bough on every great tree's crown, bound until you have faced the Watcher.
+  - **Where it throws you:** 100–500 sections to another crown, toward your compass, or to a region type you have walked (twice the Divine Viscera, on the real distance).
+  - **The flight:** loosing it plays a short scene, the bough snapping forward and the sky beyond. The Nimbus rides along.
+  - **Off course:** blown onto open ground, it tells you where the nearest crown answers.
+  - **Cost:** viscera are spent only when you land, and your waypoint and quests are never changed.
+
+- Release 1548, the Watcher remade in three lives, each with its own body:
+  - **The Shut Eye.**
+  - **The Reader:** the eye with the sigil's tools hung beneath it. It breaks the floor along the sigil's stroke while the rim crumbles inward.
+  - **The Swordsman:** a tall old ascetic in a loincloth with a crude iron cleaver, on the Unread Page. His lunges, blade beams that sometimes return, clap rings, after-image blades, feints and counters punish panic dodges.
+  - **Strength:** the Questing Beast's strength at your farthest ring, with three times its health over the three lives.
+  - **Rules:** a turn between lives pays nothing, and Through the Gate comes only on the last life. A fight must be finished in one go: a reload starts it again, though its last breath is kept.
+  - **Re-fights:** after the reopened eyes, the Watcher can be fought again by raising Immersion past the level it last fell at. Each re-fight's eye moves farther out and pays a lesser boon without a new stage.
+  - **Close View:** now works in the arena.
+
 - Release 1546: The Charnel Censer: a once-a-world thurible on a chain (Focus + Vigor), found at the Sexton's Lychgate. Its whirl, backwhirl and drop lay Incense, and the drop sows Grave Marks that claw up into corpse heaps; hold to whirl it round you in the Orbit Spin (a ring standing, a cone walking); three landed hits arm a charge: Charnel Burst bursts your heaps, Ossein Lances cracks them into homing bone spears, and the Requiem Slam raises husks, detonates every heap and opens Requiem. Kills leave heaps and bosses shed husks; dodge through a heap to kick it homing into the boss, and kicked heaps merge into a Grave Bomb. The censer swings on a live chain with its own animations in both views.
 - Release 1545: Blood Bus: the run-over is now a fatal blow that the robot's plating, the Strider Rig and the Trephining ward can't turn back (before, she could live inside the robot at almost zero health while the cab kept hitting her). Being under the ground (Mire Walk) doesn't save her either.
 - Release 1544: in the Ink Wastes, special foes (the Hoopwarden, elites, arena and quest foes) keep their own fights and no longer take the Astral Worm ink kit or its 1.5× damage.

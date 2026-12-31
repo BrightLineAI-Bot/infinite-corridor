@@ -13,7 +13,7 @@
 import { apertureTier, APERTURE_THRESHOLDS } from "./world.ts";
 
 // `watched` (the Watcher's arc, step 7; watcher-fight.ts): the Watched stage, the stages each felling of the Watcher adds.
-export const STAGES = { tiersPerStage: 12, firstKills: 1, killsPerStage: 2, freezeTier: 13, thawKills: 3, watched: 1 };
+export const STAGES = { tiersPerStage: 12, firstKills: 1, killsPerStage: 2, freezeTier: 13, thawKills: 3, watched: 1, watchedEyes: 3 }; // watchedEyes (Tim, 2026-12-30): only the first eye and the two reopened ones add the Watched stage (watcher-depth.ts WATCHER_DEPTH.full); a re-fight adds none
 
 export const listenerKills = (save) => Math.max(0, Math.floor(Number(save?.farArray?.listeners) || 0));
 // The times the Watcher has been felled (save.watcher.felled; watcher-fight.ts). Read here, not imported, so this leaf stays a leaf.
@@ -21,7 +21,7 @@ export const watcherFellings = (save) => Math.max(0, Math.floor(Number(save?.wat
 // Stage 1 until the first Listener falls; then one stage more for every `killsPerStage` kills, and `watched` more each Watcher felled.
 export function stageOf(save) {
   const k = listenerKills(save);
-  return (k < STAGES.firstKills ? 1 : 2 + Math.floor((k - STAGES.firstKills) / STAGES.killsPerStage)) + watcherFellings(save) * STAGES.watched;
+  return (k < STAGES.firstKills ? 1 : 2 + Math.floor((k - STAGES.firstKills) / STAGES.killsPerStage)) + Math.min(watcherFellings(save), STAGES.watchedEyes) * STAGES.watched;
 }
 export const tierCap = (save) => stageOf(save) * STAGES.tiersPerStage;
 // The most Aperture the current stage allows: one short of the next stage's first tier.

@@ -8,13 +8,56 @@ Operator decision 2026-10-11: Test Bot makes all code changes through approved c
 
 
 
-## Release 1547 — Imbue Weapon on every melee weapon
+## Unreleased — Imbue Weapon on every melee weapon
 
 Tim (2026-12-30): "Imbue weapons should work on all of the weapons... all melee weapons"; not the Greatbow ("I don't think you can imbue your arrows"); Focus-scaled, so it needs Focus investment.
 
 **CODE:** `brawler-spells.ts` `IMBUE.shareCap` (1) and `IMBUE.weapon` (a per-weapon factor keyed by items.ts `weaponKey`, empty, so 1 for every weapon); `imbueShare(imbue, share)` = imbue × min(shareCap, share); `imbueWeaponFactor(key)`. `game.ts` `weaponImbue(amount, base, now)` = round(imbueShare(imbueBonus, amount / base) × factor); `imbueUp(now)` gates the base reads; `imbueHitBase` = rampartHitBase, bladeHitBase or artPower. `artBlow(..., imbue = true)` adds it after the glyphs; `false` is passed by the Atlas Stone's roll and the Sky Hammer's slam (their powers already hold Imbue), the Triceratops and forge-mount blows, and damage over time (Transpose's seal, Pyromancer's swathes, the Fissure's lava); the Ki Blast item never takes it. Each weapon's own blow takes it against its own base: `bladeBlow` (not bleeds), `compassBlow`, `quandrixBlow`, `hammerMagic`, `mageBlow`, `hawkBlow` (`twinBlow` passes false) and `whipCrackBlow`'s Echo copy. The Awakened crescent (`AWAKENED_ARTS.crescentShare` .7) and the Starfall wave snapshot `imbue` on the shot. `moonbeam.ts` `action` snapshots `imbue` (`game.moonbeamImbue`), `hit` adds `imbue × min(1, share)`, `validAction` clamps it. Unchanged: the Bender's Gourd and the Headdress share. Test: `tests/imbue-melee.test.ts`.
 
 **BOUNDARY:** No save change (the Moon Phase action's optional `imbue` is runtime and resume-clamped). Never imbued: the Greatbow, tools and tool shots, spells, Pact strikes, mounts, the Ki Blast item, Two Infinities' second weapon, damage over time. No blow carries more than one Imbue; Echo and Shadow Clone copies carry it at their share. Measured on Tim's fixture (Focus 277, Pact off, 1 foe / 5 foes): Moon Phase rapier 10.6k / 29.9k → 17.0k / 47.2k; Moonbeam 16.6k / 79.0k → 23.8k / 112.6k; Trephining 28.8k / 128.5k → 29.8k / 130.5k (still the strongest); Greatbow unchanged. Under the Pact the gain is 1–11%.
+## Release 1549 — The Crown Sling
+
+**CODE:**
+- **`src/crown-sling.ts` (new):**
+  - **Table:** `CROWN_SLING` holds steps 100..500, cost 1 per 100, `regionCostScale` 2, compass max 500, landing (tree radius 16, 5 probes, 1 isolated build, grace 2500 ms), ground fallback, the nearest-crown note, region search (near 40, ±30° cone to 1500, step 4, max 60000 reads), keep-off 6, guard (foes 8, hurt 5000 ms), log 8, and unlock on a felling or `ascended`.
+  - **Functions:** `ensureCrownSling`, `crownSlingUnlocked`, `slingGuard`, `crownSlingReady`, `planCrownSling` (isolated clones only), `looseCrownSling` (load, re-verify or revert, place, `clearCarriedStates`, `takeCrownRest`, spend, log), `layCrownSling` (at the end of `loadArea`).
+- **`src/crown-sling-render.ts`:** the Standard View sling, bound when locked.
+- **`src/close-view-crown-relics.ts`:** the `crownSling` and `crownSlingBound` models.
+- **`src/crown-sling-scene.ts`:** the two-shot pixel scene. The commit runs behind its first painted frame, and it is skippable.
+- **main.ts:** the panel. **skylands.ts:** a `VISCERA_GUIDE` sink.
+- **Tests:** tests/crown-sling.test.ts.
+
+**BOUNDARY:**
+- No generator, tile or pin change. The sling is an object laid after every other placement; crown-relics' fingerprint leaves it out, and the overworld-793 digest is unchanged.
+- **Save:** additive at schema 14 (`save.crownSling`).
+- **Exploration:** only the landing section is explored.
+- **Never written:** the player's waypoint, compass and quests.
+- **Region aim** never forces a type; it searches the generated world.
+- **Off course:** the nearest-crown map pin awaits the Atlas pages work; for now it's a cue and a log entry.
+- **Reduced motion:** a 0.35 s white fade.
+
+## Release 1548 — The Watcher in three lives
+
+**CODE:**
+- **`src/watcher-fight.ts`:**
+  - Versions: `WATCHER_FIGHT.version` 2 for the fight state; `arena.version` 1 pins the floor's hash key and history.
+  - `WATCHER_FIGHT.v2`: `reference { hpScale 3, damageShare .24 }`, `bars [.5, .45, .55]`, `shift 3`, per-life tables, `heads`, caps (sunder 4, rim 4, ink 3).
+  - Functions: `setWatcherReference`, `tuneWatcher`, `watcherLivesBegin`, `watcherLifeHold` (in `defeatEnemy` before `watcherBreath`), `watcherRestoreFloor`, `watcherMeterOf`.
+- **New modules:**
+  - `src/watcher-floor.ts`: the broken floor and the page, built at runtime from the v1 floor, with a reachability pass on every change. The page hash key is `watcher-page:v1`.
+  - `src/watcher-depth.ts`: Immersion re-fights. `boonScale [.5, .35, .25]`; each re-fight's eye moves 300–500 beyond the farthest point, stored once in `watcher.reopened` (cap 12).
+  - `src/watcher-sword.ts` and `watcher-sword-render.ts`: the Swordsman's `WATCHER_SWORD` duel (lunge-spin, beams with optional return, clap rings, ≤6 after-image blades, feint, stance, whirl, plant, 12 combos, the flurry below 25% with a 2.4 s rest).
+- **game.ts:** `watcherRing`/`watcherReference`; `loadArea` drops a mid-fight state, except on a last breath; the shut notice.
+- **close-view.ts:** `CLOSE_VIEW_PLACES` v6 adds `eye`, and the actor `closeViewHead` hook.
+- **Other files:** boss-kit.ts excludes the Watcher; landscape-render.ts gains the page painters.
+- **Tests:** watcher-three and watcher-sword.
+
+**BOUNDARY:**
+- **Saves:** additive at schema 14 (`watcher.depths` and the extra `reopened` entries).
+- **Generation:** no overworld generation change beyond a moved eye's own sites, which are first seen with it, as the reopenings already were. The arena floor is byte-identical to v1.
+- **Mid-fight saves:** the broken floor and the page are runtime only. A mid-fight save reloads a fresh fight at the entry; a last breath resumes exactly.
+- **Older kills:** kills from before this release ask for no depth.
+- **Bounds:** fixed pools, no `Math.random` or `Math.hypot`, and a reduced-motion cut for the fade.
 
 ## Release 1546 — The Charnel Censer
 
