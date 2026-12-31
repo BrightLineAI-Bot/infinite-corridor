@@ -425,53 +425,107 @@ function* cobraStory(seq, calm) {
   ]);
 }
 
-// ------------------------------------------------------------------ the Mimic Eye
-// As the game draws it (mimic-eye render): a vivid green chameleon, darker green bands down its flanks, a pale lateral
-// stripe, a high crested casque, a curled tail, a great turret eye; it fades out of the dusk canopy where it hid.
-const MIMIC_COLS = f({ sk2: "#1a261a", sk3: "#3e3e28", sk4: "#9a6a36", mg0: "#06180c", mg1: "#0e3a1a", mg2: "#1c6a2a", mg3: "#34a03a", mg4: "#6ad25a", mg5: "#b8f08a", ml: "#d8f4c0" });
-const MIMIC_MATS = f({
-  hide: { ramp: ["ink", "mg0", "mg1", "mg2", "mg3", "mg4"], tex: "stripescale", rim: "mg5" },
-  band: { ramp: ["ink", "mg0", "mg0", "mg1", "mg2", "mg3"], tex: "scales" },
-  line: { ramp: ["mg2", "mg3", "mg4", "mg5"] },
-  foot: { ramp: ["ink", "mg0", "mg1", "mg2", "mg3"], tex: "scales", rim: "mg4" },
-  eye: { ramp: ["mg1", "mg2", "mg3", "mg4", "mg5"], tex: "scales", spec: .08, glint: "ml", rim: "mg5" },
-  pupil: { ramp: ["ink", "pu", "ink"], spec: .3, glint: "ml" },
+// ------------------------------------------------------------------ the Mimic Eye (pass 4, Tim 2026-12-31: redone)
+// As the game draws it (mimic-eye render): a great chameleon, vivid green with darker bands down its flanks and a pale lateral stripe,
+// a high crested casque, a curled tail, zygodactyl feet gripping, a great turret eye. An old king of the canopy: in a night jungle's
+// mist it lies along a mossy bough in the colours of the bark and leaves, all but unseen. One turret eye swivels, and close it turns
+// to look at us; then the colour floods back into it, green and banded, and it rises on the bough.
+const ME_PAL = f({
+  ink: "#040806", sk0: "#060c0a", sk1: "#0e1a14", sk2: "#1e2e22", sk3: "#3e4a30", sk4: "#8a8a4a", sk5: "#d8d08a",
+  lf0: "#030805", lf1: "#0a160e", lf2: "#162818", lf3: "#284224",
+  br0: "#0e0a07", br1: "#22180f", br2: "#3a2c1a", br3: "#5a4628", mo: "#4a5a2a",
+  mg0: "#06180c", mg1: "#0e3a1a", mg2: "#1c6a2a", mg3: "#34a03a", mg4: "#6ad25a", mg5: "#b8f08a", ml: "#e0f8c8", pu: "#140804", ey: "#d8e070", tx: "#f0f8e8",
 });
-function mimicParts(look = 0) {
-  const B = kit([80, 84], 1.9), { c, e, chain } = B;
-  // the curled tail, behind: a spiral
-  const sp = Array.from({ length: 12 }, (_, i) => { const a = i / 11 * 4.6, r = 9 - i * .62; return [-26 - Math.sin(a) * r * .9 - i * .6, -8 + Math.cos(a) * r * .9 - 4]; });
-  chain([[-20, -14], ...sp], 4.6, .9, "hide", -2, 2);
-  // the far legs
-  c([-14, -8, -6], [-17, 2, -6], [2.2, 1.6], "foot"); c([16, -10, -6], [13, 2, -6], [2.2, 1.6], "foot");
-  // the body: high-backed, flattened side to side; dark bands down the flank, the pale lateral stripe
-  e([0, -16, 0], [24, 12, 9], "hide"); e([-6, -24, 2], [14, 7, 7], "hide"); e([10, -22, 1], [12, 9, 8], "hide");
-  for (let i = 0; i < 5; i++) { const x = -17 + i * 8.5; c([x, -26 + Math.abs(x) * .06, 6.4], [x + 2, -9, 6.8], [2.4, 2.2], "band"); }
-  chain([[-20, -13], [-6, -12], [8, -13], [20, -16]], .8, .6, "line", 8.6, 8.6);
-  // the spine crest
-  for (let i = 0; i < 8; i++) e([-16 + i * 4.2, -29 - Math.sin(i / 7 * Math.PI) * 2, 1], [1.4, 1.8, 1], "hide");
-  // the head and casque
-  e([28, -20, 4], [11, 8, 7], "hide", -.15); e([36, -16, 5], [7, 4.6, 5], "hide", .15);
-  c([24, -26, 2], [30, -36, 1], [5, 1.4], "hide");
-  chain([[34, -12], [40, -13]], .7, .5, "line", 9, 9);
-  // the turret eye
-  e([31, -22, 10], [5, 4.8, 4.4], "eye");
-  const a = .4 + look * 2.4; e([31 + Math.cos(a) * 2.2, -22 + Math.sin(a) * 2, 14], [1.4, 1.4, 1], "pupil");
-  // the near legs, gripping
-  c([-12, -8, 9], [-16, 0, 10], [2.6, 1.8], "foot"); e([-16, 1, 11], [3, 1.4, 1.4], "foot");
-  c([18, -10, 9], [20, 0, 10], [2.6, 1.8], "foot"); e([20, 1, 11], [3, 1.4, 1.4], "foot");
+const ME_VIVID = f({
+  hide: { ramp: ["ink", "mg0", "mg1", "mg2", "mg3", "mg4"], tex: "stripescale", texK: 1, rim: "mg5" },
+  band: { ramp: ["ink", "mg0", "mg0", "mg1", "mg2", "mg3"], tex: "scales" },
+  line: { ramp: ["mg3", "mg4", "mg5", "ml"] },
+  foot: { ramp: ["ink", "mg0", "mg1", "mg2", "mg3"], tex: "scales", rim: "mg4" },
+  eye: { ramp: ["mg0", "mg1", "mg2", "mg3", "mg4"], tex: "scales", texK: 1.3, rim: "mg5" },
+  iris: { ramp: ["mg3", "ey", "ey"], emit: .3 },
+  pupil: { ramp: ["ink", "pu", "ink"], spec: .25, glint: "ml" },
+});
+const ME_HID = f({ ...ME_VIVID,
+  hide: { ramp: ["ink", "br0", "br1", "lf2", "br2", "lf3"], tex: "stripescale", texK: 1.2, rim: "sk3" },
+  band: { ramp: ["ink", "br0", "lf1", "br1", "lf2"], tex: "scales" },
+  line: { ramp: ["br1", "br2", "mo", "sk3"] },
+  foot: { ramp: ["ink", "br0", "br1", "br2"], tex: "scales", rim: "sk3" },
+  eye: { ramp: ["br0", "br1", "lf2", "br2", "lf3"], tex: "scales", texK: 1.3, rim: "sk3" },
+});
+function mimic4Parts(look = 0, rise = 0) {
+  const B = kit([92, 120], 2), { c, e, chain } = B, ry = -rise * 3;
+  const sp = Array.from({ length: 13 }, (_, i) => { const a = i / 12 * 5, r = 9.5 - i * .66; return [-30 - Math.sin(a) * r - i * .5, -6 + Math.cos(a) * r - 5]; });
+  chain([[-22, -12], [-28, -10], ...sp], 4.8, .8, "hide", -2, 2);
+  for (const [x, y] of [[-14, -8], [16, -10]]) { c([x, y + ry, -6], [x - 3, 1, -6], [2.4, 1.7], "foot"); for (const d of [-1, 1]) c([x - 3, 1, -5], [x - 3 + d * 3, 4, -4], [1, .5], "foot"); }
+  e([0, -17 + ry, 0], [25, 13, 10], "hide"); e([-7, -26 + ry, 2], [15, 7, 7], "hide"); e([10, -24 + ry, 1], [13, 10, 9], "hide");
+  for (let i = 0; i < 5; i++) { const x = -18 + i * 9; c([x, -28 + Math.abs(x) * .06 + ry, 6.4], [x + 2, -9 + ry, 6.6], [2.4, 2.1], "band"); }
+  chain([[-22, -13 + ry], [-6, -12 + ry], [8, -13 + ry], [22, -16 + ry]], .9, .7, "line", 9.8, 9.8);
+  for (let i = 0; i < 10; i++) e([-18 + i * 4, -30 - Math.sin(i / 9 * Math.PI) * 3 + ry, 1], [1.5, 2.2, 1], "hide");
+  e([29, -21 + ry * 1.3, 4], [11.5, 8.6, 7.4], "hide", -.15); e([38, -16 + ry * 1.3, 5], [7.4, 4.8, 5], "hide", .15);
+  c([24, -27 + ry * 1.3, 2], [30, -41 + ry * 1.4, 1], [5.6, 1.4], "hide"); c([26, -28 + ry * 1.3, 3], [34, -38 + ry * 1.4, 2], [3, 1], "line");
+  chain([[34, -12 + ry * 1.3], [43, -13 + ry * 1.3]], .8, .6, "line", 10, 10);
+  e([32, -22 + ry * 1.3, 10.5], [5.6, 5.4, 4.8], "eye");
+  const a = .4 + look * 2.2; e([32 + Math.cos(a) * 2.4, -22 + ry * 1.3 + Math.sin(a) * 2.2, 15], [1.9, 1.9, 1], "iris"); e([32 + Math.cos(a) * 2.6, -22 + ry * 1.3 + Math.sin(a) * 2.4, 15.8], [1, 1, .8], "pupil");
+  for (const [x, y] of [[-13, -8], [19, -10]]) { c([x, y + ry, 10], [x - 4, 1, 11], [2.8, 1.9], "foot"); for (const d of [-1, 1]) c([x - 4, 1, 11], [x - 4 + d * 3.4, 4, 12], [1.1, .5], "foot"); }
   return B.P;
 }
-function* mimicUpgrade(seq, calm) {
-  const light = backlight([.5, -.8], [.5, -.5, .6], { keyK: .6, amb: .05, fill: .1, rough: .2, line: 4 });
-  const fr = yield* paintPoses(calm ? { look: [1] } : { rest: [0], look: [1] }, (lk) => paintBody(mimicParts(lk), { w: 170, h: 96, mats: MIMIC_MATS, light, seed: 4601 }));
-  const spr = bodyActor((q) => q, fr, [80, 84]);
-  return yield* upgrade(seq, { branch: function* (sc) {
-    const s2 = yield* autoScene({ ...sc, palette: { ...sc.palette, ...MIMIC_COLS } }, calm, { haze: { area: [0, 150, 180, 60], ramp: ["sk1", "sk2", "sk3"], after: "back" } });
-    const L = layerOf(sc, "mimic");
-    return edit(s2, { replace: { mimic: imageFor(L, spr, 1.9, calm ? [{ t: 0, pose: "look" }] : [{ t: 0, pose: "rest", alpha: 0 }, { t: 1.6, alpha: 0 }, { t: 3.4, alpha: 1 }, { t: 3.6, pose: "look" }]) },
-      after: { front: [smokeOf(calm, "canopyMist", [0, 210, 180, 70], { scale: [40, 12], ramp: ["lf1", "lf2", "sk2"], threshold: .58, profile: [0, .5, 1], light: [.4, -1], lit: .5, speed: [2, 0], seed: 461 })] } });
-  } });
+// The turret eye, close: a cone of fine scales round a slit of iris, turning.
+function mimicEyeParts(look) {
+  const B = kit([90, 110], 1), { e, c } = B;
+  e([0, 10, -20], [110, 90, 30], "hide");
+  for (let k = 0; k < 28; k++) { const a = k / 28 * TAU, r = 70 + (k % 3) * 9; e([Math.cos(a) * r, Math.sin(a) * r * .9 + 6, 4 - (k % 3) * 3], [5 + (k % 2) * 2, 5, 4], "band"); }
+  e([0, 0, 10], [62, 60, 46], "eye");
+  for (let k = 0; k < 4; k++) e([0, 0, 40 + k * 4], [46 - k * 10, 44 - k * 10, 14], "eye");
+  const dx = -26 + look * 26, dy = 8 - look * 8;
+  e([dx * .6, dy * .6, 70], [15, 15, 6], "iris"); e([dx * .66, dy * .66, 75], [5, 9, 3], "pupil");
+  return B.P;
+}
+function* mimicStory(seq, calm) {
+  const W = 180, H = 320, g = blank(W, H);
+  // the deep canopy: trunks in the mist, hanging vines; the great bough the Mimic lies along
+  const tr = { ramp: ["ink", "lf0", "lf1", "br1", "lf2"], cell: 7, stretch: [.5, 2], key: [.3, -.4, .6], value: 0, gain: .45, lip: "sk3", lipW: 1, lipMin: .4, moss: "mo", mossK: .6 };
+  for (const [x, w2, s0] of [[16, 10, 1], [70, 7, 2], [150, 12, 3]]) paintRock(g, W, H, [[x - w2, -4], [x + w2, -4], [x + w2 + 4, H + 4], [x - w2 - 4, H + 4]], { ...tr, seed: 4600 + s0 });
+  for (let i = 0; i < 14; i++) { const x = 6 + (i * 53) % 170, len = 60 + (i * 37) % 140; for (let y = 0; y < len; y++) { const xx = Math.round(x + Math.sin(y / 18 + i) * 3); if (xx >= 0 && xx < W) g[y * W + xx] = y > len - 6 ? "lf3" : "lf1"; } }
+  yield;
+  const lt = backlight([0, -1], [-.3, -.6, .6], { keyK: .55, amb: .05, rimK: 2, rough: .15, line: 4 });
+  const BM = f({ bark: { ramp: ["ink", "br0", "br1", "br2", "br3"], tex: "bark", texK: 1.2, rim: "sk4" }, moss: { ramp: ["ink", "lf1", "lf2", "lf3", "mo"], tex: "fur", rim: "sk4" } });
+  const bough = rig([0, 0]); bough.chain([[-10, 236], [40, 214], [90, 200], [140, 196], [190, 186]], 14, 9, "bark", 0, 0);
+  for (let k = 0; k < 9; k++) bough.e([k * 22, 200 - k * 2 - (k < 3 ? (3 - k) * 10 : 0), 10], [10, 4, 4], "moss");
+  stampBody(g, W, H, paintBody(bough.P, { w: 180, h: 260, mats: BM, light: lt, seed: 4604 }), 0, 0); yield;
+  const n = blank(W, H);
+  const leaf = (cx, cy, r, a, seed) => { const B = rig([cx, cy]); for (let k = 0; k < 6; k++) { const q = a + (k - 2.5) * .45; B.mem([[0, 0], [Math.cos(q - .14) * r * .6, Math.sin(q - .14) * r * .6], [Math.cos(q) * r, Math.sin(q) * r], [Math.cos(q + .14) * r * .6, Math.sin(q + .14) * r * .6]], k, "moss", { tilt: [Math.cos(q) * .4, Math.sin(q) * .4] }); } return B.P; };
+  stampBody(n, W, H, paintBody([...leaf(10, 100, 60, -1.2, 1), ...leaf(170, 90, 56, -2, 2)], { w: 180, h: 120, mats: BM, light: { ...lt, rimK: 1.2 }, seed: 4605 }), 0, 200);
+  stampBody(n, W, H, paintBody([...leaf(-4, 30, 50, .7, 3), ...leaf(184, 60, 44, 2.4, 4)], { w: 180, h: 120, mats: BM, light: { ...lt, rimK: 1.2 }, seed: 4606 }), 0, 0);
+  yield;
+  const light = backlight([.1, -1], [-.4, -.5, .7], { keyK: .65, amb: .06, fill: .1, rimK: 2.2, rough: .12, line: 4 });
+  const hid = { hid: [paintBody(mimic4Parts(0, 0), { w: 184, h: 140, mats: ME_HID, light, seed: 4610 })], look: [paintBody(mimic4Parts(1, 0), { w: 184, h: 140, mats: ME_HID, light, seed: 4610 })] }; yield;
+  const viv = { vivid: [paintBody(mimic4Parts(1, 1), { w: 184, h: 140, mats: ME_VIVID, light, seed: 4610 })] }; yield;
+  const eyes = {}; for (const lk of calm ? [1] : [0, 1]) { eyes[`e${lk}`] = [paintBody(mimicEyeParts(lk), { w: 180, h: 220, mats: ME_VIVID, light: { ...light, rimK: 1.6, rough: .03 }, seed: 4611 })]; yield; }
+  const hidSpr = bodyActor((b) => b, calm ? { look: hid.look } : hid, [92, 120]), vivSpr = bodyActor((b) => b, viv, [92, 120]), eyeSpr = bodyActor((b) => b, eyes, [90, 110]);
+  const CX = 88, CY = 204, T1 = 3.8, T2 = 2.0;
+  const plane = (id, area, shapes) => ({ id, kind: "vector", area, view: { x: 0, y: 0, scale: 1, squash: 1, up: 0 }, shapes });
+  const canopy = { id: "meCanopy", w: W, h: H, period: 8, still: .3, seed: 4620, palette: ME_PAL, layers: [
+    { id: "sky", kind: "sky", stops: [[0, "sk0"], [100, "sk1"], [190, "sk2"], [260, "sk3"], [320, "sk2"]] },
+    { kind: "glow", x: 120, y: 90, r: 120, squash: .6, tint: "sk4", amounts: [.1, .2], into: ["sk0", "sk1", "sk2", "sk3", "sk4", "lf1", "lf2"], only: ["sky"], falloff: 1.4 },
+    smokeOf(calm, "mistFar", [0, 60, W, 160], { scale: [50, 20], ramp: ["sk1", "sk2", "sk3"], threshold: .5, profile: [0, .4, 1], light: [.3, -1], lit: .6, speed: [2, 0], seed: 4621 }),
+    gridSprite("wood", g, W, H),
+    { id: "hid", kind: "image", sprite: hidSpr, area: [0, 60, W, 200], fps: 1, keys: calm ? [{ t: 0, x: CX, y: CY, pose: "look", alpha: 0 }] : [{ t: 0, x: CX, y: CY, pose: "hid", alpha: 1 }, { t: 2.6, pose: "look" }, { t: T1 + T2 + .5, alpha: 1 }, { t: T1 + T2 + 1.6, alpha: 0 }] },
+    { id: "vivid", kind: "image", sprite: vivSpr, area: [0, 60, W, 200], fps: 1, keys: calm ? [{ t: 0, x: CX, y: CY, alpha: 1 }] : [{ t: 0, x: CX, y: CY, alpha: 0 }, { t: T1 + T2 + .5, alpha: 0 }, { t: T1 + T2 + 1.6, alpha: 1 }] },
+    smokeOf(calm, "mistNear", [0, 200, W, 70], { scale: [40, 12], ramp: ["sk2", "sk3", "sk4"], threshold: .58, profile: [0, .5, 1], light: [0, -1], lit: .6, speed: [3, 0], seed: 4622 }),
+    gridSprite("leaves", n, W, H),
+    { kind: "particles", area: [0, 40, W, 240], count: calm ? 0 : 24, drift: [6, 20], wobble: 4, ramp: ["sk3", "mg4", "sk5"], cycles: 1, spread: 2, seed: 4623 },
+  ] };
+  const close = { id: "meEye", w: W, h: H, period: 8, still: .3, seed: 4630, palette: ME_PAL, layers: [
+    { id: "sky", kind: "sky", stops: [[0, "sk0"], [160, "sk1"], [320, "sk2"]] },
+    { id: "eye", kind: "image", sprite: eyeSpr, area: [0, 0, W, H], fps: 1, keys: calm ? [{ t: 0, x: 90, y: 160, pose: "e1" }] : [{ t: 0, x: 90, y: 164, pose: "e0" }, { t: .9, pose: "e1" }, { t: 2, y: 160 }] },
+    smokeOf(calm, "mist", [0, 220, W, 100], { scale: [40, 14], ramp: ["sk1", "sk2", "sk3"], threshold: .58, profile: [0, .5, 1], light: [0, -1], lit: .5, speed: [3, 0], seed: 4631 }),
+  ] };
+  const title = seq.title;
+  return seqOf("mimicEye", title, { canopy, close }, [
+    { scene: "canopy", duration: T1 * 1000, transition: { kind: "fade", duration: 900 }, key: 3000 },
+    { scene: "close", duration: T2 * 1000, key: 1400 },
+    { scene: "canopy", duration: 4000, sceneAt: (T1 + T2) * 1000, key: calm ? 1000 : 2400, captions: [nameCaption(title, [1600, 4000], 300)] },
+  ]);
 }
 
 // ------------------------------------------------------------------ the Unfolder
@@ -1180,5 +1234,5 @@ const finish = (id, make) => function* (seq, calm) {
     const layers = sc.layers.slice(); layers.splice(at + 1, 0, smokeOf(calm, `breath${k}`, area, { ramp, profile: [0, .5, 1], light: [0, -1], lit: .5, seed: 600 + k, fps: 8, ...o })); scenes[name] = { ...sc, layers }; });
   return { ...out, scenes };
 };
-const PASS2 = { machineQueen: queenStory, kingCobra: cobraStory, mimicEye: mimicUpgrade, unfolder: unfUpgrade, belfry: belfryUpgrade, gnomon: gnomonUpgrade, errata: errataUpgrade, stormwheel: stormUpgrade, sidelong: sideStory, nanobotKnight: knightStory, psychicCrystal: crystalUpgrade, voidWalker: voidStory, littleKeel: keelFireworks, hodback: hodWall, lynxEngine: (seq, calm) => engineUpgrade2(seq, calm, UPGRADES_3.lynxEngine) };
+const PASS2 = { machineQueen: queenStory, kingCobra: cobraStory, mimicEye: mimicStory, unfolder: unfUpgrade, belfry: belfryUpgrade, gnomon: gnomonUpgrade, errata: errataUpgrade, stormwheel: stormUpgrade, sidelong: sideStory, nanobotKnight: knightStory, psychicCrystal: crystalUpgrade, voidWalker: voidStory, littleKeel: keelFireworks, hodback: hodWall, lynxEngine: (seq, calm) => engineUpgrade2(seq, calm, UPGRADES_3.lynxEngine) };
 export const CAPTURE_UPGRADES_4 = f(Object.fromEntries([...new Set([...Object.keys(PASS2), ...Object.keys(FINISH), ...Object.keys(FINISH_PALETTE)])].map((id) => { const make = PASS2[id] || UPGRADES_3[id]; return [id, FINISH[id] || FINISH_PALETTE[id] ? finish(id, make) : make]; })));
