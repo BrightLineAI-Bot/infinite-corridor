@@ -245,7 +245,7 @@ function paintCarrier(k, w, h, ox, oy) {
 const CREW_MATS = f({
   coat: { ramp: ["ink", "hl0", "hl1", "hl2"], tex: "soft", rim: "mn1" },
   hood: { ramp: ["ink", "hl0", "hl1"], rim: "mn1" },
-  skin: { ramp: ["ch1", "ch2", "ch3", "cr0"], rim: "mn1" },
+  skin: { ramp: ["ch1", "ch2", "ch3", "cr0"], rim: "mn2" },
   boot: { ramp: ["ink", "ch0"], rim: "mn0" },
   stripe: { ramp: ["hl1", "lm0", "lm1"], emit: .1 }, // the coat's reflective band
 });
@@ -289,9 +289,11 @@ function crewBust(turn) {
   c([cx - 20, 92, 20], [cx + 20, 92, 20], [6, 6], "coat");
   for (const [x0, y0, x1, y1] of [[-28, 118, -6, 126], [8, 124, 30, 116], [-18, 134, 14, 136]]) c([cx + x0, y0, 22], [cx + x1, y1, 22], [1.4, 1.4], "hood");
   // the hood, turned: its peak, its edge, and past it the line of her cheek and nose catching the light
-  e([cx + turn * 3, 66, 10], [17, 20, 16], "hood"); e([cx + turn * 1, 50, 12], [11, 8, 10], "hood");
-  c([cx + turn * 14, 52, 16], [cx + turn * 17, 84, 18], [3, 4], "hood");
-  e([cx + turn * 17, 70, 14], [5, 9, 6], "skin"); c([cx + turn * 21, 64, 14], [cx + turn * 25, 70, 14], [2, 1.4], "skin"); e([cx + turn * 18, 77, 15], [3, 2.4, 3], "skin");
+  e([cx + turn * 6, 66, 10], [17, 20, 16], "hood"); e([cx + turn * 3, 50, 12], [11, 8, 10], "hood");
+  c([cx + turn * 17, 52, 16], [cx + turn * 20, 84, 18], [3, 4], "hood");
+  // her face in profile past the hood's edge: brow, nose, lips, chin
+  e([cx + turn * 21, 70, 14], [5, 10, 6], "skin"); c([cx + turn * 24, 62, 14], [cx + turn * 26, 64, 14], [1.6, 1.4], "skin");
+  c([cx + turn * 25, 66, 15], [cx + turn * 30, 72, 15], [2, 1.2], "skin"); e([cx + turn * 26, 77, 15], [2.2, 1.6, 2], "skin"); e([cx + turn * 23, 82, 15], [3, 2.4, 3], "skin");
   P.push({ k: "box", c: [cx - turn * 32, 112, 22], s: [6, 1.2, 1], m: "stripe", bev: .4 });
   return P;
 }
@@ -592,6 +594,10 @@ function* revealScene(calm) {
       gridSprite("kite", top, w, h),
       { kind: "glow", x: cx, y: lamp + 128, r: 36, squash: 1.3, tint: "ey1", amounts: [.18, .32, .46], into: ["ch1", "ch2", "ch3", "rd0", "rd1", "ey0", "ey1", "cr0", "cr1"], only: ["kite"], falloff: 1.5, ...(calm ? {} : { pulse: .25, pulseK: 2 }) },
       { kind: "glow", x: cx, y: lamp + 10, r: 70, squash: .9, tint: "lm2", amounts: [.14, .26], into: ["ch1", "ch2", "ch3", "cr0", "cr1", "rd1", "rd2", "lm2", "lm3", "hl1", "hl3"], only: ["kite", "legsFar"], falloff: 1.6 },
+      ...(calm ? [] : [{ id: "venom", kind: "vector", area: [cx - 20, lamp + 190, 40, 110], view: { x: 0, y: 0, scale: 1, squash: 1, up: 0 }, shapes: [-1, 1].map((s, i) => {
+        const x = cx + s * 5, y0 = lamp + 196, t0 = 2.5 + i * .55;
+        return { shape: "poly", points: [[0, -2], [1, 0], [0, 2], [-1, 0]], x, y: y0, fill: "fl1", stroke: "fl0", alpha: 0, keys: [{ t: t0, y: y0, alpha: 0 }, { t: t0 + .05, alpha: 1 }, { t: t0 + .6, y: y0 + 4, alpha: 1 }, { t: t0 + 1.1, y: y0 + 90, alpha: 1 }, { t: t0 + 1.12, alpha: 0 }] };
+      }) }]),
       smokeOf(calm, "mistHigh", [0, 210, w, 110], { scale: [40, 10], ramp: ["sk2", "sk3", "sk4"], threshold: .63, profile: [0, .5, 1], light: [0, -1], lit: .5, speed: [-2, 0], warpSpeed: [1, 1], seed: 5414 }),
       { kind: "particles", area: [0, 180, w, 380], count: calm ? 14 : 44, drift: [6, -40], wobble: 4, bob: 1, ramp: ["sk4", "wb1", "mn1"], cycles: 2, spread: 2, seed: 5415 },
     ],
