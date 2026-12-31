@@ -1,6 +1,7 @@
 // The Flesh Giant (Tim, 2026-12-30: "collect corpses and make a corpse golem... long lived, big and hulking, he'll follow you around
 // and he'll do damage... you can explode him... when he dies, he leaves corpses... he consumes corpses to stay alive... smoke him and
-// he's empowered, a wraith... four fucking arms... left left, then right right... spews bile... a really good companion... tonfas").
+// he's empowered, a wraith... four fucking arms... left left, then right right... spews bile... a really good companion... one big ass
+// axe... an axe and a cleaver").
 // The Charnel Censer's Transit Lattice passive CHARNEL COLOSSUS (`field:charnel-colossus`, lattice-fields.ts TOOL_FORMS) raises him;
 // this module holds every rule and number (CORPSE_GOLEM below); corpse-golem-view.ts draws him in both views. He is built from the
 // heaps of remains.ts and spends and sheds them as heaps; game.ts supplies the hooks (remainsHitBase, remainsBlow, corpseScale,
@@ -39,9 +40,9 @@
 // 5. WRAITH FORM. Her Incense lands on him and smokes him, never hurts him: an Orbit Spin tick whose reach takes him in, or a chain
 //    swing whose arc does. `wraith.stacks` stacks (each refresh lasting `wraith.stackLife` s) and he becomes a wraith for
 //    `wraith.seconds` s: more smoke refreshes it, but one form lasts `wraith.most` s at most, and after it ends smoke slides off him for
-//    `wraith.cooldown` s. A wraith walks `wraith.speed` × as fast. His LOWER (work) hands take up two TONFAS of wraith steel: the same
-//    side-by-side beat, `tonfa.beat` × as long, opens with the lower arm's swing (`tonfa.share` to every foe in a `tonfa.degrees`° arc
-//    `tonfa.reach` tiles out), and after each swing a SMOKE WISP flies off at his foe (`wisp.range` tiles, `wisp.share` to each foe it
+//    `wraith.cooldown` s. A wraith walks `wraith.speed` × as fast. His LOWER (work) hands take up blades of wraith steel, a great AXE in
+//    his left and a CLEAVER in his right: the same side-by-side beat, `blade.beat` × as long, opens with the lower arm's chop (the axe
+//    overhead, the cleaver across his body; `blade.share` to every foe in a `blade.degrees`° arc `blade.reach` tiles out), and after each swing a SMOKE WISP flies off at his foe (`wisp.range` tiles, `wisp.share` to each foe it
 //    passes once; a fixed pool of `pools.wisps`); his UPPER (personal) hands stay free: the beat's second blow is the upper fist's
 //    punch, every `grab.every` s an upper hand GRABS an ordinary foe in reach (never a boss, world beast or elite), holds it
 //    `grab.hold` s and slams it down (`grab.share`), and the heavy slam is both upper fists. He adds SMOKE DASHES: every `dash.every` s at a foe `dash.min` to `dash.range` tiles
@@ -71,21 +72,21 @@ export const CORPSE_GOLEM = f({
   life: f({ min: 20, perWeight: 10, max: 60 }),
   feed: f({ reach: 2, full: 6, husk: 3, perBomb: 6, cap: 60, hungry: 20, seek: 4, herRange: 7, gulp: .45, flash: 1.2 }),
   hp: f({ base: .5, perWeight: .1, armor: .6 }),
-  move: f({ speed: 1.9, hunt: 6, guard: 1.8, follow: 1.3, leash: 10, stand: .9 }),
+  move: f({ speed: 1.9, hunt: 6, guard: 1.8, follow: 1.9 /* at her side, a little off: Close View's camera frames them both */, flank: .7, leash: 10, stand: .9 }),
   stuck: f({ side: .7, hop: 2 }),
-  punch: f({ beat: .9, gap: .16, reach: 1.25, radius: .8, ahead: .75, share: .1, perWeight: .015, stun: .08, knock: .08, pose: .3 }),
-  slam: f({ every: 6, windup: .55, recover: .4, radius: 1.3, ahead: .6, share: .6, perWeight: .05, stun: .25, knock: .25 }),
-  bile: f({ every: 9, force: 14, cluster: 3, windup: .7, spray: .5, reach: 3, degrees: 110, share: .42, pools: 2, life: 3, tick: f({ every: .5, share: .11, radius: 1 }) }),
+  punch: f({ beat: .9, gap: .16, reach: 1.25, radius: .8, ahead: .75, share: .05, perWeight: .008, stun: .08, knock: .08, pose: .3 }),
+  slam: f({ every: 6, windup: .55, recover: .4, radius: 1.3, ahead: .6, share: 1.15, perWeight: .1, stun: .25, knock: .25 }),
+  bile: f({ every: 9, force: 14, cluster: 3, windup: .7, spray: .5, reach: 3, degrees: 110, share: 1.6, pools: 2, life: 3, tick: f({ every: .5, share: .46, radius: 1 }) }),
   shed: f({ every: 8 }),
   groom: f({ every: 5, jitter: 2.5, seconds: 1.4, kinds: 3 }),
   taunt: f({ radius: 3.5, max: 4 }),
-  aura: f({ radius: 5, corpse: 1.1, attacks: 1.04, incense: 1.5 }), // the bond: her corpse damage, her other blows (her swings, the Orbit Spin, the sweep) and her Incense's time, within `radius` of him
+  aura: f({ radius: 5, corpse: 1.06, attacks: 1.02, incense: 1.5 }), // the bond: her corpse damage, her other blows (her swings, the Orbit Spin, the sweep) and her Incense's time, within `radius` of him
   wraith: f({ stacks: 5, stackLife: 5, seconds: 9, most: 15, cooldown: 6, speed: 1.35, arc: 140,
-    tonfa: f({ beat: .7, gap: .14, reach: 1.45, degrees: 150, share: .13, stun: .08, pose: .26 }),
-    grab: f({ every: 4.5, reach: 1.4, hold: .45, share: .28, stun: .7, knock: .5 }),
-    wisp: f({ speed: 7, range: 3.2, width: .8, share: .13, hits: 6, stun: .05 }),
-    dash: f({ every: 3.2, min: 1.5, range: 5, length: 3.4, time: .26, width: .7, share: .34, hits: 8, stun: .2, burst: 1.8, burstFor: .7 }) }),
-  detonate: f({ min: 2, maxWeight: 8, share: .8, exp: .85, radius: 1.6, perWeight: .25, maxRadius: 3.4, heaps: 3, more: 6, ring: .9, stun: .4, knock: .5 }),
+    blade: f({ beat: .7, gap: .14, reach: 1.45, degrees: 150, share: .46, stun: .08, pose: .26 }),
+    grab: f({ every: 4.5, reach: 1.4, hold: .45, share: .4, stun: .7, knock: .5 }),
+    wisp: f({ speed: 7, range: 3.2, width: .8, share: .7, hits: 6, stun: .05 }),
+    dash: f({ every: 3.2, min: 1.5, range: 5, length: 3.4, time: .26, width: .7, share: .6, hits: 8, stun: .2, burst: 1.8, burstFor: .7 }) }),
+  detonate: f({ min: 2, maxWeight: 8, share: 1, exp: .85, radius: 1.6, perWeight: .25, maxRadius: 3.4, heaps: 3, more: 6, ring: .9, stun: .4, knock: .5 }),
   death: f({ heaps: 3, ring: .8 }),
   pools: f({ gathers: 10, streams: 4, flashes: 8, wisps: 6, bile: 4, lure: 4 }),
   view: f({ height: 1.8 /* × her height */, upper: .85 /* the upper arms' length and girth over the lower (Tim: a little finer, still brutal) */, flash: f({ form: .9, blast: .8, fall: .7, slam: .4, punch: .18, swing: .22, grab: .35, flick: .7, wraith: .6, bile: .5, hop: .5 }) }),
@@ -289,11 +290,11 @@ function golemMove(game, G) { const dt = G.dt;
   const speed = G0.move.speed * (wraith ? W.speed : 1) * (G.burst > 0 ? W.dash.burst : 1);
   let gx = G.x, gy = G.y, want = false;
   if (e) G.groomT = 0; // a foe breaks it off (a step or two while grooming does not)
-  if (e) { const ex = fx(e), ey = fy(e), vx = ex - cx, vy = ey - cy, vm = hyp(vx, vy) || 1, stop = bodyR(e) * .6 + (wraith ? W.tonfa.reach : G0.punch.reach) * .8; // between her and it: on her side of it
-    gx = ex - vx / vm * stop; gy = ey - vy / vm * stop; want = hyp(gx - G.x, gy - G.y) > .15; G.gx = ex; G.gy = ey; face(G); }
+  if (e) { const ex = fx(e), ey = fy(e), vx = ex - cx, vy = ey - cy, vm = hyp(vx, vy) || 1, stop = bodyR(e) * .6 + (wraith ? W.blade.reach : G0.punch.reach) * .8; // between her and it: on her side of it
+    gx = ex - vx / vm * stop - vy / vm * G0.move.flank * G.sideSign; gy = ey - vy / vm * stop + vx / vm * G0.move.flank * G.sideSign; /* on her side of it and a step to the flank (Close View's camera behind her sees past him); still in reach */ want = hyp(gx - G.x, gy - G.y) > .15; G.gx = ex; G.gy = ey; face(G); }
   else { const food = nearestFood(game, G);
     if (food) { gx = food.x; gy = food.y; want = true; G.gx = gx; G.gy = gy; face(G); }
-    else { tickGroom(G); const aim = game.save?.lastAim, ax = Number(aim?.x) || 0, ay = Number(aim?.y) || 1, am = hyp(ax, ay) || 1, F = G0.move.follow; gx = cx + ax / am * F * .25 + ay / am * F * G.sideSign; gy = cy + ay / am * F * .25 - ax / am * F * G.sideSign; // at her shoulder, a little ahead (in sight of Close View's camera behind her)
+    else { tickGroom(G); const aim = game.save?.lastAim, ax = Number(aim?.x) || 0, ay = Number(aim?.y) || 1, am = hyp(ax, ay) || 1, F = G0.move.follow; gx = cx + ax / am * F * .6 + ay / am * F * .8 * G.sideSign; gy = cy + ay / am * F * .6 - ax / am * F * .8 * G.sideSign; // at her shoulder, a little ahead (in sight of Close View's camera behind her)
       want = hyp(gx - G.x, gy - G.y) > G0.move.stand; if (want) { G.gx = gx; G.gy = gy; face(G); } } }
   G.moving = false;
   if (want && !busy) { G.gx = gx; G.gy = gy; G.step = speed * dt; const moved = stepTo(game, G); G.walk += moved; G.moving = moved > 1e-4;
@@ -312,7 +313,7 @@ function golemFight(game, G, wraith, W) { const dt = G.dt, now = G.now;
   if (G.grabT > 0) { tickGrab(game, G); return; }
   if (G.bileCd < -G0.bile.force) G.bileCd = -G0.bile.force;
   if (!e) { G.second = 0; return; }
-  const gap = hyp(fx(e) - G.x, fy(e) - G.y) - bodyR(e), reach = wraith ? W.tonfa.reach : G0.punch.reach;
+  const gap = hyp(fx(e) - G.x, fy(e) - G.y) - bodyR(e), reach = wraith ? W.blade.reach : G0.punch.reach;
   if (wraith && G.dashCd <= 0 && gap >= W.dash.min && gap <= W.dash.range) { startDash(G, e); return; }
   if (G.bileCd <= 0 && gap <= G0.bile.reach && !(G.second > 0)) { const n = countNear(game, G);
     if (n >= G0.bile.cluster || G.bileCd <= -(G0.bile.force - G0.bile.every)) { G.bileT = G0.bile.windup + G0.bile.spray; G.bileHit = false; G.bileAx = G.dx; G.bileAy = G.dy; G.bileCd = G0.bile.every; return; } }
@@ -320,9 +321,9 @@ function golemFight(game, G, wraith, W) { const dt = G.dt, now = G.now;
   if (wraith && G.grabCd <= 0 && G.beat <= 0 && grabbable(e) && gap <= W.grab.reach) { G.grabT = W.grab.hold; G.grabE = e; G.grabX = fx(e); G.grabY = fy(e); G.grabCd = W.grab.every; G.stats.grabs++; G.side = -G.side;
     (G.ks = 0, G.kst = W.grab.stun, G.kk = 0, G.kx = G.x, G.ky = G.y, strike(game, G, e)); fxAt(G, 'grab', fx(e), fy(e), .5, G0.view.flash.grab, 1, G.side); return; } // an upper hand takes it (the stun holds it)
   if (G.slamCd <= 0 && G.beat <= 0) { G.slamT = G0.slam.windup + G0.slam.recover; G.slamHit = false; G.slamCd = G0.slam.every; G.beat = G0.slam.windup + G0.slam.recover; return; }
-  // the four arms: LEFT-LEFT, then RIGHT-RIGHT (the upper arm, then the lower a moment after); fists, or in Wraith form tonfas
-  const gapT = wraith ? W.tonfa.gap : G0.punch.gap;
-  if (G.beat <= 0) { G.beat = wraith ? G0.punch.beat * W.tonfa.beat : G0.punch.beat; G.side = -G.side; G.second = gapT; blowArm(game, G, e, 0, now, wraith); }
+  // the four arms: LEFT-LEFT, then RIGHT-RIGHT (the upper arm, then the lower a moment after); fists, or in Wraith form the axe and the cleavers
+  const gapT = wraith ? W.blade.gap : G0.punch.gap;
+  if (G.beat <= 0) { G.beat = wraith ? G0.punch.beat * W.blade.beat : G0.punch.beat; G.side = -G.side; G.second = gapT; blowArm(game, G, e, 0, now, wraith); }
   else if (G.second > 0) { G.second -= dt; if (G.second <= 0) { G.second = 0; blowArm(game, G, e, 1, now, wraith); } }
 }
 function hop(game, G, cx, cy) { G.stats.hops++; const ox = G.x, oy = G.y; let x = cx - .9 * G.sideSign, y = cy + .3; if (!stand(game, x, y)) { x = cx + .9 * G.sideSign; if (!stand(game, x, y)) { x = cx; y = cy; } } G.x = x; G.y = y; G.stuckT = 0; G.slamT = 0; G.bileT = 0; fxAt(G, 'hop', ox, oy, .8, G0.view.flash.hop); fxAt(G, 'hop', x, y, .8, G0.view.flash.hop); }
@@ -342,10 +343,10 @@ function tickGrab(game, G) { const dt = G.dt, now = G.now;
   (G.ks = W.share, G.kst = .25, G.kk = W.knock, G.kx = G.x, G.ky = G.y, strike(game, G, e)); fxAt(G, 'slam', fx(e), fy(e), .8, G0.view.flash.slam); G.grabE = null; // slammed down
 }
 // One arm's blow: the upper (`arm` 0) or the lower (1) of the side whose beat it is. A fist (a point before him); in Wraith form the
-// beat opens with the lower arm's tonfa swing (an arc, and its smoke wisp) and the upper fist follows with a punch.
+// beat opens with the lower arm's chop (the axe or the cleaver) (an arc, and its smoke wisp) and the upper fist follows with a punch.
 function blowArm(game, G, e, arm, now, wraith) {
   const E = game.enemies || [], len = E.length; G.punchArm = arm; let hit = false;
-  if (wraith && arm === 0) { const T = G0.wraith.tonfa, cosH = Math.cos(T.degrees / 2 * Math.PI / 180); G.punchT = T.pose; G.punchMax = T.pose; G.stats.swings++;
+  if (wraith && arm === 0) { const T = G0.wraith.blade, cosH = Math.cos(T.degrees / 2 * Math.PI / 180); G.punchT = T.pose; G.punchMax = T.pose; G.stats.swings++;
     for (let i = 0; i < len && i < E.length; i++) { const q = E[i]; if (!hittable(game, q)) continue; const dx = fx(q) - G.x, dy = fy(q) - G.y, d = hyp(dx, dy); if (d > T.reach + bodyR(q) * .5 || (d > .3 && (dx * G.dx + dy * G.dy) / d < cosH)) continue; (G.ks = T.share, G.kst = T.stun, G.kk = .08, G.kx = G.x, G.ky = G.y, strike(game, G, q)); hit = true; }
     fxAt(G, 'swing', G.x, G.y, T.reach, G0.view.flash.swing, arm, G.side); fireWisp(G, e); return hit; }
   const P = G0.punch, sx = -G.dy * G.side, sy = G.dx * G.side, x = G.x + G.dx * P.ahead + sx * .25, y = G.y + G.dy * P.ahead + sy * .25, share = weightShare(G, P.share, P.perWeight);

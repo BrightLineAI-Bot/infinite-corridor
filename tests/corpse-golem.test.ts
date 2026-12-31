@@ -41,7 +41,7 @@ const heaps = (g, n, kind = 'full', r = 2) => { for (let i = 0; i < n; i++) { co
 function formed(o: any = {}) { const A = arena(o); heaps(A.g, o.n ?? 4, o.kind ?? 'full'); slam(A.g, A.clock); run(A.g, A.clock, G0.form.seconds + .05); return A; }
 
 test('the table, the passive and its row', () => {
-  assert.ok(Object.isFrozen(G0) && Object.isFrozen(G0.wraith) && Object.isFrozen(G0.wraith.tonfa));
+  assert.ok(Object.isFrozen(G0) && Object.isFrozen(G0.wraith) && Object.isFrozen(G0.wraith.blade));
   assert.equal(G0.id, 'charnel-colossus'); assert.ok(TOOL_FORMS[G0.id] && TOOL_FORM_KEYS.includes(G0.field)); assert.equal(fieldForm(G0.field).name, G0.name);
   assert.match(TOOL_FORMS[G0.id].text, /Flesh Giant/); assert.equal(TOOL_FORM_KEYS[TOOL_FORM_KEYS.length - 1], 'field:extinction', 'Extinction stays last');
   const row = PROGRESSION_ROWS.find((r) => r.id === G0.field); assert.ok(row && row.v1.route === 'F', 'drawn in once the Lattice opens, as the Blade\'s passives');
@@ -145,7 +145,7 @@ test('Wraith form: smoke never hurts him, five stacks wake it, it times out and 
   assert.ok(H.stats.smoked >= 3, `her spin smoked him (${H.stats.smoked})`); assert.ok(H.hp >= hp2, 'unhurt');
 });
 
-test('Wraith form: tonfas in his lower hands throw smoke wisps; dashes; grabs; all pools bounded', () => {
+test('Wraith form: an axe and a cleaver in his lower hands throw smoke wisps; dashes; grabs; all pools bounded', () => {
   const { g, clock } = formed({ n: 8 }); const G = g.corpseGolem; for (let i = 0; i < 6; i++) foe(g, 2 + (i % 3) * 1.3, (i - 2.5) * .7);
   for (let i = 0; i < 5; i++) golemSmoke(g, 1); let most = { wisps: 0, bile: 0, dashHits: 0 };
   run(g, clock, 9, .02, () => { const L = liveGolem(g); for (const k in most) most[k] = Math.max(most[k], L[k]); });

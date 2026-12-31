@@ -82,19 +82,19 @@ test('the golem in the role matrix: measured in a real arena', () => {
   console.log(`# survey over the median weapon form (${SC.join(' / ')}; gm over one/pack/boss4)\n${['rotation', 'golem', 'seeded', 'golemSeeded', 'policy'].map((k) => `${k.padEnd(9)} ${SC.map((sc) => M[k][sc].toFixed(2)).join('  ')}  gm ${gm(k).toFixed(3)}`).join('\n')}\n# golem by scene ${JSON.stringify(GS)}\n# golem bounds ${JSON.stringify(gb)}`);
   for (const sc of SC) assert.ok(Number.isFinite(M.golem[sc]) && M.golem[sc] > 0, sc);
 });
-test('the golem pays mainly on packs and on a boss with adds, modestly on one foe', () => {
-  const gain = (sc) => M.golemSeeded[sc] / M.seeded[sc]; // a fight under way (four corpses down), the golem formed by the first Slam
-  console.log(`# gain with the golem: ${SC.map((sc) => `${sc} x${gain(sc).toFixed(2)}`).join(', ')}; from a cold start: ${SC.map((sc) => `${sc} x${(M.golem[sc] / M.rotation[sc]).toFixed(2)}`).join(', ')}`);
-  assert.ok(gain('one') <= 1.2, `one foe: x${gain('one').toFixed(2)}`); assert.ok(gain('pack') >= gain('one') && gain('boss4') >= gain('one'), 'more on crowds than on one foe');
-  assert.ok(Math.max(gain('pack'), gain('boss4'), gain('flow')) >= gain('one'), 'the crowds gain most');
-  assert.ok(gain('pack') >= .95 && gain('boss4') >= .95 && gain('flow') >= .9, 'never much of a loss on a crowd (kill flow: he eats some of her heaps)');
+test('the Giant pays mainly on packs and on a boss with adds, at most ×1.25 on one foe', () => {
+  const gain = (sc) => M.golemSeeded[sc] / M.policy[sc]; // over the same rotation without him (it never uses Ossein Lances, which would detonate him)
+  console.log(`# gain with the Giant over the same rotation without him: ${SC.map((sc) => `${sc} x${gain(sc).toFixed(3)}`).join(', ')}; over the plain rotation: ${SC.map((sc) => `${sc} x${(M.golemSeeded[sc] / M.seeded[sc]).toFixed(3)}`).join(', ')}`);
+  assert.ok(gain('one') <= 1.25, `one foe: x${gain('one').toFixed(3)}`); assert.ok(gain('pack') >= gain('one') && gain('boss4') >= gain('one'), 'more on crowds than on one foe');
+  assert.ok(gain('flow') >= .95, 'kill flow: never much of a loss (he eats some of her heaps)');
 });
-test("the ceiling: the rotation with the Giant at a geometric mean of about 1.6 at most; without him the rotation is unchanged (about 1.33)", () => {
-  // Raised for this passive (Tim, 2026-12-30: "make him a real damage dealer"): up to about 1.6 with him; the same rotation without him
-  // stays where the Censer's role matrix put it. The rotation without its Ossein Lances (which would detonate him) is 1.417 by itself.
-  for (const k of ['golem', 'golemSeeded']) { const gm = Math.cbrt(M[k].one * M[k].pack * M[k].boss4); assert.ok(gm <= 1.62, `${k}: geometric mean ${gm.toFixed(3)} (ceiling about 1.6)`); }
+test("the ceiling: the rotation with the Giant at a geometric mean of 1.87 at most; without him unchanged (about 1.33); his share a quarter or more on crowds", () => {
+  // Raised for this passive (Tim, 2026-12-30/31: "make him a real damage dealer", then about 1.85): 25-35% of her damage on packs and a boss
+  // with adds while he stands; the same rotation without him stays where the Censer's role matrix put it.
+  for (const k of ['golem', 'golemSeeded']) { const gm = Math.cbrt(M[k].one * M[k].pack * M[k].boss4); assert.ok(gm <= 1.87, `${k}: geometric mean ${gm.toFixed(3)} (ceiling 1.87)`); }
   const base = Math.cbrt(M.rotation.one * M.rotation.pack * M.rotation.boss4); assert.ok(base >= 1.28 && base <= 1.38, `without him: ${base.toFixed(3)}`);
-  for (const sc of ['pack+', 'boss4+']) assert.ok(GS[sc].share >= .1, `his own share of her damage in ${sc}: ${(GS[sc].share * 100).toFixed(0)}%`);
+  for (const sc of ['pack+', 'boss4+']) assert.ok(GS[sc].share >= .25, `his own share of her damage in ${sc}: ${(GS[sc].share * 100).toFixed(1)}%`);
+  console.log(`# his share of her damage while he stands: ${Object.entries(GS).map(([k, v]: any) => `${k} ${(v.share * 100).toFixed(1)}%`).join(', ')}`);
 });
 test('one golem at most through every run, and its pools bounded', () => {
   assert.ok(bounds.finite, 'no NaN'); assert.ok(gb.most <= 1 && gb.wisps <= G0.pools.wisps && gb.bile <= G0.pools.bile, JSON.stringify(gb)); assert.ok(gb.up > 0, 'he stood');
