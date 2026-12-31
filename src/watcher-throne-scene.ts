@@ -16,23 +16,30 @@
 //   stand   it rises, its sword arm left down pointing at the ground, and takes one step forward; white
 //
 // Painting. Everything solid is painted once, when the scene is built, as lit volumes: the throne, its dais and the Swordsman are a
-// small 3D model (rough-hewn stone as jittered polyhedra whose every face is one flat plane; the body as tapered capsules and
-// ellipsoids) rendered into a depth and normal field and lit per pixel by the orb as the key light (a point light behind and above:
-// wrapped Lambert plus a rim where the surface turns away from us toward it), a cool fill from above, cavity shade in the creases,
-// texture by material (ribs and sinew, linen folds, beard strands, pitted iron, chisel facets), a specular glint on the eye and the
-// blade, and a dark outline on the shadow side only; then quantised through each material's hue-shifted ramp (shadows violet, lights
-// toward the orb's lavender), dithered only at the seams. The hall around it is painted in faceted planes with atmospheric depth (far
-// planes paler and lower in contrast through the haze). The Wayfarer is the game's hooded figure (pixel-figures.ts wayfarerSprite: the
-// pointed hood, the short cloak, the lantern) built the same way, rim-lit by the orb and warmed by her lantern.
+// small 3D model (rough-hewn stone as jittered polyhedra whose every face is one flat plane, chisel strokes cut into it; the body as
+// muscle-bellied limbs, capsules and ellipsoids: broad chest and shoulder masses, gripping hands, a strong bald skull with a heavy brow
+// over the one eye, a full beard from below the ears over the jaw, no mouth) rendered into a depth and normal field and lit per pixel.
+// The light plan: the orb is the key (a point light behind and above: wrapped Lambert plus a rim where the surface turns away from us
+// toward it, violet in the ramps' lights); a cold teal and blue-green fill falls from the hole above, the shaft she fell through (the
+// surfaces it outshines the orb on turn their cool ramp: stone to teal, red skin to mauve); her lantern is the amber accent. Cavity shade
+// in the creases, texture by material, a specular glint on the eye, the blade and the scalp, a dark outline on the shadow side only;
+// then quantised through each material's hue-shifted ramp, the seams between steps broken by clustered noise (no ordered dither). The
+// hall is carved rough rock: long angular slabs along a slanting grain, each a tilted plane, lit lips along their top edges where the
+// cold light catches, dark seams under them; far planes paler and bluer through the haze. The Wayfarer is the game's hooded figure
+// (pixel-figures.ts wayfarerSprite: the pointed hood, the short cloak, the lantern) built the same way.
 //
 // Motion. Each step repaints only what moves over the cached painting: dust and smoke (domain-warped value noise at quarter
-// resolution, layered at different speeds, curling, lit by the orb where it is near), falling rubble and drifting motes (fixed pools,
-// positions worked out from the clock alone: nothing is stepped, so any time can be painted), the orb's swirl, her cloak and his beard
-// (a few pre-painted frames), his rising (pre-painted frames, composited against the throne's depth). Solid things hold still unless
-// they act. Under reduced motion (and safe mode) each shot is one calm still, no shake, no fades: cuts.
+// resolution, layered at different speeds, curling; coloured by what lights the air there: violet by the orb, teal in the cold light,
+// deep blue in shadow; the clustered seams carried along with the drift), falling rubble and drifting motes (fixed pools, positions
+// worked out from the clock alone: nothing is stepped, so any time can be painted), the orb's swirl, her cloak and his beard (a few
+// pre-painted frames), the turn (pre-painted orbit frames of the throne and the seated Swordsman from yaws round to its side, the far
+// wall sliding the other way behind), his rising and his step down (pre-painted frames, composited against the throne's depth; dust
+// bursts where the foot lands). Solid things hold still unless they act. Under reduced motion (and safe mode) each shot is one calm
+// still, no shake, no fades, no bursts: cuts.
 //
-// Budgets (mobile): the build is a generator run in slices (`throneBuildStep(ms)`) while the fall plays, each slice a few
-// milliseconds; a step paints at most the frame (144 x 256 indices), a 36 x 64 noise grid and the bounded pools, and allocates nothing.
+// Budgets (mobile): the build is a generator run in slices (`throneBuildStep(ms)`) while the fall plays, each unit of work between
+// yields small (a row of rock, a few rows of shading, one face of a block), its scratch field pooled; a step paints at most the frame
+// (144 x 256 indices), a 36 x 64 noise grid and the bounded pools, and allocates nothing.
 // Deterministic (hashed value noise; no Math.random); the same time paints the same frame.
 import { vnoise } from "./pixel-scene.ts";
 
@@ -609,7 +616,7 @@ function* buildEye(S) {
 const FALL = f({ stones: THRONE_SCENE.caps.stones }), EDGE = new Float32Array(64);
 
 // ------------------------------------------------------------------------------------------------ the build (sliced)
-const STATE = { lab: 0, H: null, S: null, T: null, E: null, way: null, sw: null, gen: null, done: false, sprites: 0 };
+const STATE = { H: null, S: null, T: null, E: null, way: null, sw: null, gen: null, done: false, sprites: 0 };
 // Sprites: hers at the sizes the shots ask (cached by size and pose), his frames on set S (rising) and set E (the beard).
 const WAY_SIZES = f([46, 52, 60, 70, 82, 96, 114, 134, 158, 186, 216, 240]);
 const RISE_FRAMES = f([0, .25, .5, .75, 1, 1.25, 1.5, 1.75, 2, 2.25, 2.5, 2.75, 3]);
@@ -624,42 +631,25 @@ function* wayfarerSprite3(h, crouch, ripple, light, fall = 0, yaw = Math.PI + .5
 function* buildAll() {
   const LIT_FRONT = { x: .5, y: -.6, z: -3.5, f: 9, rim: 1.35 }; // the orb ahead of her (beyond, above): her rim
   if (!CT) CT = yield* clusterTableG(); yield;
-  STATE.lab = 2;
   STATE.way = { front: [], crouch: [], crouch2: [], fall: [] };
-  STATE.lab = 3;
   for (let i = 0; i < 4; i++) STATE.way.fall.push(yield* wayfarerSprite3(70, 0, i / 4, { x: .5, y: -1.2, z: .5, f: 6, rim: 1.6 }, 1, Math.PI * .5 + i * .5, -.5 + i * .3));
-  STATE.lab = 4;
   yield;
-  STATE.lab = 5;
   STATE.H = newSet(SET_H.w, SET_H.h, false); yield* buildHall(STATE.H);
-  STATE.lab = 6;
   for (const s of WAY_SIZES) { const a = yield* wayfarerSprite3(s, 0, 0, LIT_FRONT), b = yield* wayfarerSprite3(s, 0, .5, LIT_FRONT); STATE.way.front.push([a, b]); }
-  STATE.lab = 7;
   for (let i = 0; i <= 4; i++) { STATE.way.crouch.push(yield* wayfarerSprite3(240, 1 - i / 4, i * .2, LIT_FRONT)); yield; }
-  STATE.lab = 8;
   for (let i = 0; i <= 3; i++) STATE.way.crouch2.push(yield* wayfarerSprite3(46, 1 - i / 3, 0, LIT_FRONT));
-  STATE.lab = 9;
   yield;
-  STATE.lab = 10;
   STATE.S = newSet(SET_S.w, SET_S.h, true); yield* buildSide(STATE.S);
-  STATE.lab = 11;
   const S = STATE.S, box = [24, 40, 150, 216]; STATE.sw = { seated: [], rise: [] };
-  STATE.lab = 12;
   STATE.T = newSet(SET_T.w, SET_T.h, false); yield* buildSide(STATE.T);
-  STATE.lab = 13;
   for (let i = 0; i < SET_T.yaws.length; i++) { // the orbit: throne and seated Swordsman from each yaw, the beard stirring as it goes
     const c = SET_S.cam, C = camera(SET_T.yaws[i], c.pitch, c.U, SET_T.at[0], SET_T.at[1]), L = orbLight(null, C);
     const sp = yield* sprite(null, C, SET_T.box, function* (F, C2) { yield* paintThrone(F, C2, 19); yield* paintSwordsman(F, C2, 0, Math.sin(i / 3 * TAU)); }, L, false);
     sp.orb = { x: L.ox, y: L.oy, r: TM.orb.r * c.U }; STATE.sw.seated.push(sp); }
-  STATE.lab = 17;
   for (const s of RISE_FRAMES) { STATE.sw.rise.push(yield* sprite(S, S.cam, box, (F, C) => paintSwordsman(F, C, s, .4), S.light)); }
-  STATE.lab = 18;
   STATE.E = newSet(SET_E.w, SET_E.h, true); yield* buildEye(STATE.E);
-  STATE.lab = 19;
   const E = STATE.E; STATE.sw.eye = [];
-  STATE.lab = 20;
   for (let i = 0; i < 4; i++) { STATE.sw.eye.push(yield* sprite(E, E.cam, [0, 0, E.w, E.h], (F, C) => paintSwordsman(F, C, 0, Math.sin(i / 4 * TAU)), E.light)); }
-  STATE.lab = 21;
   for (const sp of STATE.sw.eye) for (let y = 150; y < sp.h; y++) { if ((y & 31) === 31) yield; const k = (y - 150) / (sp.h - 150); for (let x = 0; x < sp.w; x++) { const q = y * sp.w + x, lv = Math.floor(k * 3.4 + .5 + (bay(x, y) - .5) * .4); if (sp.has[q] && lv > 0) sp.idx[q] = DARK[Math.min(2, lv - 1)][sp.idx[q]]; } } // the body below falls into shadow: the eye and the beard hold the frame
   STATE.done = true;
 }
