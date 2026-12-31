@@ -25,7 +25,7 @@ const landExits = (map) => { const ex = map.exits; return [[ex.north, 0], [ex.so
 const boxed = (map) => { const ex = landExits(map).filter(([x, y]) => walk(map.tiles[I(x, y)])), out = []; for (const a of ex) { const r = reach(map, ...a); for (const b of ex) if (a !== b && !r[I(...b)]) out.push(`${a}>${b}`); } return out; };
 const near8 = (seen, x, y) => { for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const nx = Math.round(x) + dx, ny = Math.round(y) + dy; if (nx >= 0 && ny >= 0 && nx < 32 && ny < 32 && seen[I(nx, ny)]) return true; } return false; };
 const sha = (v) => crypto.createHash('sha1').update(JSON.stringify(v)).digest('hex').slice(0, 16);
-const ground = (g) => sha([g.map.tiles.map((t) => [t.kind, t.blocked ? 1 : 0, t.elev || 0, t.slope ? 1 : 0, t.wallSides || null]), (g.map.objects || []).filter((o) => o.kind !== 'wayfindingCue').map((o) => [o.id, o.kind, o.x, o.y]).sort(), (g.map.enemySpawns || []).map((e) => [e.kind, e.x, e.y])]);
+const ground = (g) => sha([g.map.tiles.map((t) => [t.kind, t.blocked ? 1 : 0, t.elev || 0, t.slope ? 1 : 0, t.wallSides || null]), (g.map.objects || []).filter((o) => o.kind !== 'wayfindingCue' && o.kind !== 'crownSling' /* release 1549: laid at load, presentation only */).map((o) => [o.id, o.kind, o.x, o.y]).sort(), (g.map.enemySpawns || []).map((e) => [e.kind, e.x, e.y])]);
 
 test('world coherence is pinned per section in the atlas, like the landscape versions: new ground takes it, ground seen before never', () => {
   assert.equal(COHERENCE.version, 1);
