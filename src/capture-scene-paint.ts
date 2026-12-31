@@ -153,8 +153,14 @@ export function paintBody(parts, { w, h, mats, light, seed = 1, groups = null })
     else if (edgeLit && mat.rim && diff > .3) name = mat.rim;
     out[p] = nameIndex(name);
   }
+  // a ragged silhouette: edge pixels nibbled away by noise (no perfect ellipse outlines)
+  if (light.rough) { const kill = []; for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const p = y * w + x; if (out[p] < 0) continue;
+    const edge = (x === 0 || out[p - 1] < 0) || (x === w - 1 || out[p + 1] < 0) || (y === 0 || out[p - w] < 0) || (y === h - 1 || out[p + w] < 0);
+    if (edge && vnoise(x / 1.7, y / 1.7, seed + 51) < light.rough * .55) kill.push(p); } for (const p of kill) out[p] = -1; }
   return { w, h, grid: out, names: names2 };
 }
+// A backlit creature (the art bible's light plan): little key, a hot wide rim from the light behind, the rest in shadow.
+export const backlight = (rim, key = [0, -.6, .5], o = {}) => ({ key, keyK: .4, amb: .02, fill: .04, wrap: .12, gamma: 1.6, rim, rimK: 2, outline: "ink", rough: .5, ...o });
 // A texture's value offsets over the whole frame, painted once per size and kind.
 const TEX = new Map();
 function texField(kind, w, h, seed) {
@@ -189,6 +195,14 @@ function texture(kind, x, y, nx, ny, seed) {
   if (kind === "stone") return n * .16 + ((vnoise(x / 9, y / 9, seed + 8) - .5) * .12);
   if (kind === "metal") return (y % 6 === 0 ? -.1 : 0) + n * .04;
   if (kind === "soft") return n * .06;
+  if (kind === "scales") {
+    // scale clusters: jittered cells of a few pixels, each its own small value, dark at its rim
+    const X = x / 3.4, Y = y / 2.8, ix = Math.floor(X), iy = Math.floor(Y); let b1 = 9, b2 = 9, bv = 0;
+    for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) { const cx = ix + i + vnoise(ix + i, iy + j, seed + 41) * .9, cy = iy + j + vnoise(ix + i + 30, iy + j, seed + 41) * .9, d = (X - cx) ** 2 + (Y - cy) ** 2; if (d < b1) { b2 = b1; b1 = d; bv = vnoise((ix + i) * 3.1, (iy + j) * 2.7, seed + 43); } else if (d < b2) b2 = d; }
+    return (bv - .5) * .16 + (Math.sqrt(b2) - Math.sqrt(b1) < .14 ? -.14 : 0) + n * .04;
+  }
+  if (kind === "stripescale") return texture("stripe", x, y, nx, ny, seed) * .7 + texture("scales", x, y, nx, ny, seed) * .8;
+  if (kind === "wrinkle") return (Math.abs(vnoise(x / 5, y / 2.2, seed + 47) - .5) < .06 ? -.14 : 0) + (vnoise(x / 2, y / 2, seed + 48) - .5) * .1;
   if (kind === "stripe") return ((x + Math.round((vnoise(x / 9, y / 5, seed + 17) - .5) * 4)) % 7 < 2 ? -.13 : 0) + n * .07;
   if (kind === "gore") return (x % 7 === 0 ? -.16 : x % 7 === 1 ? .05 : 0) + n * .05;
   if (kind === "skin") return n * .1 + ((vnoise(x / 7, y / 7, seed + 15) - .5) * .14);
@@ -208,7 +222,7 @@ export function paintRock(out, W, H, pts, o) {
   // the mask by scanlines, and each pixel's depth below the mass's top edge (in its column)
   const mask = new Uint8Array(W * H), top = new Uint8Array(W * H);
   let y0 = 1e9, y1 = -1e9; for (const [, y] of pts) { y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
-  y0 = Math.max(0, Math.floor(y0)); y1 = Math.min(H - 1, Math.ceil(y1));
+  y0 = Math.max(0, Math.floor(y0)); y1 = Math.min(H - 1, Math.ceil(y1)); if (y1 < y0) return;
   for (let y = y0; y <= y1; y++) { const c = spans(pts, y + .5); for (let s = 0; s + 1 < c; s += 2) for (let x = Math.max(0, Math.ceil(XS[s] - .5)); x <= Math.min(W - 1, Math.floor(XS[s + 1] - .5)); x++) mask[y * W + x] = 1; }
   for (let x = 0; x < W; x++) { let run = 0; for (let y = y0; y <= y1; y++) { const p = y * W + x; run = mask[p] ? Math.min(250, run + 1) : 0; top[p] = run; } }
   // the jittered cell centres and each cell's plane, on a lattice
