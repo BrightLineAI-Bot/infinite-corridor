@@ -224,7 +224,7 @@ test('the rim tube: an even padding outside the read ground, its line closed; th
   const box = (x, y) => { const qx = Math.abs(x) - .5, qy = Math.abs(y) - .5; return Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0); };
   for (const cells of [disc(5), walk(80, 11), [{ px: 0, py: 0, explored: 1 }, { px: 9, py: 4, explored: 1 }]]) {
     const on = new Set(cells.map((c) => c.px + ',' + c.py)), rd = (i, j) => on.has(i + ',' + j), has = (i, j) => rd(i, j) || (rd(i + 1, j) + rd(i - 1, j) + rd(i, j + 1) + rd(i, j - 1)) >= 3;   // a closed-round page counts
-    const dist = (X, Y) => { let best = 9; const i0 = Math.round(X), j0 = Math.round(Y); for (let j = j0 - 3; j <= j0 + 3; j++) for (let i = i0 - 3; i <= i0 + 3; i++) { if (!has(i, j)) continue; best = Math.min(best, oct(X - i, Y - j)); if (has(i + 1, j)) best = Math.min(best, box(X - i - .5, Y - j)); if (has(i, j + 1)) best = Math.min(best, box(X - i, Y - j - .5)); } return best; };
+    const dist = (X, Y) => { let best = 9; const i0 = Math.round(X), j0 = Math.round(Y); for (let j = j0 - 4; j <= j0 + 4; j++) for (let i = i0 - 4; i <= i0 + 4; i++) { if (!has(i, j)) continue; best = Math.min(best, oct(X - i, Y - j)); if (has(i + 1, j)) best = Math.min(best, box(X - i - .5, Y - j)); if (has(i, j + 1)) best = Math.min(best, box(X - i, Y - j - .5)); } return best; };
     const G = muralMoldGrowth(cells), M = MURAL.mold, tol = .04;
     assert.ok(G.borderCount > 20);
     const ends = new Map();
@@ -377,7 +377,7 @@ test('the froth is sparse and diffuse, with a few plumes reaching farther out wh
   void near;
 });
 
-test('plumes reach farther and spread wider than before; every plume, on every island, sheds a raft', () => {
+test('plumes reach far as narrow peaks; every plume, on every island, sheds a raft', () => {
   const M = MURAL.mold, H = M.mesh;
   const disc = (R) => { const o = []; for (let y = -R; y <= R; y++) for (let x = -R; x <= R; x++) if (Math.hypot(x, y) <= R + .3) o.push({ px: x, py: y, explored: 1 }); return o; };
   const K = [-.9238795325, .3826834323, .4142135623];
@@ -390,12 +390,40 @@ test('plumes reach farther and spread wider than before; every plume, on every i
     let far = true; for (let p = 0; p < G.peakCount; p++) if (Math.hypot(X - G.peaks[p * 4], Y - G.peaks[p * 4 + 1]) < 4) far = false; if (far) bd.push(d); }
   bd.sort((a, b) => a - b); const base = bd[Math.floor(bd.length * .9)];
   assert.ok(base < .54, `base band reaches ${base.toFixed(3)} (pass 16: 0.558)`);   // the band away from plumes hugs the rim more tightly
-  // pass 15 measured reach 1.142 and width 1.534 on this disc, pass 16 reach 1.593 (pass 17: 1.2× that)
-  assert.ok(reach > 1.593 * 1.2, `plume reach ${reach.toFixed(3)}`); assert.ok(wide > 1.534 * 1.2, `plume width ${wide.toFixed(3)}`);
+  // pass 15 measured reach 1.142 and width 1.534 on this disc, pass 16 reach 1.593, pass 17 reach 2.007 and width 1.959
+  assert.ok(reach >= 1.8, `plume reach ${reach.toFixed(3)}`); assert.ok(wide < 1.6, `plume width ${wide.toFixed(3)} (pass 17: 1.959; pass 18 narrows back to a peak)`);
   // every plume a raft (a strong long one two), on every island, a lone sling page too
   assert.ok(G.raftCount >= G.peakCount && G.raftCount <= 2 * G.peakCount);
   const hops = muralMoldGrowth([{ px: 0, py: 0, explored: 1 }, { px: 12, py: 5, explored: 1 }, { px: -9, py: 7, explored: 1 }]);
   assert.ok(hops.peakCount >= 3 && hops.raftCount >= 3 && hops.trailCount >= 3, `islands: ${hops.peakCount} plumes, ${hops.raftCount} rafts, ${hops.trailCount} trails`);
   for (const g of [G, hops]) for (let k = 0; k < g.raftCount; k++) assert.ok(g.rafts[k * 4 + 1] >= 4, `raft ${k} has ${g.rafts[k * 4 + 1]} bubbles`);
   const lone = muralMoldGrowth([{ px: 40, py: -12, explored: 1 }]); assert.ok(lone.raftCount >= 1 && lone.rafts[1] >= 4, 'a lone page has a raft');
+});
+
+test('more read ground, more froth: a large island accretes far more than a small one, and more plumes along a longer rim', () => {
+  // a long notched journey and, a little way off, a small four-page island, in one scene
+  const L = 34, big = []; for (let x = 0; x < L; x++) { const w = 3 + Math.round(1.2 * Math.sin(x * .45) + Math.sin(x * .17 + 1)), y0 = Math.round(2 * Math.sin(x * .12)); for (let y = 0; y < w; y++) { if ((x % 7 === 3 && y === 0) || (x % 9 === 5 && y === w - 1)) continue; big.push({ px: x - 17, py: y0 + y - 1, explored: 1 }); } }
+  const small = [[24, -2], [25, -2], [24, -3], [25, -3]].map(([px, py]) => ({ px, py, explored: 1 }));
+  const G = muralMoldGrowth(big.concat(small)), nb = [0, 0], ab = [0, 0];
+  for (let i = 0; i < G.trailStart; i++) { const X = G.cells[i * 3], Y = G.cells[i * 3 + 1], r = G.cells[i * 3 + 2];
+    let db = 1e9, ds = 1e9; for (const c of big) db = Math.min(db, Math.hypot(X - c.px, Y - c.py)); for (const c of small) ds = Math.min(ds, Math.hypot(X - c.px, Y - c.py));
+    const k = db < ds ? 0 : 1; nb[k]++; ab[k] += r * r; }
+  assert.ok(big.length >= 80, `the long island has ${big.length} pages`);
+  assert.ok(nb[0] >= 5 * nb[1] && ab[0] >= 5 * ab[1], `large ${nb[0]} bubbles / ${ab[0].toFixed(3)} area vs small ${nb[1]} / ${ab[1].toFixed(3)}`);
+  // plume count grows with rim length; a tiny island has one small plume, and still a raft
+  const strip = (n) => { const o = []; for (let x = 0; x < n; x++) for (let y = 0; y < 3; y++) o.push({ px: x, py: y, explored: 1 }); return o; };
+  const pc = [4, 12, 30].map((n) => muralMoldGrowth(strip(n)).peakCount);
+  assert.ok(pc[0] <= pc[1] && pc[1] <= pc[2] && pc[2] > pc[0], `plumes along strips of 4, 12, 30: ${pc.join(',')}`);
+  const lone = muralMoldGrowth([{ px: 9, py: 9, explored: 1 }]); assert.ok(lone.peakCount === 1 && lone.raftCount >= 1, `a lone page: ${lone.peakCount} plume, ${lone.raftCount} raft`);
+});
+
+test('plumes are spread along the coast, not crowded by angle: a long strip gets peaks along its length', () => {
+  const H = MURAL.mold.mesh, o = []; for (let x = 0; x < 30; x++) for (let y = 0; y < 3; y++) o.push({ px: x, py: y, explored: 1 });
+  const G = muralMoldGrowth(o), xs = [], sz = Math.min(1, Math.sqrt(o.length / H.sizeRef)), gapMin = H.peakGap + H.peakGapK * sz;
+  assert.ok(G.peakCount >= 3, `peaks ${G.peakCount}`);
+  for (let p = 0; p < G.peakCount; p++) { xs.push(G.peaks[p * 4]);
+    for (let q = p + 1; q < G.peakCount; q++) assert.ok(Math.hypot(G.peaks[p * 4] - G.peaks[q * 4], G.peaks[p * 4 + 1] - G.peaks[q * 4 + 1]) >= gapMin - 1e-6, 'two peaks closer than the coastal spacing'); }
+  xs.sort((a, b) => a - b);
+  assert.ok(xs[xs.length - 1] - xs[0] >= 30 * .75, `peaks span ${xs.map((v) => v.toFixed(1)).join(', ')}`);
+  for (let k = 1; k < xs.length; k++) assert.ok(xs[k] - xs[k - 1] < 30 * .5, `no long bare coast: ${xs.map((v) => v.toFixed(1)).join(', ')}`);   // evenly spread, not all at the ends
 });
