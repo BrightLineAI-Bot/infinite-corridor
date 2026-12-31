@@ -18,7 +18,8 @@
 //    hop's threads join the rest.
 //  - THE LANDMARKS. Emblems only on real places: the Refuge, and what the Atlas marks (cell.landmark: Watcher sites, world
 //    beasts' homes with the Atlas's hollow triangle, hometowns, gates, the Deep, Pentagons: MURAL.landmarkMotifs). They sit in
-//    their cells facing away from the Refuge, so the window always shows which way home lies.
+//    their cells turned to their exact bearing from the Refuge, each with a small chevron at its outward tip (a beast home's
+//    is the Atlas's hollow triangle), so every emblem shows which way its page lies and which way home is.
 //  - THE PRESENCE. Great circles in page space (MURAL.spheres: rings round the Refuge for ever, and one sphere in every block
 //    of pages, each centred on a diamond where an aperture opens), drawn only within the read ground: knocked-out bands in
 //    colour, fine continuous lines in the tattoo. In one page an arc is ornament; across many they are one vast body,
@@ -54,6 +55,9 @@ export const MURAL = Object.freeze({
   // the paths' weight: a path's flow is the pages that feed it; its class is floor(log2(flow) / `per`), up to `classes` - 1,
   // and its width the path width × (1 + `grow` × class)
   flow: { per: 1.4, classes: 6, grow: .7 },
+  // every emblem's tip, in emblem units (outward is up): a chevron at `at`, `len` long, `half` wide; a beast home's hollow
+  // triangle instead, its base at `beastAt`, `beastLen` tall, `beastHalf` wide; the tattoo's disc under an emblem, in units
+  pointer: { at: 1.02, len: .22, half: .2, beastAt: 1.08, beastLen: .34, beastHalf: .19, veil: 1.62 },
   // a hop (read ground not joined to the Refuge's by walked pages): its unwalked way home is `dots` dots, `step` cells apart,
   // of radius `dot` cells, fading
   hop: { dots: 8, step: .3, dot: .032 },
@@ -256,6 +260,11 @@ let SX = 0, SY = 0, SR = 0;
 function blockSphere(bx, by) { const S = MURAL.spheres, h = mix(bx, by, 91), h2 = mix(by, bx, 92); SX = Math.floor((bx + .15 + .7 * unit(h)) * S.block) + .5; SY = Math.floor((by + .15 + .7 * unit(h2)) * S.block) + .5; SR = S.rMin + (S.rMax - S.rMin) * unit((h ^ h2) >>> 0); }
 
 // ---- landmarks and paths ----
+// The turn of a page's emblem: its local up points straight away from the Refuge, along the page's exact bearing (radians,
+// screen space, y down). Due north (py < 0) is 0, east π/2, south π, west -π/2: the emblem points the way the page lies.
+export function muralEmblemAngle(px, py) { px = Number(px) || 0; py = Number(py) || 0; return (!px && !py) ? 0 : Math.atan2(py, px) + Math.PI / 2; }
+// The compass bearing of a page from the Refuge, clockwise from north, in degrees [0, 360).
+export function muralBearing(px, py) { const b = Math.atan2(Number(px) || 0, -(Number(py) || 0)) * 180 / Math.PI; return (b + 360) % 360; }
 // Does this page carry an emblem? Only real places: the Refuge (page 0,0, or any page of kind "refuge"), and any page the Atlas
 // marks with a landmark (cell.landmark: a key of MURAL.landmarkMotifs, e.g. "watcher", "beast:ink", "hometown", "gate").
 export function muralLandmark(px, py, kind, landmark) {
@@ -424,7 +433,7 @@ export function drawAtlasMural(ctx, x, y, w, h, cells, opts = {}) {
       if (any) { ctx.globalAlpha = ink ? 1 : .75; ctx.fill(); ctx.globalAlpha = 1; }
     }
     // the landmarks' discs: the paths and the presence pass under them
-    const veil = apo * (tattoo ? MURAL.tattooMotif * 1.25 : MURAL.veil), showMotifs = s >= (q === 0 ? MURAL.lod.lowMotif : MURAL.lod.motif);
+    const veil = apo * (tattoo ? MURAL.tattooMotif * MURAL.pointer.veil : MURAL.veil), showMotifs = s >= (q === 0 ? MURAL.lod.lowMotif : MURAL.lod.motif);
     if (showMotifs) { ctx.fillStyle = ink ? GROUND : P.lit; ctx.beginPath(); let any = false; for (const c of vis) { if (!c.mark) continue; any = true; const r = !c.px && !c.py ? apo * .9 : veil; ctx.moveTo(c.sx + r, c.sy); ctx.arc(c.sx, c.sy, r, 0, TAU); } if (any) ctx.fill(); }
     // the quiet nodes: a twig's open tip, a junction's point, a part-read page's ring part drawn, a hop lit
     if (s >= MURAL.lod.node) {
@@ -456,7 +465,7 @@ export function drawAtlasMural(ctx, x, y, w, h, cells, opts = {}) {
         const col = ink ? LINE : P[TONES[tone]];
         for (let mode = 0; mode < 2; mode++) {
           let any = false; ctx.beginPath();
-          for (const c of vis) { if (!c.mark || (!c.px && !c.py) || band(c.e) !== b || c.tone !== tone) continue; any = true; placePen(c, mk); MOTIFS[c.motif](mode); }
+          for (const c of vis) { if (!c.mark || (!c.px && !c.py) || band(c.e) !== b || c.tone !== tone) continue; any = true; placePen(c, mk); MOTIFS[c.motif](mode); if (mode === 0 && !c.landmark.startsWith("beast:")) pointer(); }
           if (!any) continue;
           ctx.globalAlpha = ink ? 1 : MURAL.alphas[b];
           if (mode === 0) { ctx.strokeStyle = col; ctx.lineWidth = lwM * (ink ? MURAL.inkWidths[b] : 1); ctx.stroke(); } else { ctx.fillStyle = col; ctx.fill(); }
@@ -466,8 +475,8 @@ export function drawAtlasMural(ctx, x, y, w, h, cells, opts = {}) {
       if (!tattoo) { ctx.fillStyle = ink ? LINE : P.gold; ctx.beginPath(); let lit = false;
         for (const c of vis) { if (!c.mark || c.e < 1 || (!c.px && !c.py) || !LIT.has(c.motif)) continue; lit = true; placePen(c, mk); MOTIFS[c.motif](2); }
         if (lit) ctx.fill(); }
-      ctx.strokeStyle = ink ? LINE : P.gold; ctx.lineWidth = lwThin * 1.3; ctx.beginPath(); let beasts = false;
-      for (const c of vis) { if (!c.landmark.startsWith("beast:")) continue; beasts = true; const tx0 = c.sx + apo * .52, ty0 = c.sy - apo * .62, r = apo * .13; ctx.moveTo(tx0, ty0 - r); ctx.lineTo(tx0 + r * .9, ty0 + r * .6); ctx.lineTo(tx0 - r * .9, ty0 + r * .6); ctx.closePath(); }
+      ctx.strokeStyle = ink ? LINE : P.gold; ctx.lineWidth = tattoo ? lwThin * 1.5 : lwThin * 1.6; ctx.beginPath(); let beasts = false;
+      for (const c of vis) { if (!c.landmark.startsWith("beast:") || (!c.px && !c.py)) continue; beasts = true; placePen(c, mk); beastMark(); }
       if (beasts) ctx.stroke();
     }
     if (centreOn && s >= MURAL.lod.node) (tattoo ? drawTattooCentre : drawCentre)(centre, apo, lwMotif, lwThin, lwDeep, reveal);
@@ -512,7 +521,11 @@ export function drawAtlasMural(ctx, x, y, w, h, cells, opts = {}) {
     }
   }
 
-  function placePen(c, mk) { const th = Math.atan2(c.py, c.px), qa = Math.round(th / (Math.PI / 4)) * (Math.PI / 4); pen(c.sx, c.sy, qa + Math.PI / 2, mk); }
+  function placePen(c, mk) { pen(c.sx, c.sy, muralEmblemAngle(c.px, c.py), mk); }
+  // Every emblem's tip: a small chevron on its outward side, so the way it points reads even on a round emblem.
+  function pointer() { const T = MURAL.pointer; M(-T.half, -T.at); L(0, -T.at - T.len); L(T.half, -T.at); }
+  // A world beast's home: the Atlas's hollow triangle, pointing the same way, on the emblem's outward side (it is the pointer).
+  function beastMark() { const T = MURAL.pointer, b = T.beastAt, t = T.beastLen, hw2 = T.beastHalf; M(0, -b - t); L(hw2, -b); L(-hw2, -b); Z(); }
 
   function drawCentre(c, apo, lwMotif, lwThin, lwDeep, reveal) {
     const glass = ink ? LINE : P.glass, gold = ink ? LINE : P.gold, deep = ink ? LINE : P.deep;
