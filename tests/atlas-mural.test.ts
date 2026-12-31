@@ -181,7 +181,11 @@ test('every emblem turns to its page\'s exact bearing from the Refuge, its own t
   const T = MURAL.pointer;
   for (const [px, py] of [[4, -3], [-5, -1], [2, 6]]) {
     const mk = apo * MURAL.motif, d = Math.hypot(px, py), r = draw([{ px, py, explored: 1, landmark: 'beast:ink' }], { cell, cx: px, cy: py }, 400, 400);
-    assert.ok(findAt(r, 'moveTo', 200 + px / d * mk * (T.beastAt + T.beastLen), 200 + py / d * mk * (T.beastAt + T.beastLen)), `beast triangle apex of (${px},${py})`);
+    // inverted, like a wolf's head: the apex on the bearing at the inner end, pointing in toward the Refuge; the base's corners farther out
+    assert.ok(findAt(r, 'moveTo', 200 + px / d * mk * T.beastAt, 200 + py / d * mk * T.beastAt), `beast triangle apex of (${px},${py})`);
+    const ox = px / d, oy = py / d, rx = -oy, ry = ox, far = T.beastAt + T.beastLen;
+    for (const side of [1, -1]) assert.ok(findAt(r, 'lineTo', 200 + (ox * far + side * rx * T.beastHalf) * mk, 200 + (oy * far + side * ry * T.beastHalf) * mk), `base corner of (${px},${py})`);
+    assert.ok(!findAt(r, 'moveTo', 200 + ox * far * mk, 200 + oy * far * mk), 'no apex at the outer end');
     const again = draw([{ px, py, explored: 1, landmark: 'beast:ink' }], { cell, cx: px, cy: py }, 400, 400);
     assert.equal(again.log.join('\n'), r.log.join('\n'));
   }

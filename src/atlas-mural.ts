@@ -61,7 +61,8 @@ export const MURAL = Object.freeze({
   // sampled `perCell` times a cell (never more than `maxSamples` points); tendrils on about `branch` of its length a cell,
   // `min`..`max` cells long, at most `maxBranches`
   border: { reach: .8, octagon: .4, perCell: 6, maxSamples: 60000, branch: .11, min: .18, max: .55, maxBranches: 160 },
-  // emblem units (outward is up): a beast home's hollow triangle, its base at `beastAt`, `beastLen` tall, `beastHalf` wide;
+  // emblem units (outward is up): a beast home's inverted hollow triangle, its apex at `beastAt` (pointing in, toward the
+  // Refuge), its base `beastLen` farther out, `beastHalf` wide;
   // the tattoo's disc under an emblem
   pointer: { beastAt: 1.06, beastLen: .34, beastHalf: .19, veil: 1.62 },
   // a hop (read ground not joined to the Refuge's by walked pages): its unwalked way home is `dots` dots, `step` cells apart,
@@ -581,8 +582,9 @@ export function drawAtlasMural(ctx, x, y, w, h, cells, opts = {}) {
   }
 
   function placePen(c, mk) { pen(c.sx, c.sy, muralEmblemAngle(c.px, c.py), mk); }
-  // A world beast's home: the Atlas's hollow triangle, on the emblem's outward edge, its apex along the same axis.
-  function beastMark() { const T = MURAL.pointer, b = T.beastAt, t = T.beastLen, hw2 = T.beastHalf; M(0, -b - t); L(hw2, -b); L(-hw2, -b); Z(); }
+  // A world beast's home: the Atlas's hollow triangle at the emblem's outward edge, inverted like a wolf's head: its flat base
+  // faces out, its apex points along the bearing back toward the Refuge (a home in the north: base up, point down).
+  function beastMark() { const T = MURAL.pointer, b = T.beastAt, t = T.beastLen, hw2 = T.beastHalf; M(0, -b); L(hw2, -b - t); L(-hw2, -b - t); Z(); }
 
   function drawCentre(c, apo, lwMotif, lwThin, lwDeep, reveal) {
     const glass = ink ? LINE : P.glass, gold = ink ? LINE : P.gold, deep = ink ? LINE : P.deep;
