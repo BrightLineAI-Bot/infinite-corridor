@@ -21,7 +21,7 @@ const K = OUTDOOR.terrain.canopyLevel;
 const loadAt = (seed: string, x: number, y: number, pin = 0) => { const s: any = freshSave(); s.seed = seed; s.maxHp = 400; if (pin) s.atlas = { [`${x},${y}`]: { landscapeVersion: pin } }; const g: any = new Game(s, 0); g.rx = x; g.ry = y; g.loadArea('overworld', false); g.player.hp = g.player.maxHp = g.save.maxHp; return g; };
 const actors = (g: any) => g.enemies.filter((e: any) => e.canopyActor || e.canopyFall);
 const folk = (m: any) => m.objects.filter((o: any) => o.canopyFolk);
-const fp = (m: any) => createHash('sha256').update(JSON.stringify([m.canopy, m.canopyDecks || null, m.canopyPaths || null, m.canopyLife || null, m.tiles.map((t: any) => [t.kind, t.elev, t.slope, t.leaves, t.pad, t.walk, t.bridge, t.canopy, t.blocked]), m.objects.map((o: any) => [o.id, o.kind, o.x, o.y]), (m.enemySpawns || []).map((e: any) => [e.id, e.kind, e.x, e.y])])).digest('hex').slice(0, 16);
+const fp = (m: any) => createHash('sha256').update(JSON.stringify([m.canopy, m.canopyDecks || null, m.canopyPaths || null, m.canopyLife || null, m.tiles.map((t: any) => [t.kind, t.elev, t.slope, t.leaves, t.pad, t.walk, t.bridge, t.canopy, t.blocked]), m.objects.filter((o: any) => o.kind !== 'crownSling' /* release 1549: laid after generation, presentation only */).map((o: any) => [o.id, o.kind, o.x, o.y]), (m.enemySpawns || []).map((e: any) => [e.id, e.kind, e.x, e.y])])).digest('hex').slice(0, 16);
 const foesFp = (g: any) => createHash('sha256').update(JSON.stringify(g.enemies.map((e: any) => [e.id, e.kind, e.x, e.y, e.hp, e.maxHp, e.damage]))).digest('hex').slice(0, 12);
 let sample: any[] | null = null;
 const trees = () => { if (sample) return sample; sample = [];

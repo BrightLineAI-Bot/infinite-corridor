@@ -211,7 +211,7 @@ const centre = (p) => { C0.x = p.x + .5; C0.y = p.y + .45; return C0; }; const C
 function aimOf(game) { const d = typeof game.artAim === "function" ? game.artAim(null) : null; let x = Number(d?.x) || 0, y = Number(d?.y) || 0; const m = Math.hypot(x, y); if (!(m > 0)) { const fc = game.player?.facing; x = fc === "left" ? -1 : fc === "right" ? 1 : 0; y = fc === "up" ? -1 : fc === "down" ? 1 : x ? 0 : 1; return A0.set(x, y); } return A0.set(x / m, y / m); }
 const A0 = { x: 0, y: 1, set(x, y) { this.x = x; this.y = y; return this; } };
 function blow(game, e, n, now, stun, x, y, knock = 0) {
-  if (typeof game.artBlow === "function") game.artBlow(e, n, now, stun, x, y); else { e.hp -= n; if (stun > 0) e.hitStun = Math.max(e.hitStun || 0, stun); }
+  if (typeof game.artBlow === "function") game.artBlow(e, n, now, stun, x, y, 0, false); else { e.hp -= n; if (stun > 0) e.hitStun = Math.max(e.hitStun || 0, stun); }
   if (knock > 0 && !e.dead && !big(e) && typeof game.moveGrounded === "function") { const kx = e.x + .5 - x, ky = e.y + .45 - y, kd = Math.hypot(kx, ky); if (kd > 1e-6) game.moveGrounded(e, kx / kd * knock, ky / kd * knock); }
 }
 // A ring of `range` round her (the hops' landings). Returns how many it struck.
