@@ -66,7 +66,7 @@ test('setting and taking off the second weapon moves it between the pack and the
 });
 
 test('every weapon fires its own move periodically at the target, and never as the primary', () => {
-  const keys = Object.keys(WEAPON_SCALING); assert.equal(keys.length, 17);
+  const keys = Object.keys(WEAPON_SCALING); assert.equal(keys.length, 18); // 2026-12-30: the Charnel Censer
   for (const key of keys) {
     assert.ok(TWIN_ARMS.moves[key], `${key} has its own row`);
     const primary = key === 'salvage-blade' ? 'verge-cleaver' : 'salvage-blade';
