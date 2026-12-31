@@ -896,10 +896,10 @@ function hodParts({ phase = 0, walk = 0, air = 0, turret = -.4 } = {}) {
   return R.P;
 }
 function* hodUpgrade(seq, calm) {
-  const light = backlight([.95, -.15], [.5, -.4, .5], { keyK: .5 });
-  const pose = (o) => paintBody(hodParts(o), { w: 180, h: 100, mats: HOD_MATS, light, seed: 8111 }), frames = { stand: [pose({})] }; yield;
+  const light = backlight([.9, -.4], [.5, -.55, .55], { keyK: .8, amb: .1, fill: .1, rimK: 2.2, rough: .15 });
+  const pose = (o) => paintBody(hodSculpt(o), { w: 180, h: 126, mats: HOD4_MATS, light, seed: 8111 }), frames = { stand: [pose({})] }; yield;
   if (!calm) { frames.walk = []; for (const ph of [0, .25, .5, .75]) { frames.walk.push(pose({ phase: ph, walk: 1 })); yield; } frames.air = [pose({ air: 1, turret: -.8 })]; yield; }
-  const sprite = bodyActor((q) => q, frames, [90, 70], { idleFps: 9 });
+  const sprite = bodyActor((q) => q, frames, [90, 96], { idleFps: 9 });
   return yield* upgrade(seq, { dusk: function* (sc) {
     const gy = 360, K = calm ? [{ t: 0, x: 44, y: gy, pose: "stand" }] : [{ t: 0, x: -40, y: gy, pose: "walk" }, { t: .6, x: -4, y: gy, pose: "air" }, { t: 1.4, x: 26, y: gy - 120 }, { t: 2.2, x: 50, y: gy - 60 }, { t: 2.7, x: 58, y: gy, pose: "stand" }, { t: 5.5, x: 58, y: gy, pose: "walk" }, { t: 6.1, x: 40, y: gy, pose: "stand" }];
     const s2 = edit(sc, { replace: {
@@ -2256,6 +2256,8 @@ function lynxSculpt({ phase = 0, walk = 0, head = 0, jaw = 0, crouch = 0, fan = 
     R.c(b, [b[0] + Math.cos(ang) * L2, b[1] + Math.sin(ang) * L2], 2.8, .3, "crest", 0, i % 2 ? 12 : 6, i % 2 ? 11 : 5); }
   return R.P;
 }
+SCULPT_DEBUG.hod = { palette: f({ ink: "#07060a", hd0: "#2e2822", hd1: "#4f453b", hd2: "#7d6f60", hd3: "#a89886", hb: "#6b4a2c", hbr: "#3c2a19", rv: "#c9b89a", te: "#e6ecf0", pl0: "#3a352f", pl1: "#6f665a", ey: "#ffd24a", su: "#fff0c0", sk4: "#e08a52", sk5: "#ffc070" }),
+  paint: (pose = {}) => paintBody(hodSculpt(pose), { w: 180, h: 126, mats: HOD4_MATS, light: backlight([.9, -.4], [.5, -.55, .55], { keyK: .8, amb: .1, fill: .1, rimK: 2.2, rough: .15 }), seed: 8111 }) };
 SCULPT_DEBUG.lynx = { palette: f({ ink: "#0a0814", w0: "#2a2444", w1: "#56507a", w2: "#9490ba", w3: "#d0d0ea", w4: "#f6f6ff", v0: "#2a0e4a", v1: "#5a24a0", v2: "#8a4ae0", v3: "#c08aff", v4: "#ecd4ff" }),
   paint: (pose = {}) => paintBody(lynxSculpt(pose, [110, 120], 1.4), { w: 230, h: 130, mats: LYNX4_MATS, light: backlight([-.6, -.7], [.3, -.7, .6], { keyK: .7, amb: .08, rough: .2 }), seed: 8701 }) };
 // Lumenlynx: a starry ridge at night. Violet meteors streak down; one falls behind the ridge and the sky there blooms violet;
@@ -2287,6 +2289,42 @@ function* lumenScene(seq, calm) {
       { kind: "particles", area: [40, 160, 120, 100], count: calm ? 0 : 24, drift: [4, -20], wobble: 4, bob: 2, ramp: ["v2", "v3", "v4"], cycles: 1, spread: 2, seed: 706 },
     ] };
   return sceneOf("lumenLynx", "Lumenlynx", sc, 8900, calm ? 2000 : 6000, calm);
+}
+// ------------------------------------------------------------------ the Hodback, sculpted
+// As the game draws it (forge-mounts-render.ts drawHodback): a squat grey-brown mason-beast, heavy as a rhino, on four short
+// thick legs with dark hooves, a paler belly; its head runs forward into a flat steel trowel for a snout, a lamp-bead eye above;
+// on its back the hod, a riveted brown turret box flaring at the top, strapped on, with a plated hatch ring and the mortar's
+// barrel. Laid out on the old frame (origin [90, 70] in a 180 x 100 frame, K 1.55) so the scene's keys still fit.
+const HOD4_MATS = f({
+  hide: { ramp: ["ink", "hd0", "hd1", "hd2", "hd3"], tex: "beast", texK: .45, bump: 2.2, rim: "sk5" },
+  belly: { ramp: ["ink", "hd0", "hd1", "hd2", "hd3", "rv"], tex: "beast", texK: .35, bump: 1.6, rim: "sk5" },
+  far: { ramp: ["ink", "ink", "hd0", "hd1", "hd2"], tex: "beast", texK: .3, bump: 1.2, rim: "hd2" },
+  hoof: { ramp: ["ink", "ink", "hbr", "hd0"], rim: "hd2" },
+  box: { ramp: ["ink", "hbr", "hb", "hb", "hd3"], tex: "bark", texK: .5, rim: "sk5" },
+  strap: { ramp: ["ink", "hbr", "hbr", "hb"], rim: "sk4" },
+  steel: { ramp: ["ink", "pl0", "pl1", "rv", "te"], tex: "metal", spec: .06, glint: "su", rim: "sk5" },
+  rivet: { ramp: ["hbr", "rv", "te"], spec: .2, glint: "su" },
+  eye: { ramp: ["ey", "ey", "su"], emit: .9 },
+});
+function hodSculpt({ phase = 0, walk = 0, air = 0, turret = -.4 } = {}) {
+  const R = sculptRig([90, 96], 1.55), g = gait(phase, walk, .3, 1.8), tuck = air * 3, hipY = -13 + tuck * .3, B = -4;
+  const J = [[0, .55], [1, 1]];
+  const leg = (x, m, z, p0, s0) => limb(R, [x, hipY], J, [5.8, 4.6, 4.4], [7, 7, 6, 0, -1, 0], [5.2, 1.8, 3.8, .5], g.sw(p0) + air * s0, g.lf(p0) + tuck, m, m === "far" ? 2 : 4, z);
+  leg(-11, "far", -8, Math.PI, .4); leg(12, "far", -8, 0, -.4);
+  // the trunk: a deep barrel, a hump of shoulder, a broad rump, a stub of tail
+  R.c([-22, -16 + B], [-29, -11 + B], 3.6, 1.4, "hide", 1, -2, -3);
+  R.e([0, -14 + B, 0], [22, 10.5, 12], "hide", 0); R.e([-14, -14 + B, 2], [11, 10.5, 11], "hide", .1); R.e([13, -16 + B, 2], [11, 11.5, 11], "hide", -.1); R.e([0, -6 + B, 7], [17, 4.6, 7], "belly", 0);
+  // the head: a heavy wedge growing out of the shoulders, then the broad trowel blade
+  R.c([18, -16 + B], [27, -13 + B], 8.5, 6.5, "hide", 1, 5, 7); R.e([29, -12 + B, 8], [7, 6, 6], "hide", .15, 3);
+  R.c([33, -10 + B], [46, -6 + B], 1.4, 1, "steel", 0, 10, 10); R.mem([[33, -12.5 + B], [47, -9 + B], [50, -5 + B], [48, -3 + B], [33, -7 + B]], 11, "steel", { tilt: [0, -.6] });
+  R.e([29, -16 + B, 13], [1.8, 1.8, 1], "eye", 0, 0);
+  leg(-9, "hide", 8, 0, .4); leg(14, "hide", 8, Math.PI, -.4);
+  // the hod: strap, box flaring upward, rivets, hatch ring and the barrel
+  R.box([0, -20, 12], [2, 8, .8], "strap", 0, .4); R.box([0, -30, 4], [12.5, 5.4, 7], "box", 0, 1.4); R.box([0, -35.4, 4.5], [14.5, 1.6, 7], "box", 0, .8);
+  [-10, -5, 0, 5, 10].forEach((x) => R.e([x, -34.8, 12.5], [.9, .9, .8], "rivet", 0, 0)); [-9, 9].forEach((x) => R.e([x, -27, 11.5], [.9, .9, .8], "rivet", 0, 0));
+  R.e([0, -38.5, 4], [9, 2.4, 7], "steel", 0, 0); R.e([0, -40.4, 5], [6.4, 1.6, 5], "steel", 0, 0);
+  const bx = Math.cos(turret), by2 = Math.sin(turret); R.c([3, -40], [3 + bx * 21, -40 + by2 * 21], 2.6, 2.3, "steel", 0, 8, 8); R.c([3 + bx * 20, -40 + by2 * 20], [3 + bx * 22, -40 + by2 * 22], 3, 3, "steel", 0, 8.5, 8.5);
+  return R.P;
 }
 // Painted scenes: whole new builders (generators, stepped by the runner while play is calm) ...
 export const CAPTURE_PAINTED = f({ crimsonTyrant: tyrantSequenceGen });
