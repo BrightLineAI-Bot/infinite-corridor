@@ -71,6 +71,69 @@ Every scene needs all of these.
 - **A sequence of drawn poses:** draw it as distinct key poses: front, three-quarter, side, back three-quarter, back, and around. Body, limbs, hair, beard and cloth are drawn correctly in each.
 - **Timing:** each spin has anticipation, the turn, contact and follow-through, so it is believable.
 
+## Lessons from the capture-scene reviews (Tim, December 2026)
+
+These rules come from every note Tim gave while 43 capture scenes and the Watcher were reworked, and from what fixed each one. Apply them from the first draft of any new creature or scene.
+
+### 1. One body, never parts
+Tim's most repeated note was "jointed", "disjointed", "segments", "stacked tubes", "pasted on like card or paper".
+- **One sculpted mass:** build every creature as one continuous form. Trunk, neck, head, tail and near limbs go in one sculpt group, blended where masses meet, with no creases or seams.
+- **Tails, necks, serpents and worms:** one swept tube along a smooth spline (`sweptTail`), tapering continuously. Never chains of capsules with visible joints. This fixed the Lumenlynx, Sun Titan, King Cobra, Mimic Eye and Stegosaurus. The Tremor Worm is the exception: its ringed segments are its in-game design.
+- **Limbs:** single tapering chains with round joint caps as wide as the limb. Muscle bellies taper into joints. Limb lengths stay constant through poses. Knees and elbows bend the right way (two-bone IK).
+- **Hair, beards, cloth, wraps and armour:** grown from or wrapped around the body volume. They follow its turn, are shaded with its light, and are attached at their roots, swinging with weight but never flying off. No flat cards stuck on top.
+- **Outline:** one silhouette outline around the whole figure, never lines between overlapping parts. Shading runs unbroken across joints.
+
+### 2. Clean lines and a consistent finish
+- **Silhouettes:** clean edges, no jagged or nibbled outline roughening. The Triceratops's "crumpled clay" look came from heavy texture, bump relief and edge noise on flat-lit hide.
+- **Texture:** subtle, and only where light falls: fine pebbling, a few folds. Never noisy speckle or busy dither across a form.
+- **Light:** broad clustered light and shadow planes with the hue-shifted ramp, real shadow areas, and a rim only on the edges that face the light (`edgeRim: false`), never a pale outline all the way round like a sticker.
+- **Judge the set together:** hold a new creature next to the approved ones (Doom Chaser, Crimson Tyrant, Stalker, Pachydomus, Spinosaurus, Wild Stegosaurus). If it looks like a different art style, it isn't finished.
+
+### 3. Proportion and anatomy
+- **Legs:** no chunky legs. Legs are lean, tapering to narrow ankles and feet, unless the in-game model is genuinely stout (Ankylosaurus, Mountain Turtle, Hodback).
+- **Real animals:** follow real anatomy. The Triceratops failed until it was rebuilt as the real animal: a deep barrel body, a huge low-held head with forward horns, a short thick tail and pillar legs.
+- **References:** when Tim gives one (the Lumenlynx figure, a mood like Zodd for the Questing Beast), take its proportions and character, never copy it outright.
+- **No misreads:**
+  - no human-like tongue or pink open mouth (a snake's is a thin forked tongue, the threat is fangs);
+  - nothing in the middle of a face that reads as a nose (beards rise unevenly, with no central peak);
+  - eyes must read as eyes and teeth as teeth;
+  - no ridiculous skull domes.
+
+### 4. Faithful to the game's model
+- **Match the model:** every creature is an upgraded version of its in-game Standard View model: colours, silhouette and signature features. Render the model with the game's own draw function first and keep the crop beside every review frame.
+  - Tim caught every drift: the Crimson Tyrant is red, the Triceratops is yellow and orange, the Stegosaurus plates are broad pentagons, the Hodback is the turret beast it is in the game.
+- **Close View model:** where Tim points to it, it is the reference for a feature (the Sun Titan's fire mane around a blazing light core).
+- **Never invent a new design.** If a model and Tim's description disagree, ask.
+
+### 5. Tone and staging
+(See Creature tone above. These are the notes that recurred.)
+- **Majestic, feral and terrifying, never cute or goofy.** A low camera, slow deliberate motion, scale.
+- **Understatement:** the Doom Chaser is only its eyes; the Sun Titan's face is never seen, the screen whites out as it looks at you.
+- **Light:** creatures that are light sources light their world (firelight on dunes, palms and water).
+- **Staging:** dusk, night, storm, fog or backlight, with mist, smoke and cloud always drifting.
+- **Story beats:** when Tim describes them, follow them exactly, as choreography (the Gnashmane's bites, the Kitefather's bay, the Machine Queen's alley, the Watcher's throne).
+
+### 6. Protect what Tim approved
+- **Approval locks it.** When Tim approves a creature, scene or detail ("perfect", "looking good", "leave it"), freeze it. Later passes touch only what he flagged.
+- **Regressions cost time:** the Doom Chaser's added face, the Apatosaurus's reframing, the Tremor Worm's smoothing, the Sun Titan's spikes, and the earlier "everything got worse" round all came from changing approved work.
+- **Keep the "before":** for every change, keep the version it replaced, so a reversal ("I liked the older one") is one step.
+- **Make the smallest change that answers the note.** "We went too far" means undo, not push further.
+
+### 7. Review hand-off
+- Show Tim large full frames (540×960 tiles or a 4× hero), never thumbnails, with the in-game crop on each. Use pages of six for phone viewing, and before/after for every change he asked for.
+- Report honestly what still falls short, scene by scene.
+
+### Build checklist for every new creature or scene
+1. Read this bible.
+2. Render the in-game Standard View model (and the Close View model if it has one), and keep the crop.
+3. Write down its signature features and colours.
+4. Pick the staging (time of day, light source, environment, three depth planes, drifting volumes) and the creature's mood. Majestic, feral, never cute.
+5. Sculpt one continuous body. Use swept splines for tails, necks and serpents, lean tapered limbs with round joints, and grown or wrapped hair and cloth.
+6. Light it with ramps, shadow planes and a light-facing rim. Keep texture subtle and the outline clean.
+7. Check for misreads (mouth, tongue, nose, eyes, teeth) and proportions (legs, head size) against the real animal or the reference.
+8. Put the 4× hero beside ref1.jpg and beside two approved creatures. Iterate until it matches the set and the bar.
+9. Show Tim large frames with the in-game crop. After his notes, change only what he flagged, and keep the before.
+
 ## Process
 
 1. **Reference.** Before drawing a creature, render it with the game's own Standard View draw function and keep that render as a reference crop.
