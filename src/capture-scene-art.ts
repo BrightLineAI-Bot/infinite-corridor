@@ -16,7 +16,9 @@
 // Deterministic: no random numbers; every seed is a constant here. Original designs: each creature as this game draws it.
 import { wayfarerSprite } from "./pixel-figures.ts";
 import { CAPTURE_SEQUENCE_BUILDERS_2 } from "./capture-scene-art-2.ts";
-import { CAPTURE_PAINTED, CAPTURE_UPGRADES } from "./capture-scene-art-3.ts";
+import { CAPTURE_PAINTED, CAPTURE_UPGRADES as UPGRADES_3 } from "./capture-scene-art-3.ts";
+import { CAPTURE_UPGRADES_4 } from "./capture-scene-art-4.ts";
+const CAPTURE_UPGRADES = Object.freeze({ ...UPGRADES_3, ...CAPTURE_UPGRADES_4 });
 import { CAPTURE_VIEW, bobY, showAt, showBetween, ell, almond, rock, keys, band, shift, wing, wingShapes, vol, plane, rockMass, NAME_STYLE, nameCaption, seqOf, triShapes, tone } from "./capture-scene-kit.ts";
 export { CAPTURE_VIEW };
 
