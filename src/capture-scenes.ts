@@ -97,6 +97,7 @@ export const CAPTURE_SCENES = f({
   hollowMarshal: row4("The Hollow Marshal", "hollowMarshal", "Moonrise over a fog chasm: a causeway runs out over it and ends in the air. At its broken end a squat armoured sentry keeps its post by a brazier, turns its visor to you and levels its halberd."),
   riftColossus: row4("The Rift Colossus", "riftColossus", "A hall too small for what stands in it, dust sifting from the vault against a tall cold window. High up a copper eye opens; the great arm rises, comes down, and the floor is level."),
   fractureWarden: row4("The Fracture Warden", "fractureWarden", "A shattered plain at dusk, shards lifting off the broken ground. The air tears open in a seam of white light, and a thunderhorn grown huge steps through and lowers its great curled horns, its thunder mark blazing gold."),
+  mireHeart: row4("The Mire Heart", "mireHeart", "A crypt sunk in a green mire, its arches standing in the water, seep pools glowing. Small seeplings crawl out of the pools toward the middle; the mire heaves up there into one vast ooze, and eyes swell up out of it on stalks and turn to you."),
 });
 export const CAPTURE_SCENE_IDS = f(Object.keys(CAPTURE_SCENES));
 // The hatchling's experience for each stage: his forms' own thresholds (hatchling.ts HATCHLING.growth).

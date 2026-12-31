@@ -519,4 +519,90 @@ function* wardenScene(calm) {
 }
 export const fractureWardenSequenceGen = wardenScene;
 
-export const CAPTURE_PAINTED_6 = f({ gateRevenant: gateRevenantSequenceGen, hollowMarshal: hollowMarshalSequenceGen, riftColossus: riftColossusSequenceGen, fractureWarden: fractureWardenSequenceGen });
+// ================================================================== the Mire Heart
+// underlands.ts MIRE_CRYPT: the Poison Crypt's guardian is the Morphing Blob (its body, at half its strength), lying in a sunken
+// green mire; seeplings crawl out of the seep pools toward it and each one that reaches it swells it. "The floor sinks into a
+// green mire. Something in its pools is all one thing, and it is gathering itself." Painted as the Morphing Blob's scene paints
+// the Blob (the same greens, the translucent slime with bubbles held in it, eyes swelling up on stalks), in its own place: a
+// drowned crypt, arches and pillars standing in the mire, the seep pools glowing.
+export const MIRE_PALETTE = f({
+  ink: "#040806", gn0: "#0e2a12", gn1: "#1a4a1a", gn2: "#2c7424", gn3: "#4aa032", gn4: "#86d04a", gn5: "#c8f08a", ew0: "#b8d8a8", ew1: "#eef8e4", pu: "#0a1408",
+  cr0: "#080c0c", cr1: "#101818", cr2: "#1a2624", cr3: "#28382f", cr4: "#3c4e40", cr5: "#5a6c58",
+  mw0: "#061208", mw1: "#0c2010", mw2: "#143418", tx: "#e4f8d8",
+});
+export const MIRE_SCENE = f({ dur: 8600, title: "The Mire Heart" });
+const MIRE_MATS = f({
+  ooze: { ramp: ["ink", "gn0", "gn1", "gn2", "gn3", "gn4"], tex: "skin", texK: .6, bump: .8, rim: "gn5", dither: .2 },
+  slime: { ramp: ["ink", "mw0", "gn0", "gn1", "gn2", "gn3"], tex: "skin", texK: .6, bump: .8, emit: .06, rim: "gn4", dither: .2 },
+  dark: { ramp: ["ink", "mw0", "gn0", "gn1"], tex: "soft", texK: .4, dither: .2 },
+  bubble: { ramp: ["gn2", "gn3", "gn4", "gn5"], emit: .2, spec: .2, glint: "ew1" },
+  eye: { ramp: ["gn1", "gn3", "gn4", "gn5"], emit: .35, spec: .12, glint: "ew1", rim: "gn5" },
+  pupil: { ramp: ["pu", "pu", "ink"] },
+});
+// rise 0..1: the mound heaving up out of the mire; eyes 0..1: the eyes swelling up on their stalks; wob: a wobble phase.
+function mireHeartParts({ rise = 1, eyes = 1, wob = 0 }, o) {
+  const P = [], X = (x) => o[0] + x, Y = (y) => o[1] + y, w = Math.sin(wob * Math.PI * 2);
+  const e = (c, r, m, z = 0, sg = 0, rot = 0) => P.push({ k: "ell", c: [X(c[0]), Y(c[1]), z], r, m, rot, ...(sg ? { sg, blend: 7 } : {}) });
+  const c = (a, b, r, m, za = 0, zb = za, sg = 0) => P.push({ k: "cap", a: [X(a[0]), Y(a[1]), za], b: [X(b[0]), Y(b[1]), zb], r, m, ...(sg ? { sg, blend: 7 } : {}) });
+  const H = 84 * rise;
+  // one heaving mass of ooze: a base spreading over the mire, a tall lopsided heap, lobes sagging off it, a peak still rising
+  e([0, -4], [84, 14, 12], "slime", 0, 1); e([-4 + w * 2, -H * .42], [48 * (.6 + .4 * rise), H * .5 + 6, 30], "slime", 4, 1);
+  e([-36, -H * .26], [30, H * .3 + 4, 22], "slime", 2, 1, .3); e([34, -H * .2], [32, H * .26 + 4, 20], "slime", 2, 1, -.2);
+  e([10 - w * 3, -H * .78], [24 * rise + 6, H * .32 + 3, 22], "ooze", 10, 1, -.25); c([16 - w * 3, -H * .9], [22 - w * 4, -H * 1.06 - 4], [10 * rise + 2, 3], "ooze", 12, 10, 1);
+  for (const [x, len] of [[-52, 16], [-20, 10], [44, 14], [58, 8]]) c([x, -H * .16], [x + 2, -H * .16 + len], [5, 2], "slime", 10, 10, 1);
+  [[-20, -30, 10], [18, -50, 8], [-30, -60, 6], [30, -20, 7]].forEach(([x, y, r]) => { if (-y < H) e([x, y * rise], [r, r * .8, 3], "dark", 22); });
+  [[-34, -12, 3.4], [-10, -24, 2.4], [16, -14, 3.6], [36, -6, 2.4], [-2, -48, 2.4], [26, -36, 2], [-44, -30, 2]].forEach(([x, y, r]) => { if (-y < H + 8) e([x, y * rise], [r, r * .85, r], "bubble", 26 + r); });
+  // eyes: slit-pupilled, some sunk in the ooze, the rest swelling up on stalks and turning to you
+  for (const [x, y, r] of [[-24, -36, 5], [22, -28, 4.4], [-48, -14, 3.6]]) if (-y < H) { e([x, y * rise], [r, r, r], "eye", 24); e([x + .6, y * rise], [r * .25, r * .8, r * .3], "pupil", 24 + r * .9); }
+  if (eyes > 0) for (const [x, base, hgt, k] of [[-18, -H * .74, 38, .85], [14, -H * .98, 44, 1], [40, -H * .5, 30, .7]]) {
+    const hh = hgt * eyes, r = 7.5 * k * (.4 + .6 * eyes), tip = [x + w * 2 + (x > 0 ? -4 : 4), base - hh];
+    c([x, base], [x * .9 + 2, base - hh * .55], [5.6 * k, 3.6 * k], "ooze", 14, 16); c([x * .9 + 2, base - hh * .55], tip, [3.6 * k, 3 * k], "ooze", 16, 18);
+    e(tip, [r, r, r], "eye", 22); e([tip[0] + 1, tip[1]], [r * .24, r * .8, r * .3], "pupil", 22 + r * .9);
+  }
+  return P;
+}
+function seeplingParts({ step = 0 }, o) {
+  const s = step ? 1 : 0, P = [];
+  P.push({ k: "ell", c: [o[0], o[1] - 4 - s, 0], r: [7 - s, 4.5 + s, 5], m: "ooze", sg: 1, blend: 3 }, { k: "ell", c: [o[0] - 5, o[1] - 2, 0], r: [4, 2, 3], m: "slime", sg: 1, blend: 3 });
+  P.push({ k: "ell", c: [o[0] + 3, o[1] - 6 - s, 5], r: [2.2, 2.2, 2], m: "eye" }, { k: "ell", c: [o[0] + 3.6, o[1] - 6 - s, 7], r: [1, 1.1, 1], m: "pupil" });
+  return P;
+}
+function* mireScene(calm) {
+  const W = W0, H = H0, g = blank(W, H), D = MIRE_SCENE.dur / 1000, surf = 236;
+  // the drowned crypt: a low vault, arches receding, their pillars standing in the mire
+  paintRock(g, W, H, [[-4, -4], [W + 4, -4], [W + 4, surf + 2], [-4, surf + 2]], { cell: 8, stretch: [1.8, .8], value: .02, gain: .5, grain: .03, dither: .25, crack: .16, ledge: 3, lipW: 1, lipMin: .45, ramp: ["ink", "cr0", "cr1", "cr2", "cr3"], key: [0, .6, .7], lip: "cr4", moss: "gn1", mossK: .5, seed: 6511 }); yield;
+  for (const [cx, top, half, k] of [[90, 110, 40, 0], [90, 70, 66, 1]]) {
+    const arch = archPts(cx, top, surf + 2, half, 12), inner = archPts(cx, top + 12, surf + 2, half - 10, 12);
+    if (!k) paintBand(g, W, H, inner, ["ink", "mw0", "mw1", "mw2"], top, surf, { tx: 8, ty: 5, grain: .2, seed: 6512 });
+    paintRock(g, W, H, [...arch, ...inner.slice().reverse()], { cell: 6, stretch: [.9, 1.1], value: .05, gain: .6, grain: .03, dither: .25, crack: .2, ledge: 3, lipW: 1, lipMin: .4, ramp: ["ink", "cr0", "cr1", "cr2", "cr3", "cr4"], key: [0, .6, .7], lip: "cr5", moss: "gn2", mossK: .45, seed: 6513 + k }); yield;
+  }
+  // the mire: dark green water, its glowing seep pools, scum and reflections
+  paintBand(g, W, H, [[-4, surf], [W + 4, surf], [W + 4, H + 4], [-4, H + 4]], ["mw1", "mw1", "mw0", "mw0", "ink"], surf, H, { tx: 14, ty: 2, grain: .3, seed: 6515 });
+  for (const [px, py, rx, ry] of [[22, 262, 16, 4], [156, 256, 14, 3.5], [40, 296, 20, 5], [138, 300, 22, 5], [96, 282, 10, 2.5]]) for (let y = Math.floor(py - ry); y <= py + ry; y++) for (let x = Math.floor(px - rx); x <= px + rx; x++) { const d = ((x - px) / rx) ** 2 + ((y - py) / ry) ** 2; if (d < 1 && x >= 0 && x < W && y < H) g[y * W + x] = d < .25 ? "gn4" : d < .6 ? "gn3" : "gn2"; }
+  const fg = blank(W, H);
+  paintRock(fg, W, H, [[-4, -4], [16, -4], [20, 120], [14, 250], [26, H + 4], [-4, H + 4]], { cell: 9, stretch: [.7, 1.6], value: -.05, gain: .45, ramp: ["ink", "ink", "cr0", "cr1", "cr2"], key: [1, -.2, .5], lip: "gn1", lipW: 1, lipMin: .5, seed: 6516 });
+  paintRock(fg, W, H, [[W + 4, -4], [166, -4], [162, 130], [168, 240], [156, H + 4], [W + 4, H + 4]], { cell: 9, stretch: [.7, 1.6], value: -.05, gain: .45, ramp: ["ink", "ink", "cr0", "cr1", "cr2"], key: [-1, -.2, .5], lip: "gn1", lipW: 1, lipMin: .5, seed: 6517 }); yield;
+  const light = { key: [0, .5, .8], keyK: .7, amb: .05, fill: .04, wrap: .3, gamma: 1.3, rim: [0, -1], rimK: 1.6, outline: "ink", edgeRim: false, rough: .02, line: 6 };
+  const ho = [90, 136], poses = calm ? { heart: [{ rise: 1, eyes: 1, wob: .2 }] } : { low: [{ rise: .25, eyes: 0 }], mid: [{ rise: .6, eyes: 0, wob: .3 }], heart: [{ rise: 1, eyes: 1, wob: 0 }, { rise: 1, eyes: 1, wob: .5 }], swell: [{ rise: 1, eyes: .5, wob: .25 }] };
+  const heart = yield* poseSprite((p) => paintBody(mireHeartParts(p, ho), { w: W, h: 140, mats: MIRE_MATS, light, seed: 6518 }), poses, ho, 2);
+  const HK = calm ? [{ t: 0, x: 90, y: 248, pose: "heart" }] : keysOf([[0, 90, 262, { pose: "low" }], [2.6, 90, 252, { pose: "low" }], [3.6, null, null, { pose: "mid" }], [4.4, 90, 248, { pose: "swell" }], [5.0, null, null, { pose: "heart" }]]);
+  const seep = yield* poseSprite((p) => paintBody(seeplingParts(p, [10, 12]), { w: 20, h: 14, mats: MIRE_MATS, light, seed: 6519 }), { crawl: [{ step: 0 }, { step: 1 }] }, [10, 12], 4);
+  const seepKeys = (x0, y0, t0, flip) => calm ? [{ t: 0, x: x0 + (90 - x0) * .5, y: y0 + (246 - y0) * .5, pose: "crawl", flip }] : keysOf([[0, x0, y0, { pose: "crawl", flip, alpha: 0 }], [t0, x0, y0, { alpha: 1 }], [t0 + 2.6, 90 + (x0 < 90 ? -20 : 20), 248, { alpha: 1 }], [t0 + 3.0, 90 + (x0 < 90 ? -14 : 14), 247, { alpha: 0 }]]);
+  const sc = { id: "mireCrypt", w: W, h: H, period: 8, still: .3, seed: 6510, palette: MIRE_PALETTE, layers: [
+    gridSprite("crypt", g, W, H),
+    { kind: "glow", x: 90, y: 240, r: 120, squash: 1.4, tint: "gn3", amounts: [.1, .2, .3], into: ["cr1", "cr2", "cr3", "cr4", "gn1", "gn2", "gn3", "mw1", "mw2"], only: ["crypt"], falloff: 1.4, ...(calm ? {} : { rise: [3.2, 5.2], pulse: .12, pulseK: 2 }) },
+    smokeOf(calm, "vapour", [0, 150, W, 100], { scale: [34, 14], ramp: ["mw1", "gn0", "gn1", "gn2"], threshold: .54, profile: [0, .7, 1], light: [0, 1], lit: .6, speed: [1, -1], warpSpeed: [1, -1], seed: 6520 }),
+    { id: "heart", kind: "image", sprite: heart, keys: HK, area: [0, 100, W, surf + 12 - 100] },
+    { id: "s1", kind: "image", sprite: seep, keys: seepKeys(24, 264, .3, false), area: [0, 230, W, 50] },
+    { id: "s2", kind: "image", sprite: seep, keys: seepKeys(156, 258, .9, true), area: [0, 230, W, 50] },
+    { id: "s3", kind: "image", sprite: seep, keys: seepKeys(42, 296, 1.6, false), area: [0, 230, W, 80] },
+    { kind: "glow", x: 90, y: 200, r: 70, squash: 1, tint: "gn4", amounts: [.12, .24], into: ["gn1", "gn2", "gn3", "gn4", "ew0"], only: ["heart"], falloff: 1.5, ...(calm ? {} : { pulse: .15, pulseK: 2 }) },
+    smokeOf(calm, "mist", [0, 226, W, 94], { scale: [40, 10], ramp: ["mw1", "mw2", "gn1", "gn2"], threshold: .56, profile: [0, .6, 1], light: [0, -1], lit: .5, speed: [-2, 0], warpSpeed: [1, 1], seed: 6521 }),
+    gridSprite("near", fg, W, H),
+    { kind: "particles", area: [20, 200, 140, 90], count: calm ? 8 : 30, drift: [0, -30], wobble: 3, bob: 1, ramp: ["gn2", "gn3", "gn4"], cycles: 2, spread: 2, seed: 6522 },
+  ] };
+  return seqOf("mireHeart", MIRE_SCENE.title, { sc }, [{ scene: "sc", duration: MIRE_SCENE.dur, transition: { kind: "fade", duration: 800 }, key: calm ? 6200 : 6600, captions: [nameCaption(MIRE_SCENE.title, [D * 1000 - 3000, D * 1000], 300)] }], { color: "tx", shadow: "ink" });
+}
+export const mireHeartSequenceGen = mireScene;
+
+export const CAPTURE_PAINTED_6 = f({ gateRevenant: gateRevenantSequenceGen, hollowMarshal: hollowMarshalSequenceGen, riftColossus: riftColossusSequenceGen, fractureWarden: fractureWardenSequenceGen, mireHeart: mireHeartSequenceGen });
