@@ -174,3 +174,32 @@ export const REND_LORE = Object.freeze({
   deepest: "The old romances never say what the Questing Beast was before it was hunted, only that it was hunted forever. Read far enough and the hunt runs backwards: here is what it was before it learned to run, the shape that did the hunting before the hunt was turned round. The Corridor kept both pages.",
 });
 export const REND_EPITHET = "The Hand Through the Wound";
+
+// ---------------------------------------------------------------- the shift between the two beasts (Tim, 2026-12-31) (rendhorn-hooks.ts)
+// "If you get the questing beast to 50% health, [it] will transform into the Red Horn. And vice versa": brought to `at` of its health, a
+// hunt's Questing Beast or Rendhorn may become the other at the other's own full health. Whether it does is one hashed roll per hunt
+// (beastShiftRollKey: the journey's seed, the form it shifts from, that form's hunt cycle and the section; no Math.random) under
+// `chance`, asked once when it first falls to `at` (the hunt then remembers it was asked: `shiftSpent`). `perFight`: at most one shift
+// a hunt (the cap: a shifted beast never shifts again, back or on). Only the hunt's own beast on its own open-world section shifts (never
+// a domain's, a rite's, a lair's, a passer's, a retreat's or a copy), and only while the other form is free (no hunt of its own anywhere).
+// The shift: the old form cracks (`crack` of `time`), bursts (to `burst`) and the new one rises in its place (to 1), untargetable all the
+// while; as it stands the ground round it heaves: a ring `ring.r` tiles out (marked from the start: beast-tells.ts BEAST_TELL_KINDS
+// .rendhorn.shift) throws her `ring.knock` tiles and lands a blow of `ring.share` of its own (a dodge or a jump slips it); `after` s
+// later it acts. The old form's hunt ends as if it were beaten (its cycle, its slain cooldown; no bounty, no kill counted), the new one's
+// hunt begins on the same ground, engaged now, its window its own; the kill, its bounty and its scene are the form that falls.
+export const BEAST_SHIFT = Object.freeze({
+  version: 1,
+  at: .5, chance: .3, perFight: 1, resolution: 1000,
+  time: 1.4, crack: .42, burst: .58, after: .35,
+  ring: Object.freeze({ r: 3.4, share: .3, knock: 2.6 }),
+  forms: Object.freeze({ questingBeast: REND_KIND, [REND_KIND]: "questingBeast" }),
+  names: Object.freeze({ questingBeast: "The Questing Beast", get [REND_KIND]() { return REND_NAME; } }),
+  get text() { return SHIFT_TEXT; },
+});
+const SHIFT_TEXT = Object.freeze({
+  title: "THE BEAST CHANGES",
+  banner: (from, to) => `${BEAST_SHIFT.names[from]} becomes ${BEAST_SHIFT.names[to].replace(/^The /, "the ")}!`,
+  get toRend() { return `The Questing Beast's hide splits along every seam, and something heavier stands up out of it: ${mid()}, at full strength.`; },
+  get toQuest() { return `${REND_NAME}'s hide cracks like cooling iron and falls away in burning plates: the Questing Beast tears free of it, at full strength.`; },
+});
+export const beastShiftRollKey = (seed, from, cycle, rx, ry) => `${seed}:beast-shift:v${BEAST_SHIFT.version}:${from}:${cycle}:${rx}:${ry}`;

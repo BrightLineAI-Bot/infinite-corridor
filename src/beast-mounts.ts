@@ -284,7 +284,7 @@ export function mountIdFor(e) {
   if (e.worldBeast && MOUNT_BEASTS[e.worldBeast]) return e.worldBeast;
   return null;
 }
-export function neverCaught(e) { return !!e && (e.questingBeast || MOUNT_NEVER.includes(e.worldBeast)); }
+export function neverCaught(e) { return !!e && (e.questingBeast || MOUNT_NEVER.includes(e.worldBeast) || e.worldBeast === "rendhorn" /* the Rendhorn (Tim, 2026-12-31: "not something you can capture"): no pen, mount or stable */); }
 // A real hunt actor (never a copy, decoy, mirage, summon, passing beast or one already leaving).
 export const catchableActor = (e) => !!e && !e.dead && e.hp > 0 && !e.summonedBy && !e.illusion && !e.astralCompanionOf && !e.astralOwner && !e.passingBeast && !e.noRewards && !e.beastHotelOpponent && !!mountIdFor(e);
 // Why a beast in a closed pen gets away, or null when the roll may be tried.

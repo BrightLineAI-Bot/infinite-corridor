@@ -251,7 +251,7 @@ import { lynxJoinTick, lynxJoinersTick, lynxRestore } from "./lumen-lynx-join.ts
 import { sidelongSwing, sidelongTick, sidelongGrabInput } from "./sidelong-hooks.ts"; // the Sidelong (2026-12-28): its hooks, thin, one line each
 import { kaijuGrabInput, kaijuQuake, titanTreadTick } from "./kaiju-hooks.ts"; // the Joka (2026-12-29): its hooks, thin, one line each
 import { kaijuKinTick, kaijuRestore } from "./kaiju-kin.ts"; // the Joka's side of the kin join (2026-12-29)
-import { rendhornGrabInput } from "./rendhorn-hooks.ts"; // the Rendhorn (2026-12-31): the Rend's hard mash, one line
+import { rendhornGrabInput, beastShiftCheck, beastShiftFrame } from "./rendhorn-hooks.ts"; // the Rendhorn (2026-12-31): the Rend's hard mash, one line; the shift between it and the Questing Beast (rendhorn.ts BEAST_SHIFT)
 import { belfryGrabInput, belfryTick, belfryDodge, belfrySlain } from "./belfry-hooks.ts"; // the Wandering Belfry (2026-12-27): its hooks, thin, one line each
 import { BELFRY_GROVE, isBelfryGroveId, parseBelfryGroveId, generateBelfryGroveFloor, generateBelfryGroveAnnex, generateBelfryShrine } from "./belfry-grove.ts"; // the Hollow Grove inside the fallen Belfry (2026-12-27)
 import { restBelfryHulk, layBelfryHulks, groveShrineState, belfryGroveWays, belfryGroveCleared, belfryGroveAct, belfryGroveScale } from "./belfry-grove-hooks.ts"; // its hooks, one line each // the Wandering Belfry (2026-12-27): its hooks, thin, one line each
@@ -11354,6 +11354,7 @@ export class Game {
   tickWorldBeasts(dt) {
     if (this.beastNote) { this.message = this.beastNote; this.beastNote = null; }
     if (this.enemies.some((e) => e.remnantGone)) this.enemies = this.enemies.filter((e) => !e.remnantGone);
+    beastShiftCheck(this); // the Questing Beast or the Rendhorn at half its health may become the other (rendhorn-hooks.ts; Tim, 2026-12-31)
     let gone = null;
     // The Questing Beast's engagement window (2026-11-18, questing-beast.ts): once engaged it holds its section for the window, then
     // its hunt ends as an escape and it fades where it stands (RETREAT.fade), untouchable and with no bounty.
@@ -17128,6 +17129,7 @@ export class Game {
       if(e.dead&&e.packKind&&!e.fxSwept)packDeathFrame(e,packWorld); // death cleanup (monster-pack.ts): a fallen foe's marks, lanes, hazards and shots go with it, its death branch settles it
       if(!activeEnemySet.has(e)){this.performanceStats.dormantEnemies++;continue}
       if(e.hitStop>0&&foeHeld(e,dt*1000)){this.performanceStats.activeEnemies++;if(!sweepFrozen(e)){const ms=dt*1000,a=e.kitClock,b=e.affixClock;if(a)for(const k in a)if(Number.isFinite(a[k]))a[k]+=ms;if(b)for(const k in b)if(Number.isFinite(b[k]))b[k]+=ms;}continue} // hitstop-actors.ts: a struck foe pauses (its AI, movement, attacks and clocks); every other creature runs on
+      if(e.beastShift&&!e.dead&&beastShiftFrame(e,packWorld)){this.performanceStats.activeEnemies++;continue} // the shift (rendhorn-hooks.ts): the new form rises, untargetable, its brain waiting
       if(e.hitchHeld&&!e.dead&&hitchHolds(e,this.enemies)){this.performanceStats.activeEnemies++;continue} // the Hitchcrown drives its host's Crowned Lunge (hitchcrown.ts)
       if(!e.dead&&sweepFrozen(e)){this.performanceStats.activeEnemies++;e.hitFlash=Math.max(0,(e.hitFlash||0)-dt);continue} // great-sweep.ts SWEEP_FREEZE: frozen in place, it neither moves nor attacks (blows still land)
       if(calmedFoe(e)&&!e.dead&&(e.stalker||e.stalkerKin||e.stalkerDecoy||e.seaKind||e.farArrayBoss||e.morphWorm||e.mirrorClone)){this.performanceStats.activeEnemies++;if(!fellIntoHazard)this.calmWander(e,dt,width);continue} // ankylo-calm.ts: the beasts with their own brains wander while calm, never attacking (blows still land on them)

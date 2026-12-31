@@ -92,10 +92,12 @@ export const BEAST_TELL_KINDS = Object.freeze({
     sector: T_("sector", "blow"), edge: T_("capsule", "blow"), lane: T_("capsule", "heavy"), slash: T_("lane", "blow"), cone: T_("sector", "blow"), reach: T_("circle", "blow"), ring: T_("circle", "heavy"),
     shock: T_("ring", "blow"), arc: T_("sector", "blow"), aim: T_("circle", "zone"), zap: T_("circle", "blow") }) }),
   // The Rendhorn (2026-12-31; rendhorn.ts): its fists' arcs and circles, the wave's reach, its sword's cuts, its lanes (the charge, the
-  // flight, the Rend's rush), the slam's spot and fissure, the rent under her (the Rend's grab) and the burning fist's target.
+  // flight, the Rend's rush), the slam's spot and fissure, the rent under her (the Rend's grab) and the burning fist's target; and the ring
+  // round a shifting beast (it or the Questing Beast becoming the other: rendhorn-hooks.ts), laid in the shift's own pool (e.rhShiftFx).
   rendhorn: Object.freeze({ cap: 14, life: 10, oy: .6, steal: true, kinds: Object.freeze({
     arc: T_("sector", "blow"), circle: T_("circle", "blow"), wave: T_("circle", "zone"), cleave: T_("sector", "heavy"), lane: T_("capsule", "heavy"),
-    slam: T_("circle", "heavy"), fissure: T_("lane", "blow"), rent: T_("circle", "heavy"), fist: T_("circle", "heavy") }) }),
+    slam: T_("circle", "heavy"), fissure: T_("lane", "blow"), rent: T_("circle", "heavy"), fist: T_("circle", "heavy"),
+    shift: T_("circle", "heavy") /* the shift between it and the Questing Beast (rendhorn.ts BEAST_SHIFT): the ring that heaves as the new form stands */ }) }),
 });
 
 // ---------------------------------------------------------------- the record and the pool

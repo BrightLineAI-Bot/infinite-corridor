@@ -140,7 +140,7 @@ import { closeViewFolkKind, folkLook, FOLK_MOTION } from "./close-view-folk.ts";
 import { closeViewYawNow } from "./close-view.ts"; // the Sidelong's edge arrows in Close View (sidelong-render.ts drawSidelongView)
 import { drawLynx, drawLynxGround, drawStarquill } from "./lumen-lynx-render.ts"; // Lumenlynx (2026-12-29): its body, its ground, its Echo's quills
 import { drawKaiju, drawKaijuGround, drawTitanTread } from "./kaiju-render.ts"; // the Joka (2026-12-29): its body, its ground, its Echo's rings
-import { drawRendhorn, drawRendhornGround } from "./rendhorn-render.ts"; // the Rendhorn (2026-12-31): its body, its ground
+import { drawRendhorn, drawRendhornGround, drawBeastShift, drawBeastShiftGround } from "./rendhorn-render.ts"; // the Rendhorn (2026-12-31): its body, its ground
 import { drawKinArrivals } from "./kaiju-kin.ts"; // the Joka on its way to its kin's fight (2026-12-29)
 import { drawSidelong, drawSidelongGround, drawSidelongView } from "./sidelong-render.ts"; // the Sidelong (2026-12-28): its body, its ground, its arrows and Lights Out over the view
 import { placeLabelDrawn, closeViewFrame, closeViewCapturing, closeViewCreatureSight, closeViewSightFade, closeViewTake, closeViewBareFloor, closeViewWorldCapture, CLOSE_VIEW_HOOKS, closeViewDoorTorchPosition, drawCloseViewLightsStd, INTERIOR_LIGHT, roomLightField, outdoorNight, closeViewLeaving, AERIAL_RINGS, aerialRingState } from "./close-view.ts"; // Close View: three hooks below, marked CLOSE VIEW
@@ -3928,6 +3928,7 @@ export function render(ctx, g, w, h, now) {
   if (g._titanTread) drawTitanTread(ctx, g._titanTread.rings, s, now, !!(g.presentation?.reduceMotion || g.presentation?.safeMode)); // Titan Tread's rings and dust (the Joka's Echo)
   for (const e of g.enemies) if (e.kind === "kaiju" && e.kjFx && shownInDungeon(g, e)) drawKaijuGround(ctx, e, s, now, { quiet: !!(g.presentation?.reduceMotion || g.presentation?.safeMode) }); // the Joka (kaiju-render.ts): its marks, scorches, furrows, bolts, zaps, crescent, bursts and tremor dust (its beam's scorches reach far: no camera cull)
   for (const e of g.enemies) if (e.kind === "rendhorn" && e.rhFx && shownInDungeon(g, e)) drawRendhornGround(ctx, e, s, now, { quiet: !!(g.presentation?.reduceMotion || g.presentation?.safeMode) }); // the Rendhorn (rendhorn-render.ts): its marks, lava wakes and pools, orbs, wave, rents and bursts
+  for (const e of g.enemies) if (e.beastShift && !e.dead && shownInDungeon(g, e)) drawBeastShiftGround(ctx, e, s, now, { quiet: !!(g.presentation?.reduceMotion || g.presentation?.safeMode) }); // the shift (rendhorn-render.ts): its fissures, its marked ring, the ring heaving
   drawKinArrivals(ctx, g, s, now, !!(g.presentation?.reduceMotion || g.presentation?.safeMode)); // the Joka on its way to its kin's fight: its arrival spot (kaiju-kin.ts)
   for (const e of g.enemies) if (e.kind === "errata" && shownInDungeon(g, e) && visibleInCamera(e, l, t, r, b, 20)) drawErrataGround(ctx, e, s, now, { quiet: !!(g.presentation?.reduceMotion || g.presentation?.safeMode), player: g.player, pres: g.presentation }); // the Errata (errata-render.ts): its shadow, every mark, the ink, her Mark
   if (g._erratum?.t > 0) drawErratum(ctx, g._erratum, s); // Erratum, its Echo: the blow struck out
@@ -4284,6 +4285,7 @@ export function render(ctx, g, w, h, now) {
             ctx.fillRect((e.x + .5 - .4*flashScale) * s, (e.y + .45 - .42*flashScale) * s, s * .8*flashScale, s * .75*flashScale);
             ctx.restore();
           }
+          if (e.beastShift && drawBeastShift(ctx, e, s, now, ox, oy, g.presentation, f)) return; // the shift between the Questing Beast and the Rendhorn (rendhorn-render.ts): the old form cracks, the new one rises
           if (e.kind === "gnashmane") { drawGnashmane(ctx, e, s, now, ox, oy, g.presentation); return; } // Gnashmane (gnashmane-render.ts)
           if (e.kind === "sunTitan" || e.kind === "sunLioness") { drawSunTitan(ctx, e, s, now, ox, oy, g.presentation); return; } // the Sun Titan and its lionesses (sun-titan-render.ts)
           if (e.kind === "mireCroc" || e.kind === "ironCroc") { drawCroc(ctx, e, s, now, ox, oy, g.presentation); return; } // the crocodiles (croc-render.ts)

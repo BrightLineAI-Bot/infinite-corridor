@@ -19,7 +19,8 @@
 // preallocated table written each draw, projected into another, and the draw order one preallocated list sorted in place; nothing is
 // allocated per frame. Reduced motion or safe mode (`quiet`): nothing moves with the clock (no flap, no flicker), the figure holds its pose.
 import { drawBeastTells } from "./beast-tells.ts";
-import { REND, REND_VIEW, REND_ART, isRendhorn } from "./rendhorn.ts";
+import { REND, REND_VIEW, REND_ART, BEAST_SHIFT, isRendhorn } from "./rendhorn.ts";
+import { drawPackMonster } from "./monster-render.ts"; // the Questing Beast's own drawing, for the shift between the two (drawBeastShift)
 
 const TAU = Math.PI * 2, U = REND, V = REND_VIEW, A = REND_ART;
 const clamp01 = (v) => v < 0 ? 0 : v > 1 ? 1 : v;
@@ -489,5 +490,73 @@ export function drawRendhornGround(ctx, e, s, now, opts = null) {
     else if (q.kind === 4) { ctx.fillStyle = A.blood; ctx.beginPath(); ctx.arc(cx, cy - s * .5, q.r * s * (.5 + k), 0, TAU); ctx.fill(); }
     else { ctx.strokeStyle = q.kind === 3 ? A.edge : "#b08a60"; ctx.lineWidth = Math.max(1.5, s * .1); ctx.beginPath(); ctx.ellipse(cx, cy, q.r * s * (.3 + .7 * k), q.r * s * (.3 + .7 * k) * .7, 0, 0, TAU); ctx.stroke();
       if (q.kind !== 3) { ctx.fillStyle = "#6a5a44"; for (let i = 0; i < 5; i++) { const a = i * 1.257 + q.x, d = q.r * s * (.4 + .6 * k); ctx.beginPath(); ctx.arc(cx + Math.cos(a) * d, cy + Math.sin(a) * d * .6 - k * s * .4, s * (.1 + .08 * (1 - k)), 0, TAU); ctx.fill(); } } } }
+  ctx.restore(); return true;
+}
+
+
+// ---------------------------------------------------------------- the shift (rendhorn.ts BEAST_SHIFT; rendhorn-hooks.ts beginBeastShift)
+// The Questing Beast becoming the Rendhorn, or the reverse, in both views (Close View draws a shifting beast on its card: close-view-beasts.ts
+// closeViewBeastEligible): the old form shudders as seams of the new one's fire split it (`crack`), bursts in a short flash and a spray of
+// shards of its hide (to `burst`), and the new form rises out of the glow in its place, its own cracks closing as it stands (to 1); on the
+// ground a web of fissures opens under it, the ring is marked (beast-tells.ts), and as it stands the ring heaves out (`after`). The flash
+// is one, under FLASH_LIMITS (pixel-scene.ts: its peak `flash` < .85, its length (burst - crack) × time < 250 ms). Reduced motion or safe
+// mode: no shudder, flash or flying shards; the old form fades as the new one fades in, the cracks held still. Nothing allocated a frame:
+// the cracks and shards are fixed angles hashed from their index, drawn from the clock.
+export const SHIFT_LOOK = f_({
+  cracks: 9, shards: 12, height: 1.55 /* tiles: the body's drawn height its cracks span */, crackW: .05, shardR: .085, flash: .55, quake: .05, rise0: .58, ground: 6,
+  // the fire that splits it: the colours of the form it is becoming (to the Rendhorn: lava and blood-flame; to the Questing Beast: its
+  // furnace red and pale bone)
+  fire: f_({ rendhorn: f_({ glow: "rgba(255,106,30,.42)", core: "#ffd27a", hot: "#ff6a1e", shard: "#2a1b1b" }), questingBeast: f_({ glow: "rgba(255,74,58,.4)", core: "#f2ece0", hot: "#ff4a3a", shard: "#4a4650" }) }),
+});
+const SL = SHIFT_LOOK, crackA = (i) => i * 2.39996 + .4 * Math.sin(i * 7.31), crackL = (i) => .55 + .4 * ((i * 0.618034) % 1);
+function cracks(ctx, gx, gy, H, k, F, quiet, t, w) { // seams from the body's core outward, each with two kinks, grown to `k` of their length
+  if (!(k > .01)) return; const cx = gx, cy = gy - H * .52, ga = ctx.globalAlpha, fl = quiet ? .9 : .78 + .22 * Math.sin(t * 17);
+  for (let pass = 0; pass < 2; pass++) { ctx.strokeStyle = pass ? F.core : F.hot; ctx.globalAlpha = ga * (pass ? .95 : .75) * fl; ctx.lineWidth = Math.max(1, H * SL.crackW * (pass ? .35 : 1) * w); ctx.beginPath();
+    for (let i = 0; i < SL.cracks; i++) { const a = crackA(i), L = crackL(i) * k, ex = Math.cos(a) * H * .3, ey = Math.sin(a) * H * .46, j = ((i * 0.381966) % 1) - .5;
+      ctx.moveTo(cx + ex * .08, cy + ey * .08); const m = Math.min(1, k * 2.2); ctx.lineTo(cx + ex * .4 * m + j * H * .06, cy + ey * .4 * m); if (k > .45) ctx.lineTo(cx + ex * L - j * H * .05, cy + ey * L); }
+    ctx.stroke(); }
+  ctx.globalAlpha = ga; }
+export function drawBeastShift(ctx, e, s, now, ox = 0, oy = 0, pres = null, facing = "down") {
+  const S = e?.beastShift; if (!S || e.dead) return false;
+  const B_ = BEAST_SHIFT, quiet = !!(pres?.reduceMotion || pres?.safeMode), t = quiet ? 0 : now / 1000, k = Math.min(1, (Number(S.t) || 0) / B_.time);
+  const F = SL.fire[e.kind === "questingBeast" ? "questingBeast" : "rendhorn"], H = SL.height * s, gx = (e.x + .5) * s + ox, gy = (e.y + .6) * s + oy, old = e.shiftGhost, ga = ctx.globalAlpha;
+  const kc = Math.min(1, k / B_.crack), kb = k < B_.crack ? 0 : Math.min(1, (k - B_.crack) / (B_.burst - B_.crack)), kr = k < B_.burst ? 0 : (k - B_.burst) / (1 - B_.burst);
+  ctx.save();
+  // the glow welling up under it
+  ctx.fillStyle = F.glow; ctx.globalAlpha = ga * Math.min(1, kc * 1.4) * (1 - kr * .6); ctx.beginPath(); ctx.ellipse(gx, gy - H * .3, H * (.45 + .25 * kb), H * (.6 + .2 * kb), 0, 0, TAU); ctx.fill(); ctx.globalAlpha = ga;
+  // the old form: shuddering as it splits, then gone in the burst (quiet: it fades)
+  if (old && kb < 1) { const q = quiet ? 0 : Math.sin(t * 61) * SL.quake * s * kc, fade = quiet ? 1 - Math.max(kb, kr) : 1 - kb, grow = quiet ? 1 : 1 + kb * .12;
+    ctx.save(); ctx.globalAlpha = ga * fade; ctx.translate(gx, gy); ctx.scale(grow, grow); ctx.translate(-gx, -gy);
+    drawForm(ctx, old, s, now, ox + q, oy, pres, facing); ctx.restore();
+    cracks(ctx, gx + q, gy, H, kc, F, quiet, t, 1 + kb); }
+  // the burst: one short flash and the shards of its hide flying out (never under reduced motion)
+  if (!quiet && kb > 0 && kb < 1) { const fl = SL.flash * Math.sin(kb * Math.PI), cy = gy - H * .5; const g = ctx.createRadialGradient(gx, cy, 0, gx, cy, H * .9); g.addColorStop(0, F.core); g.addColorStop(.35, F.hot); g.addColorStop(1, "rgba(0,0,0,0)"); ctx.globalAlpha = ga * fl; ctx.fillStyle = g; ctx.fillRect(gx - H, cy - H, H * 2, H * 2); ctx.globalAlpha = ga; }
+  if (!quiet && k > B_.crack && k < 1) { const kk = Math.min(1, (k - B_.crack) / (1 - B_.crack)), cy = gy - H * .5;
+    for (let i = 0; i < SL.shards; i++) { const a = crackA(i * 3 + 1), sp = .6 + .5 * ((i * .618) % 1), d = kk * H * sp, x = gx + Math.cos(a) * d, y = cy + Math.sin(a) * d * .7 + kk * kk * H * .9, r = SL.shardR * s * (1.2 - kk * .6);
+      ctx.globalAlpha = ga * (1 - kk); ctx.fillStyle = F.shard; ctx.beginPath(); ctx.moveTo(x - r, y); ctx.lineTo(x, y - r * 1.4); ctx.lineTo(x + r, y + r * .3); ctx.closePath(); ctx.fill(); ctx.strokeStyle = F.hot; ctx.lineWidth = Math.max(.8, r * .35); ctx.stroke(); }
+    ctx.globalAlpha = ga; }
+  // the new form rising out of it, its cracks closing (quiet: it fades in, standing)
+  if (k >= B_.burst || !old) { const rise = old ? kr : k, sy = quiet ? 1 : lerp(SL.rise0, 1, 1 - (1 - rise) * (1 - rise)), a = quiet ? Math.max(.15, rise) : Math.min(1, .3 + rise * 1.4);
+    ctx.save(); ctx.globalAlpha = ga * a; ctx.translate(gx, gy); ctx.scale(1 + (1 - sy) * .25, sy); ctx.translate(-gx, -gy); drawForm(ctx, e, s, now, ox, oy, pres, facing); ctx.restore();
+    cracks(ctx, gx, gy - H * (1 - sy) * .2, H * sy, 1 - rise, F, quiet, t, 1.3 - rise); }
+  ctx.restore(); return true;
+}
+// One form, as the field draws it: the Rendhorn by its own figure, the Questing Beast by the pack's (monster-render.ts), shifted by ox, oy.
+function drawForm(ctx, q, s, now, ox, oy, pres, facing) {
+  if (isRendhorn(q)) return drawRendhorn(ctx, q, s, now, ox, oy, pres);
+  const x = q.x, y = q.y; q.x = x + ox / s; q.y = y + oy / s; try { return drawPackMonster(ctx, q, s, now, q.ai?.facing || facing); } finally { q.x = x; q.y = y; }
+}
+// Its ground while it shifts: the web of fissures opening under it, the ring marked (beast-tells.ts), then the ring heaving out.
+export function drawBeastShiftGround(ctx, e, s, now, opts = null) {
+  const S = e?.beastShift; if (!S || e.dead) return false;
+  const B_ = BEAST_SHIFT, quiet = !!opts?.quiet, t = quiet ? 0 : now / 1000, k = Math.min(1, (Number(S.t) || 0) / B_.time), F = SL.fire[e.kind === "questingBeast" ? "questingBeast" : "rendhorn"];
+  S_ = s; OX = 0; OY = 0; const c = scr(e.x, e.y, 0), cx = c.x, cy = c.y, R = B_.ring.r * s, ga = ctx.globalAlpha; ctx.save(); ctx.lineCap = "round";
+  if (e.rhShiftFx?.marks) drawBeastTells(ctx, e.rhShiftFx.marks, "rendhorn", s, now, quiet);
+  const open = Math.min(1, k * 1.6) * (S.t > B_.time ? Math.max(0, 1 - (S.t - B_.time) / B_.after) : 1), fl = quiet ? .85 : .75 + .25 * Math.sin(t * 9);
+  for (let pass = 0; pass < 2; pass++) { ctx.strokeStyle = pass ? F.core : F.hot; ctx.globalAlpha = ga * open * fl * (pass ? .8 : .6); ctx.lineWidth = Math.max(1, s * (pass ? .025 : .07)); ctx.beginPath();
+    for (let i = 0; i < SL.ground; i++) { const a = i * TAU / SL.ground + .35 * Math.sin(i * 3.7), L = R * (.45 + .35 * ((i * .618) % 1)) * open, j = .25 * Math.sin(i * 5.1);
+      ctx.moveTo(cx + Math.cos(a) * s * .3, cy + Math.sin(a) * s * .15); ctx.lineTo(cx + Math.cos(a + j) * L * .55, cy + Math.sin(a + j) * L * .55 * .5); ctx.lineTo(cx + Math.cos(a - j * .5) * L, cy + Math.sin(a - j * .5) * L * .5); }
+    ctx.stroke(); }
+  if (S.t > B_.time) { const w = Math.min(1, (S.t - B_.time) / B_.after), r = R * (.25 + .85 * w); ctx.globalAlpha = ga * (1 - w); ctx.strokeStyle = "#c9a070"; ctx.lineWidth = Math.max(2, s * .3 * (1 - w * .6)); ctx.beginPath(); ctx.ellipse(cx, cy, r, r * .5, 0, 0, TAU); ctx.stroke(); ctx.strokeStyle = F.core; ctx.lineWidth = Math.max(1, s * .07); ctx.stroke(); }
   ctx.restore(); return true;
 }

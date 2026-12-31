@@ -243,6 +243,6 @@ export function closeViewBeastSpec(e) { return e?.thrall ? CLOSE_VIEW_BEASTS.mac
 export function closeViewBeastEligible(e, scene = null) {
   const spec = e ? closeViewBeastSpec(e) : null; // a machine thrall: its own entry (closeViewBeastSpec)
   return !!e && !!spec && (!!e.thrall || Object.hasOwn(CLOSE_VIEW_BEASTS, e.kind)) && !e.dead && e.hp > 0 && !e.hidden && !e.gloomVeil && !e.illusion
-    && !e.mount && !e.astralAllyOf && !e.seaKind && !e.foundryForm && spec.eligible?.(e, scene) !== false;
+    && !e.mount && !e.astralAllyOf && !e.seaKind && !e.foundryForm && !e.beastShift /* the Questing Beast <-> Rendhorn shift (rendhorn-render.ts drawBeastShift): its card shows the change */ && spec.eligible?.(e, scene) !== false;
 }
 export { BEAST_SLOT };
