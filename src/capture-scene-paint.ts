@@ -312,3 +312,35 @@ export function* paintMasses(scene, spec) {
   }
   return { ...scene, layers };
 }
+
+// ------------------------------------------------------------------ pass 4 helpers (additive)
+// A painted body stamped into a grid of palette names at (ox, oy): a backdrop built from several paintings.
+export function stampBody(out, W, H, b, ox = 0, oy = 0) {
+  for (let y = 0; y < b.h; y++) { const gy = y + oy; if (gy < 0 || gy >= H) continue;
+    for (let x = 0; x < b.w; x++) { const gx = x + ox, v = b.grid[y * b.w + x]; if (v < 0 || gx < 0 || gx >= W) continue; out[gy * W + gx] = b.names[v]; } }
+}
+// A grid of palette names as a painted body (bodyActor's input), so a painted backdrop piece can move as an image.
+export function gridBody(grid, W, H) {
+  const names = [], seen = new Map(), out = new Int16Array(W * H).fill(-1);
+  for (let p = 0; p < W * H; p++) { const nm = grid[p]; if (!nm) continue; let i = seen.get(nm); if (i === undefined) { i = names.length; names.push(nm); seen.set(nm, i); } out[p] = i; }
+  return { w: W, h: H, grid: out, names };
+}
+// Boards in a polygon (a plank wall, a door, a roof seen from below): boards `pw` pixels wide along x (or along y with
+// `across: true`), each its own value, grained along its length, a dark gap between them; `light` [{ x, y, r, k }] pools
+// of light; `rim` a colour on the polygon's edge pixels that face `rimDir` (the light beyond an opening).
+export function paintPlanks(out, W, H, pts, ramp, o = {}) {
+  const n = ramp.length, pw = o.pw || 8, seed = o.seed || 1, base = o.value ?? .3, gain = o.gain ?? .25;
+  let bx0 = 1e9, by0 = 1e9, bx1 = -1e9, by1 = -1e9; for (const [x, y] of pts) { bx0 = Math.min(bx0, x); by0 = Math.min(by0, y); bx1 = Math.max(bx1, x); by1 = Math.max(by1, y); }
+  for (let y = Math.max(0, Math.floor(by0)); y <= Math.min(H - 1, Math.ceil(by1)); y++) for (let x = Math.max(0, Math.floor(bx0)); x <= Math.min(W - 1, Math.ceil(bx1)); x++) {
+    if (!inPoly(pts, x + .5, y + .5)) continue;
+    const u = o.across ? y : x, w = o.across ? x : y, j = Math.floor((u + (o.offset || 0)) / pw), f = (u + (o.offset || 0)) - j * pw;
+    let v = base + (vnoise(j * 3.7, .5, seed) - .5) * gain + (vnoise(u / 1.3, w / 9, seed + 3) - .5) * .22 + (vnoise(u / 6, w / 30, seed + 5) - .5) * .12;
+    if (o.light) for (const L of o.light) { const dd = Math.hypot((x - L.x) / (L.sx || 1), (y - L.y) / (L.sy || 1)); if (dd < L.r) v += L.k * (1 - dd / L.r) ** 2; }
+    let lv = Math.floor(cl(v) * (n - 1) + .5 + (bay(x, y) - .5) * (o.dither ?? .5)); lv = Math.max(0, Math.min(n - 1, lv));
+    if (f < 1) lv = 0; else if (f < 2 && o.bevel !== false) lv = Math.min(n - 1, lv + 1);
+    if (o.knots && vnoise(x / 2, y / 2, seed + 9) > .86) lv = Math.max(0, lv - 1);
+    out[y * W + x] = ramp[lv];
+  }
+  if (o.rim) { const [rx, ry] = o.rimDir || [0, -1]; for (let y = Math.max(0, Math.floor(by0)); y <= Math.min(H - 1, Math.ceil(by1)); y++) for (let x = Math.max(0, Math.floor(bx0)); x <= Math.min(W - 1, Math.ceil(bx1)); x++) {
+    if (!inPoly(pts, x + .5, y + .5)) continue; const qx = x + rx, qy = y + ry; if (!inPoly(pts, qx + .5, qy + .5)) out[y * W + x] = o.rim; } }
+}
