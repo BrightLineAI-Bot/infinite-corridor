@@ -318,3 +318,28 @@ test('the froth: large bubbles all along the rim, and a few trails streaming off
   // deterministic
   assert.deepEqual([...muralMoldGrowth(disc(8).map((c) => ({ ...c }))).cells], [...large.cells]);
 });
+
+test('the froth swells and thins round the rim, grows with the explored area, and breaks off in rafts within its band', () => {
+  const M = MURAL.mold, H = M.mesh;
+  const disc = (R) => { const o = []; for (let y = -R; y <= R; y++) for (let x = -R; x <= R; x++) if (Math.hypot(x, y) <= R + .3) o.push({ px: x, py: y, explored: 1 }); return o; };
+  const K = [-.9238795325, .3826834323, .4142135623];
+  const oct = (x, y) => { let px = Math.abs(x), py = Math.abs(y), d = K[0] * px + K[1] * py; if (d < 0) { px -= 2 * d * K[0]; py -= 2 * d * K[1]; } d = -K[0] * px + K[1] * py; if (d < 0) { px += 2 * d * K[0]; py -= 2 * d * K[1]; } const cx = Math.max(-K[2] * .5, Math.min(K[2] * .5, px)); px -= cx; py -= .5; return Math.hypot(px, py) * Math.sign(py); };
+  const cells = disc(6), on = new Set(cells.map((c) => c.px + ',' + c.py)), dist = (X, Y) => { let b = 9; for (let j = Math.round(Y) - 2; j <= Math.round(Y) + 2; j++) for (let i = Math.round(X) - 2; i <= Math.round(X) + 2; i++) if (on.has(i + ',' + j)) b = Math.min(b, oct(X - i, Y - j)); return b; };
+  const G = muralMoldGrowth(cells);
+  // depth varies: the froth's outermost reach in each of 16 sectors round the centre is not one even band
+  const reach = new Array(16).fill(0);
+  for (let i = 0; i < G.bubbleCount; i++) { const X = G.cells[i * 3], Y = G.cells[i * 3 + 1], s = Math.floor(((Math.atan2(Y, X) + Math.PI) / (2 * Math.PI)) * 16) % 16; reach[s] = Math.max(reach[s], dist(X, Y) + G.cells[i * 3 + 2]); }
+  assert.ok(Math.max(...reach) - Math.min(...reach) > .12, `froth reach by sector ${reach.map((v) => v.toFixed(2)).join(' ')}`);
+  // the amount grows with the explored area, within caps
+  const counts = [2, 4, 6].map((R) => muralMoldGrowth(disc(R)).bubbleCount);
+  assert.ok(counts[0] < counts[1] && counts[1] < counts[2] && counts[2] <= H.maxCells, `bubbles ${counts.join(' < ')}`);
+  // rafts: a few on a large region, none needed on a tiny one, all within the band, none overlapping anything
+  assert.ok(G.raftCount >= 1 && G.raftCount <= H.maxRafts, `rafts ${G.raftCount}`);
+  for (let i = G.raftStart * 3; i < G.trailStart * 3; i += 3) { const d = dist(G.cells[i], G.cells[i + 1]); assert.ok(d - G.cells[i + 2] >= M.pad + M.tube / 2 + H.gap - 1e-4 && d + G.cells[i + 2] <= M.pad + H.reach + 1e-4, `raft bubble at ${d.toFixed(3)}`); }
+  const gapOf = (a, b) => H.gapMin + H.gapK * (a + b) / 2;
+  for (let i = 0; i < G.trailStart; i++) for (let j = i + 1; j < G.trailStart; j++) { const dx = G.cells[i * 3] - G.cells[j * 3], dy = G.cells[i * 3 + 1] - G.cells[j * 3 + 1]; if (Math.abs(dx) > .3 || Math.abs(dy) > .3) continue;
+    assert.ok(Math.hypot(dx, dy) >= G.cells[i * 3 + 2] + G.cells[j * 3 + 2] + gapOf(G.cells[i * 3 + 2], G.cells[j * 3 + 2]) - 1e-6, 'overlap'); }
+  // deterministic and bounded
+  assert.deepEqual([...muralMoldGrowth(disc(6).map((c) => ({ ...c }))).cells], [...G.cells]);
+  const big = muralMoldGrowth(walk(500, 9)); assert.ok(big.bubbleCount <= H.maxCells && big.raftCount <= H.maxRafts && big.trailCount <= H.maxTrails);
+});
