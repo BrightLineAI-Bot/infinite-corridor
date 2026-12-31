@@ -48,6 +48,23 @@ Every scene needs all of these.
    - Creatures are lit, shaded volumes with texture, rim light, specular glints on eyes, horns and teeth, and a selective dark outline on the shadow side only.
    - They are faithful, upgraded versions of their in-game Standard View model: same colours, silhouette, body plan and signature features. Do not invent new designs.
 
+## Creature tone (Tim, 2026-12-31)
+
+**Nothing is cute.** Every creature is majestic, regal, terrifying, godlike, wild and feral.
+- **Who they are:** none of them exist to impress anyone. They live their own lives, almost trapped in the Corridor. Each is essentially a wayfarer of its own species; some are kings and queens, some the great wise elders of their kind.
+- **How to show it:** low camera angles, slow deliberate motion, eyes that know you, scale, and creatures that own their space.
+- **The exceptions:** the Aeromantle and Thunderbelly may carry a hint of charm, and even they stay dignified.
+
+**Art direction that serves this:**
+- **Staging:** dusk, night, storm, fog or backlight, never flat midday. A creature is mostly a strong silhouette with a hot rim light and a few lit planes, with the rest falling into shadow and mist.
+- **Setting:** creatures sit in big environments, framed by dark foreground masses.
+- **Close-ups:** only on lit detail.
+- **Restraint:** understatement often beats showing everything. The Doom Chaser is only its eyes in the dark; the player has fought it and knows what it is.
+- **Anatomy:** one continuous, weighty body. Never disjointed parts, inflated tubes or smooth balloon shapes.
+
+**Mood references Tim has named.** Take mood and pose from them; never copy a design.
+- The Questing Beast: Nosferatu Zodd from *Berserk*, a bestial demonic warrior-beast with hunched power, horns and a vast wing span.
+
 ## Process
 
 1. **Reference.** Before drawing a creature, render it with the game's own Standard View draw function and keep that render as a reference crop.
