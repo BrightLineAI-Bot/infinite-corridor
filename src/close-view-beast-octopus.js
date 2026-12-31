@@ -10,12 +10,12 @@
 // Emissive channels: 1 the lamps; 2 the laser (sleeve strip and lens); 3 the halos (two-sided, dithered: the jet and the lens's flare;
 // drawn only while one shows); 4 the siphon's rings and the plates' glow. Meshes are built once per tier and cached; a frame writes only
 // the bones. No allocation per frame. Nothing here changes timing, damage, reach or targeting.
-import { OCTO } from "./great-octopus.js?v=r1543-3958daee02a5";
-import { octoHeading } from "./octopus-moves.js?v=r1543-3958daee02a5";
-import { octoJoints, createOctoStore, OCTO_JOINTS, OJ, ARM_COUNT, ARM_POINTS, OCTO_ARMS, OCTO_RIG, STORE, armJoint } from "./octopus-rig.js?v=r1543-3958daee02a5";
-import { OCTO_ART } from "./octopus-render.js?v=r1543-3958daee02a5";
-import { defineSkeleton, createPose, resetPose, setWorldAxes, resolveBone, writeSkin, meshBuilder, clamp01, kick, TIER_DETAIL } from "./close-view-beast-rig.js?v=r1543-3958daee02a5";
-import { lerpHex } from "./close-view-beast-worm.js?v=r1543-3958daee02a5";
+import { OCTO } from "./great-octopus.js?v=r1555-5360701f15ee";
+import { octoHeading } from "./octopus-moves.js?v=r1555-5360701f15ee";
+import { octoJoints, createOctoStore, OCTO_JOINTS, OJ, ARM_COUNT, ARM_POINTS, OCTO_ARMS, OCTO_RIG, STORE, armJoint } from "./octopus-rig.js?v=r1555-5360701f15ee";
+import { OCTO_ART } from "./octopus-render.js?v=r1555-5360701f15ee";
+import { defineSkeleton, createPose, resetPose, setWorldAxes, resolveBone, writeSkin, meshBuilder, clamp01, kick, TIER_DETAIL } from "./close-view-beast-rig.js?v=r1555-5360701f15ee";
+import { lerpHex } from "./close-view-beast-worm.js?v=r1555-5360701f15ee";
 
 const hex = (s) => parseInt(String(s).slice(1), 16);
 const A = OCTO_ART;

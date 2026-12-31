@@ -2,9 +2,9 @@
 // Double Major (2026-12-12): Ember Form in either active-skill slot. A local copy of items.ts activeSkill: importing items.ts here
 // pulls its whole graph into the Close View cut path (moonbeam-close-cuts measures that path's heap).
 const emberRecord = (save) => { const m = save?.magicSkills; if (!m) return null; const a = m.active; if (a && a.id === "ember-form" && Number(a.remaining) > 0) return a; const b = m.active2; return b && b.id === "ember-form" && Number(b.remaining) > 0 ? b : null; };
-import { TOOL_ACTION_TIMING, TOOL_USE_STARTUP_MS } from './action-motion.js?v=r1543-3958daee02a5';
-import { PRIMARY_SWINGS, swingStep, sampleSwing } from './melee-swing.js?v=r1543-3958daee02a5';
-import { WHIP_MOTION } from './drivers-whip.js?v=r1543-3958daee02a5'; // the whip's Close View clock (its cock, crack and follow-through shares)
+import { TOOL_ACTION_TIMING, TOOL_USE_STARTUP_MS } from './action-motion.js?v=r1555-5360701f15ee';
+import { PRIMARY_SWINGS, swingStep, sampleSwing } from './melee-swing.js?v=r1555-5360701f15ee';
+import { WHIP_MOTION } from './drivers-whip.js?v=r1555-5360701f15ee'; // the whip's Close View clock (its cock, crack and follow-through shares)
 const RIGHT_HAND = Object.freeze({ grip: 'leftSocket', free: 'rightSocket' });
 const LEFT_HAND = Object.freeze({ grip: 'rightSocket', free: 'leftSocket' });
 // Close View held gear, presentation only (Tim, 2026-11-11: every sword in the left hand,
@@ -31,6 +31,7 @@ export const CLOSE_VIEW_HELD_GEAR = Object.freeze({
   'verge-cleaver': Object.freeze({ hand: 'left', scale: 1, grip: 'one' }),
   'quandrix-staff': Object.freeze({ hand: 'left', scale: 1, grip: 'one' }), // a primary: held where every primary is (2026-11-13)
   'cinder-pike': Object.freeze({ hand: 'left', scale: 1, grip: 'pike' }),
+  'charnel-censer': Object.freeze({ hand: 'left', scale: 1, grip: 'one' }), // the Charnel Censer (2026-12-30): one-handed, where every primary is
   'rampart-staff': Object.freeze({ hand: 'left', scale: 1, grip: 'pike' }), // the Rampart Staff (2026-12-18): a Bo staff in both hands, the pike's frame
   'drivers-whip': Object.freeze({ hand: 'left', scale: 1, grip: 'one' }), // the Driver's Whip (2026-11-29): one-handed, where every primary is
   'sentinel-rig': Object.freeze({ hand: 'left', scale: 1, grip: 'one' }), // the Sentinel Rig (2026-11-30): its control bracer on the primary hand; the arms ride on her back (close-view.ts)
@@ -544,7 +545,7 @@ export function closeViewSwimPhases(gaitRadians, clockMs, reducedMotion, out) {
   out[0] = (a % 1 + 1) % 1; out[1] = (b % 1 + 1) % 1; return out;
 }
 export function playerFormModelKey(form,held='melee') {
-  const profile=['salvage-blade','trephining-blade','rampart-staff','cinder-pike','verge-cleaver','quandrix-staff','fourfold-daggers','drivers-whip','sky-hammer','sentinel-rig','moonbeam','moonphase'/* Tim, 2026-12-11: the Moon Phase (either form) in the robot or the power suit held nothing, so its swings were not seen */].includes(held)?'melee':CANONICAL_TOOL_FORM_PROFILE[held]||held;
+  const profile=['salvage-blade','trephining-blade','rampart-staff','charnel-censer','cinder-pike','verge-cleaver','quandrix-staff','fourfold-daggers','drivers-whip','sky-hammer','sentinel-rig','moonbeam','moonphase'/* Tim, 2026-12-11: the Moon Phase (either form) in the robot or the power suit held nothing, so its swings were not seen */].includes(held)?'melee':CANONICAL_TOOL_FORM_PROFILE[held]||held;
   return form&&PLAYER_HELD_PROFILES.includes(profile)?`${form.kind}:${profile}`:form?.kind||null;
 }
 

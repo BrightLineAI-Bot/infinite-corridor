@@ -4,14 +4,14 @@
 // Travellers: groups of people (some mounted) walk the trails or wander a section, stop when the Wayfarer comes near,
 // and talk. Peddlers trade. Old Quillon, a wandering cartographer, gives one errand at a time; finish it and the next
 // time you meet him he pays and hands you the next.
-import { hashSeed, rng, pick, byHash } from "./random.js?v=r1543-3958daee02a5";
-import { LETHAL_KINDS } from "./landscape.js?v=r1543-3958daee02a5";
-import { hamletRoll } from "./settlements.js?v=r1543-3958daee02a5";
-import { RECITERS, RECITATIONS } from "./recitations.js?v=r1543-3958daee02a5";
-import { ELDERS, ELDER_NAME, elderPlan } from "./elders.js?v=r1543-3958daee02a5";
-import { INFINITE_TRIO, TRIO_KIND, trioPlan, trioCrystalObject } from "./infinite-trio.js?v=r1543-3958daee02a5";
-import { saveFrame, frameFor } from "./journey-start.js?v=r1543-3958daee02a5";
-import { READINGS, readingAt, nextReadingLine, hearLine, heardLine, bookPieces, ensureLore, discoverReading, readingKnown } from "./lore.js?v=r1543-3958daee02a5";
+import { hashSeed, rng, pick, byHash } from "./random.js?v=r1555-5360701f15ee";
+import { LETHAL_KINDS } from "./landscape.js?v=r1555-5360701f15ee";
+import { hamletRoll } from "./settlements.js?v=r1555-5360701f15ee";
+import { RECITERS, RECITATIONS } from "./recitations.js?v=r1555-5360701f15ee";
+import { ELDERS, ELDER_NAME, elderPlan } from "./elders.js?v=r1555-5360701f15ee";
+import { INFINITE_TRIO, TRIO_KIND, trioPlan, trioCrystalObject } from "./infinite-trio.js?v=r1555-5360701f15ee";
+import { saveFrame, frameFor } from "./journey-start.js?v=r1555-5360701f15ee";
+import { READINGS, readingAt, nextReadingLine, hearLine, heardLine, bookPieces, ensureLore, discoverReading, readingKnown } from "./lore.js?v=r1555-5360701f15ee";
 
 export const TRAVEL_VERSION = 1;
 export const TRAVEL = { reciterChance: 0.12, trailChance: 0.08, trailNearTown: 0.6, groupChance: 0.2, groupChanceOnTrail: 0.42, minDepth: 1, speed: 1.15, pauseRadius: 2.4, spacing: 0.9, wandererChance: 0.07, wandererChanceReady: 0.22 };

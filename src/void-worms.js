@@ -16,8 +16,8 @@
 // or save field changes beyond the creature's own `inkKit` / `inkRide` marks.
 // Bounded: balls, rings and beams are ordinary pack effects (monster-pack.ts PACK_EFFECT_CAP), each with an area air cap; decoys
 // have an area cap and a short life; all go with their owner (a dead or missing creature's ink is gone the next tick). No Math.random.
-import { hypot2 } from "./close-view-mesh.js?v=r1543-3958daee02a5";
-import { hashSeed } from "./random.js?v=r1543-3958daee02a5";
+import { hypot2 } from "./close-view-mesh.js?v=r1555-5360701f15ee";
+import { hashSeed } from "./random.js?v=r1555-5360701f15ee";
 
 const K = (a) => Object.freeze(a);
 export const VOID_WORM = Object.freeze({
@@ -58,7 +58,14 @@ export const VOID_WORM_KINDS = Object.freeze(Object.keys(VOID_WORM.kits));
 export const VOID_WORM_MOVES = Object.freeze(["inkVolley", "inkRings", "inkBeam", "inkMirage"]);
 export const VOID_WORM_EFFECTS = Object.freeze(["inkBall", "inkRing", "inkBeam"]);
 export const isVoidWorm = (e) => !!e && Object.hasOwn(VOID_WORM.kits, e.kind);
-export const inkyFoe = (e) => !!e && (isVoidWorm(e) || !!e.farInk);
+// Specials keep their own fights (release 1543 review: the Hoopwarden, a graveLantern flagged `hoopwarden`, took the ink kit): any foe
+// carrying one of these flags is never inky. The list follows blood-bus.ts BLOOD_EMPOWER.never, plus the Wayfarer-tuned and the Hoop.
+export const VOID_WORM_NEVER = Object.freeze(["hoopwarden", "hoopOf", "wayfarerTuned", "boss", "worldBeast", "questingBeast", "stalker", "hitchcrown", "hitchHostOf",
+  "eliteId", "elite", "domainBoss", "domainManifestation", "pentBoss", "farArrayBoss", "farArraySummon", "gatePredator", "fracWarden", "marginWarden",
+  "mireHeart", "deepLair", "riteBeast", "hordeOf", "packGuardian", "apertureEncounter", "buildingGuardian", "keyKeeper", "objectiveId", "viewportHuntId",
+  "huntInstanceId", "arenaId", "skyEcho", "dungeonRole", "kinJoinOf", "thrallReinforce", "watcherBoss", "listenerBoss"]);
+const inkSpecial = (e) => { for (let i = 0; i < VOID_WORM_NEVER.length; i++) if (e[VOID_WORM_NEVER[i]]) return true; return false; };
+export const inkyFoe = (e) => !!e && !inkSpecial(e) && (isVoidWorm(e) || !!e.farInk);
 const isInk = (f) => f.kind === "inkBall" || f.kind === "inkRing" || f.kind === "inkBeam";
 
 // An inky pack creature takes its kit on its first frame (and a creature of an older kit this one), once (`inkKit`). A decoy keeps

@@ -9,12 +9,12 @@
 // Physical weapons stay physical: every blow goes through game.artBlow (the melee glyphs, glyphHit, the Wayfarer's damage
 // scale); foes that hold their ground (WEAPON_ARTS.anchored) take the blow but are never knocked. Bounded: fixed pools made
 // once and reused (the oldest gives way when full), nothing allocated per frame. The Iron Fists' awakened kick is no longer
-// run here (2026-11-13): it is the fourth step of their combo (game.ts fistPunch), and Ki Blast's ground slam was game.js?v=r1543-3958daee02a5's (retired 2026-11-29). A reload drops all of it; a new area drops
+// run here (2026-11-13): it is the fourth step of their combo (game.ts fistPunch), and Ki Blast's ground slam was game.js?v=r1555-5360701f15ee's (retired 2026-11-29). A reload drops all of it; a new area drops
 // what is in play; a rune's foe gone drops the rune. Reduced motion and safe mode stop the turning and pulsing.
-import { unharmablePerson } from "./townsfolk.js?v=r1543-3958daee02a5"; // Tim (2026-11-20): no non-hostile person can be harmed
-import { AWAKENED_ARTS, WEAPON_ARTS, awakenedFor, awakenedUp } from "./weapon-arts.js?v=r1543-3958daee02a5";
-import { relicStatusDamage, relicStatusDuration } from "./relic-armor.js?v=r1543-3958daee02a5"; // the Timemaster's Garb: a Spell Rune waits longer; the Fissure's lava crack
-import { spawnCrippleClone } from "./drivers-whip.js?v=r1543-3958daee02a5"; // the Driver's Whip's Cripple clones (their own fixed pool, game.crippleClones)
+import { unharmablePerson } from "./townsfolk.js?v=r1555-5360701f15ee"; // Tim (2026-11-20): no non-hostile person can be harmed
+import { AWAKENED_ARTS, WEAPON_ARTS, awakenedFor, awakenedUp } from "./weapon-arts.js?v=r1555-5360701f15ee";
+import { relicStatusDamage, relicStatusDuration } from "./relic-armor.js?v=r1555-5360701f15ee"; // the Timemaster's Garb: a Spell Rune waits longer; the Fissure's lava crack
+import { spawnCrippleClone } from "./drivers-whip.js?v=r1555-5360701f15ee"; // the Driver's Whip's Cripple clones (their own fixed pool, game.crippleClones)
 
 const M = AWAKENED_ARTS.moves, P = AWAKENED_ARTS.pools;
 const enemyBodyRadius = (e) => Math.max(.28, Number(e?.bodyRadius) || .38); // combat.ts enemyBodyRadius, restated (a leaf)
@@ -63,10 +63,11 @@ function toSegment(px, py, x0, y0, x1, y1) {
 // How far a line from (x, y) along (dx, dy) runs before a wall, up to `length` (quarter-tile steps).
 function reach(game, x, y, dx, dy, length) { let d = 0; while (d + .25 <= length + 1e-9 && game.artOpen(x + dx * (d + .25), y + dy * (d + .25))) d += .25; return d; }
 // Every foe within `width` of the segment takes `amount`; knocked away from its nearest point (or along `kx, ky`).
-function strikeLine(game, x0, y0, x1, y1, width, amount, now, stun, knock) {
+// `imbue` false: damage over time (the Fissure's lava), which carries no Imbue Weapon (game.ts artBlow).
+function strikeLine(game, x0, y0, x1, y1, width, amount, now, stun, knock, imbue = true) {
   let n = 0; for (const e of game.enemies) {
     if (!hittable(e) || toSegment(fx(e), fy(e), x0, y0, x1, y1) > width + extra(e)) continue;
-    game.artBlow(e, amount, now, stun, AT.x, AT.y, knock); n++;
+    game.artBlow(e, amount, now, stun, AT.x, AT.y, knock, imbue); n++;
   } return n;
 }
 function burst(game, x, y, r, amount, now, stun, knock) {
@@ -146,7 +147,7 @@ export function tickAwakenedArts(game, dt, now) {
       if (F.up) { F.lava = true; F.left = FA.up.life * relicStatusDuration(game.save) /* the Timemaster's Garb: once, as the crack opens */; F.tick = FA.up.tick; } else F.on = false;
     } else {
       F.left -= dt; F.tick -= dt;
-      while (F.tick <= 0 && F.left > -1e-9) { strikeLine(game, F.x0, F.y0, F.x1, F.y1, FA.width, F.power * FA.up.share * relicStatusDamage(game.save) /* the Garb: a ground field's damage over time */, now, 0, 0); F.tick += FA.up.tick; }
+      while (F.tick <= 0 && F.left > -1e-9) { strikeLine(game, F.x0, F.y0, F.x1, F.y1, FA.width, F.power * FA.up.share * relicStatusDamage(game.save) /* the Garb: a ground field's damage over time */, now, 0, 0, false); F.tick += FA.up.tick; }
       if (F.left <= 0) F.on = false;
     }
   }

@@ -2,8 +2,8 @@
 // damage and presentation hooks. All time below is elapsed simulation seconds; pause never advances it.
 // save.moonbeam is the durable resource record (normalised in items/types). Runtime owns finite pools,
 // accepted power/form snapshots, per-phase hit ledgers and the paid-use ledger; secondary attacks never generate resources.
-import { ladderPerfect, perfectMul, perfectMessage } from './charge-ring.js?v=r1543-3958daee02a5'; // the shared perfect window (a leaf; 2026-12-16)
-import { MOONFALL, moonfallHud, moonlitHit, moonfallRelease, tickMoonfall, clearMoonfall, savedMoonfall, restoreMoonfall } from './moonfall.js?v=r1543-3958daee02a5'; // Moonfall (2026-12-28): moonlit stacks, the pull and the falling moon (a leaf)
+import { ladderPerfect, perfectMul, perfectMessage } from './charge-ring.js?v=r1555-5360701f15ee'; // the shared perfect window (a leaf; 2026-12-16)
+import { MOONFALL, moonfallHud, moonlitHit, moonfallRelease, tickMoonfall, clearMoonfall, savedMoonfall, restoreMoonfall } from './moonfall.js?v=r1555-5360701f15ee'; // Moonfall (2026-12-28): moonlit stacks, the pull and the falling moon (a leaf)
 export const MOONBEAM = Object.freeze({
   key: 'primary-moonbeam', name: 'Moon Phase', damageType: 'magic', passive: 'rephrase', version: 1,
   gauge: Object.freeze({ max: 100, tap: 5, light: 9, medium: 13, full: 18 }), uses: 10,
@@ -102,7 +102,7 @@ function action(g, now, d, move, form = durable(g).uses > 0 ? 'great' : 'rapier'
   const k = moonbeamState(g), u = unit(g.moonbeamAim?.(d) || d), c = centre(g);
   const scale = clamp(g.moonbeamChargeScale?.(M.hold.full) ?? g.chargeQuicken?.(M.hold.full), .1, 1, 1);
   const times = { grace: M.hold.grace * scale, light: M.hold.light * scale, medium: M.hold.medium * scale, full: M.hold.full * scale, safe: M.hold.safe * scale };
-  return { id: ++k.seq, move, form, dx: u.x, dy: u.y, x: c.x, y: c.y, power: clamp(g.moonbeamPower?.(now), 0, 1e9, 1),
+  return { id: ++k.seq, move, form, dx: u.x, dy: u.y, x: c.x, y: c.y, power: clamp(g.moonbeamPower?.(now), 0, 1e9, 1), imbue: clamp(g.moonbeamImbue?.(now), 0, 1e9, 0),
     times, finalShare: Math.min(M.breath.cap, 1 + (1 - scale) * M.breath.perSavedFraction),
     rephrase: rep(g), age: 0, rr: 0, phase: 0, hits: [], credit: [], tapCredited: false, origin: 'direct', committed: false, spent: false,
     useBefore: 0, fullRefundEligible: false, fullRefundPaid: false };
@@ -172,7 +172,8 @@ function hit(g, a, e, share, now, phase, kind = 'direct', max = 1, repeatDamage 
   const context = { origin: kind, direct, proc: kind === 'direct' && prior === 0, phase, actionId: a.id, rr: kind === 'direct' ? a.rr : 0,
     echo: kind === 'echo' || kind === 'rephrase', clone: kind === 'clone', x: a.x, y: a.y };
   const held = a.form === 'rapier' && awake(g) && finite(durable(g).gauge) >= M.gauge.max ? 1 + M.fullGauge.damage : 1; // the full gauge held (MOONBEAM.fullGauge)
-  const actual = Math.max(0, finite(g.moonbeamBlow?.(e, a.power * share * held * (repeatDamage ? 1 : amount), now, context)));
+  const imbue = finite(a.imbue) * Math.min(1, share); // Imbue Weapon: one share a whole blow, less for a lesser one (moonbeamImbue)
+  const actual = Math.max(0, finite(g.moonbeamBlow?.(e, (a.power * share * held + imbue) * (repeatDamage ? 1 : amount), now, context)));
   if (!(actual > 0)) return 0;
   moonlitHit(g, e); // Moonfall (moonfall.ts): every Moon Phase hit lays a moonlit stack
   if (direct) spend(g, a);
@@ -684,6 +685,7 @@ function validAction(raw) {
   a.id = Math.floor(clamp(a.id, 0, 1e12)); a.age = clamp(a.age, 0, 10); a.rr = clamp(a.rr, 0, 1e12); a.phase = clamp(a.phase, 0, 100);
   a.times = { ...(plain(a.times) ? a.times : {}), ...Object.fromEntries(['grace', 'light', 'medium', 'full', 'safe'].map(key => [key, clamp(a.times?.[key], M.hold[key] * .1, M.hold[key], M.hold[key])])) };
   a.finalShare = clamp(a.finalShare, 1, M.breath.cap, 1);
+  a.imbue = clamp(a.imbue, 0, 1e9, 0); // Imbue Weapon's share snapshotted at the press (absent in older runtimes: none)
   a.perfect = a.perfect === true; // a perfect release's power was raised once, at the release; kept as saved
   a.useBefore = Math.floor(clamp(a.useBefore, 0, M.uses)); a.fullRefundEligible = a.fullRefundEligible === true; a.fullRefundPaid = a.fullRefundPaid === true;
   // Before whiffs went free, admission both committed and paid, so an old action without `committed` that says

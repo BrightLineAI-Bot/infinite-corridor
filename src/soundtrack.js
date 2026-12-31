@@ -11,7 +11,7 @@
 //   is stopped when its note ends and its nodes disconnected when it has. One noise buffer and one reverb impulse are
 //   built once, never per note.
 // - Muted means nothing is scheduled at all. It never reads or writes game state.
-import { SONGS, STINGERS, WINDS, stepToSemi, chordSemis, pc, MODES } from "./soundtrack-songs.js?v=r1543-3958daee02a5";
+import { SONGS, STINGERS, WINDS, stepToSemi, chordSemis, pc, MODES } from "./soundtrack-songs.js?v=r1555-5360701f15ee";
 
 export const SOUNDTRACK = {
   lookahead: .12, interval: 25,
@@ -20,8 +20,9 @@ export const SOUNDTRACK = {
   share: { 1: .7, 2: .88, 3: 1 },
   // Bars between allowed change points, and crossfade length in bars, by the kind of change the director asks for.
   // troupe: an encounter theme (soundtrack-director.ts TROUPE) comes in within two bars, crossfading over two, like a change of place.
-  quantum: { boss: 1, troupe: 2, context: 2, chapter: 4, rotate: 8 },
-  crossfade: { boss: 1, troupe: 2, context: 2, chapter: 2, rotate: 2 },
+  // rotate: the playlist's next track (soundtrack-director.ts PLAYLIST) on a phrase line; skip: Options -> Audio -> Next track, within a bar.
+  quantum: { boss: 1, troupe: 2, context: 2, chapter: 4, rotate: 8, skip: 1 },
+  crossfade: { boss: 1, troupe: 2, context: 2, chapter: 2, rotate: 2, skip: 1 },
   easeBars: 2,
   tiers: { up: [.34, .7], down: [.22, .58] },
   duck: { level: .3, attack: .15, release: 1.6 },
@@ -201,7 +202,7 @@ export class Soundtrack {
     this.quality = quality; this.maxVoices = quality === "low" ? SOUNDTRACK.lowMaxVoices : SOUNDTRACK.maxVoices;
     if (quality === "low" && this.hissSource) { try { this.hissSource.stop(); } catch { /* fine */ } this.hissSource = null; } else if (!this.muted && this.running) this.startHiss();
   }
-  // { songId, intensity 0-1, change: "boss" | "context" | "chapter" | "rotate" }
+  // { songId, intensity 0-1, change: "boss" | "troupe" | "context" | "chapter" | "rotate" | "skip" }
   setTarget(target = {}) {
     if (target.songId && this.songs[target.songId]) this.target.songId = target.songId;
     if (Number.isFinite(target.intensity)) this.target.intensity = Math.max(0, Math.min(1, target.intensity));

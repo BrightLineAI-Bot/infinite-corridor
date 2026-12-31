@@ -26,21 +26,22 @@
 // Save: save.watcher = { v, key: null | { from }, wards: [ward ids, in the order cut] } (additive, schema 14; ensureWatcher in
 // freshSave and migrateSave; unknown fields kept). The beats read what is already kept (the Journal, save.farArray, save.lore,
 // save.feats); the scenes use save.scenes (and its additive `waiting` list). Pure rules: no DOM, nothing per frame.
-import { queueOrWaitScene, SCENE_DEFINITIONS } from "./scenes.js?v=r1543-3958daee02a5";
-import { bellsRung, BELLS } from "./bells.js?v=r1543-3958daee02a5";
-import { pagesFound } from "./torn-pages.js?v=r1543-3958daee02a5";
-import { READING_ORDER } from "./lore.js?v=r1543-3958daee02a5";
-import { secondDone, secondFound } from "./second-wayfarer.js?v=r1543-3958daee02a5";
-import { threadsDone, threadsStarted } from "./threads.js?v=r1543-3958daee02a5";
-import { THREAT_SIGIL, watcherFellings } from "./stages.js?v=r1543-3958daee02a5";
-import { MANTLE_SKIN, grantSkin, ownsSkin } from "./cosmetics.js?v=r1543-3958daee02a5"; // step 10: the Watcher's Mantle, a story skin in the Wardrobe
-import { hashSeed } from "./random.js?v=r1543-3958daee02a5";
+import { queueOrWaitScene, SCENE_DEFINITIONS } from "./scenes.js?v=r1555-5360701f15ee";
+import { bellsRung, BELLS } from "./bells.js?v=r1555-5360701f15ee";
+import { pagesFound } from "./torn-pages.js?v=r1555-5360701f15ee";
+import { READING_ORDER } from "./lore.js?v=r1555-5360701f15ee";
+import { secondDone, secondFound } from "./second-wayfarer.js?v=r1555-5360701f15ee";
+import { threadsDone, threadsStarted } from "./threads.js?v=r1555-5360701f15ee";
+import { THREAT_SIGIL, watcherFellings } from "./stages.js?v=r1555-5360701f15ee";
+import { MANTLE_SKIN, grantSkin, ownsSkin } from "./cosmetics.js?v=r1555-5360701f15ee"; // step 10: the Watcher's Mantle, a story skin in the Wardrobe
+import { hashSeed } from "./random.js?v=r1555-5360701f15ee";
+import { watcherBoonScale } from "./watcher-depth.js?v=r1555-5360701f15ee"; // a re-fight's lesser boon (Tim, 2026-12-30)
 
 // Step 10 (watcher-reopen.ts): how many times the eye has opened again (save.watcher.reopened), and the eye open (or last open) now:
 // the last reopened eye's section, else the first (save.watcher.target).
 export const watcherReopenedCount = (save) => (Array.isArray(save?.watcher?.reopened) ? Math.min(save.watcher.reopened.length, WATCHER_REOPEN_MAX) : 0);
 export function watcherEyeTarget(save) { const k = watcherReopenedCount(save); return k ? save.watcher.reopened[k - 1].target : save?.watcher?.target; }
-const WATCHER_REOPEN_MAX = 2; // WATCHER_ARC.reopen.at.length (a test keeps them equal)
+const WATCHER_REOPEN_MAX = 12; // WATCHER_ARC.reopen.at.length (2) + immersion.js?v=r1555-5360701f15ee's top level (10): the reopened eyes, then one moved eye a re-fight at each deeper Immersion (watcher-depth.ts; a test keeps them equal)
 // How many of the eyes ended were Through the Gate (step 9; save.watcher.gates, never more than the eyes ended).
 export const watcherGates = (save) => Math.min(watcherFellings(save), Math.max(0, Math.floor(Number(save?.watcher?.gates) || 0)));
 // Read-only views of save.scenes (the spider's tools must never write the save).
@@ -257,6 +258,9 @@ export function ensureWatcher(save) {
   const W = save.watcher, n0 = (v) => Math.max(0, Math.floor(Number(v) || 0)), known = (id) => typeof id === "string" && Object.hasOwn(WATCHER_ARC.boons, id);
   if (raw.felled !== undefined) W.felled = n0(raw.felled);
   if (raw.at !== undefined) W.at = (Array.isArray(raw.at) ? raw.at : []).map(n0).slice(0, Math.max(0, W.felled || 0));
+  // The Watcher fought again at a greater depth (Tim, 2026-12-30; watcher-depth.ts): `depths` the Immersion each eye fell at (whole,
+  // one each, cut to the fellings), only when present.
+  if (raw.depths !== undefined) W.depths = (Array.isArray(raw.depths) ? raw.depths : []).map(n0).slice(0, Math.max(0, W.felled || 0));
   if (raw.boons !== undefined) W.boons = (Array.isArray(raw.boons) ? raw.boons : []).filter(known).slice(0, Math.max(0, W.felled || 0));
   if (raw.offer !== undefined) W.offer = (W.felled || 0) > (W.boons?.length || 0) ? [...new Set((Array.isArray(raw.offer) ? raw.offer : []).filter(known))].slice(0, WATCHER_ARC.boonOffer) : [];
   // The boons still owed queue (2026-12-16, Tim): `offer` is the one shown, `offers` the ones waiting behind it, one for each eye
@@ -295,8 +299,10 @@ export function watcherBoonOffer(seed, count) {
   return Object.keys(WATCHER_ARC.boons).map((id) => ({ id, k: hashSeed(`${seed}:watcher:boons:v1:${count}:${id}`) })).sort((a, b) => a.k - b.k || (a.id < b.id ? -1 : 1)).slice(0, WATCHER_ARC.boonOffer).map((o) => o.id);
 }
 // The Watcher boons chosen, added into the Far Gate's totals (game.ts characterStats, beside the Queen's: crown-finale.ts crownBoonAdd).
+// A re-fight's boon is a lesser one (Tim, 2026-12-30; watcher-depth.ts watcherBoonScale, by the order the eyes fell in).
 export function watcherBoonAdd(t, save) {
-  for (const id of Array.isArray(save?.watcher?.boons) ? save.watcher.boons : []) { const b = typeof id === "string" && Object.hasOwn(WATCHER_ARC.boons, id) ? WATCHER_ARC.boons[id] : null; if (b) for (const k of Object.keys(t)) t[k] += Number(b[k]) || 0; }
+  const list = Array.isArray(save?.watcher?.boons) ? save.watcher.boons : [];
+  for (let i = 0; i < list.length; i++) { const id = list[i], b = typeof id === "string" && Object.hasOwn(WATCHER_ARC.boons, id) ? WATCHER_ARC.boons[id] : null, s = watcherBoonScale(i); if (b) for (const k of Object.keys(t)) t[k] += (Number(b[k]) || 0) * s; }
   return t;
 }
 // The four thresholds, in the order they are passed (docs/narrative-bible.md section 9).

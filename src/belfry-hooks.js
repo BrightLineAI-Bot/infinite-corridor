@@ -7,9 +7,9 @@
 //   belfrySlain(game, e, first)        its fall (game.ts defeatEnemy): a Belfry Stone for each leg broken, on the first kill only.
 //   belfryEngaged(game)                for the soundtrack director and tests: whether one is fighting her now, and how.
 // Runtime only: game._vesper (Vesper's count), game._belfryHeard (the section its toll was last heard from). Nothing allocated per frame.
-import { BELFRY, BELFRY_ID, BELFRY_PARTS, BELFRY_SPOILS, VESPER, VESPER_ECHO_ID, isBelfry } from "./belfry.js?v=r1543-3958daee02a5";
-import { partState, restoreParts, brokenCount } from "./part-break.js?v=r1543-3958daee02a5";
-import { hasEcho } from "./echoes.js?v=r1543-3958daee02a5";
+import { BELFRY, BELFRY_ID, BELFRY_PARTS, BELFRY_SPOILS, VESPER, VESPER_ECHO_ID, isBelfry } from "./belfry.js?v=r1555-5360701f15ee";
+import { partState, restoreParts, brokenCount } from "./part-break.js?v=r1555-5360701f15ee";
+import { hasEcho } from "./echoes.js?v=r1555-5360701f15ee";
 
 const liveBelfry = (game) => { for (const e of game?.enemies || []) if (isBelfry(e) && !e.dead && e.hp > 0) return e; return null; };
 

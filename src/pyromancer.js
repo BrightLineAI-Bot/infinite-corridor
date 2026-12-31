@@ -38,14 +38,14 @@
 // frame. Runtime game.pyromancer; the swathes and the cooldown are saved for exact resume (savedPyromancer, in the area they
 // were laid), clones and a cascade in flight are not (a reload ends them, as a plunge in progress). A pause stops it all (update
 // time). A new area clears it. Reduced motion and safe mode hold the flames still; the low quality tier drops the flame tongues.
-import { unharmablePerson } from "./townsfolk.js?v=r1543-3958daee02a5";
-import { hasEcho } from "./echoes.js?v=r1543-3958daee02a5";
-import { weaponKey } from "./items.js?v=r1543-3958daee02a5";
-import { latticePassives } from "./transit-lattice.js?v=r1543-3958daee02a5";
-import { AWAKENED_ARTS } from "./weapon-arts.js?v=r1543-3958daee02a5";
-import { PLUNGE_AFTERIMAGE_VIEW } from "./brawler-spells.js?v=r1543-3958daee02a5";
-import { relicStatusDamage, relicStatusDuration, RELIC_STATUS_STRETCH_MAX } from "./relic-armor.js?v=r1543-3958daee02a5"; // the Timemaster's Garb: the burning swathes
-import { flameClonePose, drawFlameClone, drawFlameCloneCard } from "./flame-clone-view.js?v=r1543-3958daee02a5"; // the clones' look (2026-12-12)
+import { unharmablePerson } from "./townsfolk.js?v=r1555-5360701f15ee";
+import { hasEcho } from "./echoes.js?v=r1555-5360701f15ee";
+import { weaponKey } from "./items.js?v=r1555-5360701f15ee";
+import { latticePassives } from "./transit-lattice.js?v=r1555-5360701f15ee";
+import { AWAKENED_ARTS } from "./weapon-arts.js?v=r1555-5360701f15ee";
+import { PLUNGE_AFTERIMAGE_VIEW } from "./brawler-spells.js?v=r1555-5360701f15ee";
+import { relicStatusDamage, relicStatusDuration, RELIC_STATUS_STRETCH_MAX } from "./relic-armor.js?v=r1555-5360701f15ee"; // the Timemaster's Garb: the burning swathes
+import { flameClonePose, drawFlameClone, drawFlameCloneCard } from "./flame-clone-view.js?v=r1555-5360701f15ee"; // the clones' look (2026-12-12)
 
 const f = Object.freeze;
 export const PYROMANCER = f({
@@ -54,7 +54,7 @@ export const PYROMANCER = f({
   // Leap, which makes every jump-attack slam slam twice. Keyed here so it can be changed in one place.
   slamPassive: f({ kind: "echo", id: "spinoRex", name: "Spinosaur's Echo" }),
   swathe: f({ pool: 12, life: 2.5, along: .8, width: .45, arc: 180, points: 5, tick: .5, share: .15, gutter: .45 }),
-  burn: f({ share: .25, seconds: 3 }), // glyphs.js?v=r1543-3958daee02a5's own Burn rule: a quarter of the blow each second
+  burn: f({ share: .25, seconds: 3 }), // glyphs.js?v=r1555-5360701f15ee's own Burn rule: a quarter of the blow each second
   eruption: f({ near: 1.5, radius: 3.5, consumeRadius: 1.25, share: 2.6, perSwathe: .25, maxShare: 3.6, stun: .4, crack: true }),
   // What consumes fire (Tim, 2026-12-12, undecided): "slam", only the Wayfarer's own erupting slam (the fire within
   // `eruption.consumeRadius` of its landing); "every", each clone hit that branches consumes the fire round its foe as well.
@@ -265,7 +265,7 @@ export function tickPyromancer(game, dt, now) {
       for (const e of game.enemies) {
         if (!hittable(e)) continue; let power = 0; const ex = fx(e), ey = fy(e), pad = extra(e);
         for (const s of K.swathes) if (s.power > power && inSwathe(s, ex, ey, pad)) power = s.power;
-        if (power > 0) { const dealt = game.artBlow(e, power * S.share * relicStatusDamage(game.save) /* the Garb: a ground field's damage over time */, now, 0, ex, ey, 0); ignite(game, e, dealt, now); }
+        if (power > 0) { const dealt = game.artBlow(e, power * S.share * relicStatusDamage(game.save) /* the Garb: a ground field's damage over time */, now, 0, ex, ey, 0, false /* damage over time: no Imbue */); ignite(game, e, dealt, now); }
       }
     }
   } else K.tick = S.tick;

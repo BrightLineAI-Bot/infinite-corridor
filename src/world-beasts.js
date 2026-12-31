@@ -1,28 +1,28 @@
-import { mealLure } from "./meals.js?v=r1543-3958daee02a5";
-import { ensureDragonLava } from "./crimson-dragon.js?v=r1543-3958daee02a5";
-import { ensureFarQuests, farDistance, FAR_REALMS } from "./far-realms.js?v=r1543-3958daee02a5";
-import { ASTRAL_PROFILE } from "./astral-worm.js?v=r1543-3958daee02a5";
-import { PACHY_PROFILE, PACHY_KIND } from "./pachy.js?v=r1543-3958daee02a5";
-import { ANKYLO_PROFILE, ANKYLO_KIND } from "./ankylo.js?v=r1543-3958daee02a5";
-import { QUEEN_PROFILE, QUEEN_KIND } from "./machine-queen.js?v=r1543-3958daee02a5";
-import { COBRA_PROFILE, COBRA_KIND } from "./king-cobra.js?v=r1543-3958daee02a5";
-import { SUN_PROFILE, SUN_KIND } from "./sun-titan.js?v=r1543-3958daee02a5";
-import { MIMIC_PROFILE, MIMIC_KIND } from "./mimic-eye.js?v=r1543-3958daee02a5";
-import { SKY_WHALE_PROFILE, SKY_WHALE_APERTURE } from "./sky-whale.js?v=r1543-3958daee02a5"; // Thunderbelly (Tim, 2026-12-18)
-import { OCTO_KIND, OCTO_NAME, octoGroundHere } from "./great-octopus.js?v=r1543-3958daee02a5"; // the Aeromantle (Tim, 2026-12-18)
-import { UNFOLDER_PROFILE, UNFOLDER_APERTURE, UNFOLDER_POOL } from "./unfolder.js?v=r1543-3958daee02a5"; // the Unfolder (Tim, 2026-12-26)
-import { BELFRY_PROFILE, BELFRY_APERTURE, BELFRY_POOL } from "./belfry.js?v=r1543-3958daee02a5"; // the Wandering Belfry (2026-12-27; the catalogue's W1)
-import { GNOMON_PROFILE, GNOMON_APERTURE, GNOMON_POOL } from "./gnomon.js?v=r1543-3958daee02a5"; // the Gnomon (2026-12-28; the catalogue's W7)
-import { KEEL_PROFILE, KEEL_APERTURE, KEEL_POOL } from "./lodestar-keel.js?v=r1543-3958daee02a5"; // the Lodestar Keel (2026-12-28; the catalogue's W6)
-import { skylandSection } from "./skylands.js?v=r1543-3958daee02a5";
-import { ERRATA_PROFILE, ERRATA_APERTURE, ERRATA_POOL } from "./errata.js?v=r1543-3958daee02a5"; // the Errata (2026-12-28; the catalogue's W3)
-import { hamletSection } from "./settlements.js?v=r1543-3958daee02a5";
-import { pentagonCentre, pentagonAt } from "./pentagon.js?v=r1543-3958daee02a5";
-import { STORMWHEEL_PROFILE, STORMWHEEL_APERTURE, STORMWHEEL_POOL } from "./stormwheel.js?v=r1543-3958daee02a5"; // the Stormwheel (2026-12-28; the catalogue's W2)
-import { SIDELONG_PROFILE, SIDELONG_APERTURE, SIDELONG_POOL } from "./sidelong.js?v=r1543-3958daee02a5"; // the Sidelong (2026-12-28; the catalogue's W5)
-import { GNASH_KIND, GNASH_PROFILE, GNASH_POOL } from "./gnashmane.js?v=r1543-3958daee02a5"; // Gnashmane (Tim, 2026-12-29; POOL version 5)
-import { LYNX_PROFILE, LYNX_APERTURE, LYNX_POOL } from "./lumen-lynx.js?v=r1543-3958daee02a5"; // Lumenlynx (2026-12-29)
-import { KAIJU_PROFILE, KAIJU_APERTURE, KAIJU_POOL } from "./kaiju.js?v=r1543-3958daee02a5"; // the Joka (2026-12-29; world-beast id `kaiju`)
+import { mealLure } from "./meals.js?v=r1555-5360701f15ee";
+import { ensureDragonLava } from "./crimson-dragon.js?v=r1555-5360701f15ee";
+import { ensureFarQuests, farDistance, FAR_REALMS } from "./far-realms.js?v=r1555-5360701f15ee";
+import { ASTRAL_PROFILE } from "./astral-worm.js?v=r1555-5360701f15ee";
+import { PACHY_PROFILE, PACHY_KIND } from "./pachy.js?v=r1555-5360701f15ee";
+import { ANKYLO_PROFILE, ANKYLO_KIND } from "./ankylo.js?v=r1555-5360701f15ee";
+import { QUEEN_PROFILE, QUEEN_KIND } from "./machine-queen.js?v=r1555-5360701f15ee";
+import { COBRA_PROFILE, COBRA_KIND } from "./king-cobra.js?v=r1555-5360701f15ee";
+import { SUN_PROFILE, SUN_KIND } from "./sun-titan.js?v=r1555-5360701f15ee";
+import { MIMIC_PROFILE, MIMIC_KIND } from "./mimic-eye.js?v=r1555-5360701f15ee";
+import { SKY_WHALE_PROFILE, SKY_WHALE_APERTURE } from "./sky-whale.js?v=r1555-5360701f15ee"; // Thunderbelly (Tim, 2026-12-18)
+import { OCTO_KIND, OCTO_NAME, octoGroundHere } from "./great-octopus.js?v=r1555-5360701f15ee"; // the Aeromantle (Tim, 2026-12-18)
+import { UNFOLDER_PROFILE, UNFOLDER_APERTURE, UNFOLDER_POOL } from "./unfolder.js?v=r1555-5360701f15ee"; // the Unfolder (Tim, 2026-12-26)
+import { BELFRY_PROFILE, BELFRY_APERTURE, BELFRY_POOL } from "./belfry.js?v=r1555-5360701f15ee"; // the Wandering Belfry (2026-12-27; the catalogue's W1)
+import { GNOMON_PROFILE, GNOMON_APERTURE, GNOMON_POOL } from "./gnomon.js?v=r1555-5360701f15ee"; // the Gnomon (2026-12-28; the catalogue's W7)
+import { KEEL_PROFILE, KEEL_APERTURE, KEEL_POOL } from "./lodestar-keel.js?v=r1555-5360701f15ee"; // the Lodestar Keel (2026-12-28; the catalogue's W6)
+import { skylandSection } from "./skylands.js?v=r1555-5360701f15ee";
+import { ERRATA_PROFILE, ERRATA_APERTURE, ERRATA_POOL } from "./errata.js?v=r1555-5360701f15ee"; // the Errata (2026-12-28; the catalogue's W3)
+import { hamletSection } from "./settlements.js?v=r1555-5360701f15ee";
+import { pentagonCentre, pentagonAt } from "./pentagon.js?v=r1555-5360701f15ee";
+import { STORMWHEEL_PROFILE, STORMWHEEL_APERTURE, STORMWHEEL_POOL } from "./stormwheel.js?v=r1555-5360701f15ee"; // the Stormwheel (2026-12-28; the catalogue's W2)
+import { SIDELONG_PROFILE, SIDELONG_APERTURE, SIDELONG_POOL } from "./sidelong.js?v=r1555-5360701f15ee"; // the Sidelong (2026-12-28; the catalogue's W5)
+import { GNASH_KIND, GNASH_PROFILE, GNASH_POOL } from "./gnashmane.js?v=r1555-5360701f15ee"; // Gnashmane (Tim, 2026-12-29; POOL version 5)
+import { LYNX_PROFILE, LYNX_APERTURE, LYNX_POOL } from "./lumen-lynx.js?v=r1555-5360701f15ee"; // Lumenlynx (2026-12-29)
+import { KAIJU_PROFILE, KAIJU_APERTURE, KAIJU_POOL } from "./kaiju.js?v=r1555-5360701f15ee"; // the Joka (2026-12-29; world-beast id `kaiju`)
 // World beasts (release 235; Tim, 2026-10-19: "more monsters similar to the Questing Beast … strong … varied moves and
 // attacks … hyper-aggressive … crazy amounts of health … roaming world bosses … you still get three tries" (four since release 307: "4 tries... is fair"). Each one
 // works the way the Questing Beast does (src/questing-beast.ts, which is left as it was): now and then it claims a wild
@@ -30,10 +30,10 @@ import { KAIJU_PROFILE, KAIJU_APERTURE, KAIJU_POOL } from "./kaiju.js?v=r1543-39
 // cooldown counted in sections entered a new hunt can begin somewhere else. (2026-11-18, Tim: the 15-minute engagement window,
 // BEAST_ENGAGEMENT below, is now the only limit: deaths no longer end a hunt, and the per-beast `tries` are gone.) Its health and blows are tuned to the
 // Wayfarer's power. The creature itself (body, attacks, brain) is a Monster Pack entry; this module holds only the hunt.
-import { hashSeed, byHash } from "./random.js?v=r1543-3958daee02a5";
-import { LETHAL_KINDS, canStep, sectionRegion, castleSection, biomeFor } from "./landscape.js?v=r1543-3958daee02a5";
-import { sectionExits, apertureTier } from "./world.js?v=r1543-3958daee02a5";
-import { stageOneBeastReference, reductionGuard, statPointTotal, beastThreatReference, BEAST_THREAT } from "./stages.js?v=r1543-3958daee02a5";
+import { hashSeed, byHash } from "./random.js?v=r1555-5360701f15ee";
+import { LETHAL_KINDS, canStep, sectionRegion, castleSection, biomeFor } from "./landscape.js?v=r1555-5360701f15ee";
+import { sectionExits, apertureTier } from "./world.js?v=r1555-5360701f15ee";
+import { stageOneBeastReference, reductionGuard, statPointTotal, beastThreatReference, BEAST_THREAT } from "./stages.js?v=r1555-5360701f15ee";
 
 // One row per beast. `kind` is its MONSTER_PACK id. Balance lives here.
 export const WORLD_BEASTS = {
@@ -479,7 +479,7 @@ export function poolClaim(save, rx, ry, free, ground = () => true, v = poolVersi
 // `reach`: a section within that many sections of its ground counts as home too ("on and near"): one for the compact grounds (the Dune
 // Sea and the ash lands, the fens and the deep woods); none for the Keel's and the Stormwheel's, already wide scatters of patches (isles,
 // sky stairs and tree country; peaks, coast and plains), where a margin would make half the world home, nor for the Errata's, whose
-// row reaches out from a keep itself. The expected meetings per 1000 sections are tests/world-bosses-pool.test.js?v=r1543-3958daee02a5's.
+// row reaches out from a keep itself. The expected meetings per 1000 sections are tests/world-bosses-pool.test.js?v=r1555-5360701f15ee's.
 export const POOL_JOIN = Object.freeze({
   gnomon: Object.freeze({ from: 4, home: 4, elsewhere: .5, reach: 1, ground: GNOMON_POOL }),
   lodestarKeel: Object.freeze({ from: 4, home: 4, elsewhere: .5, reach: 0, ground: KEEL_POOL }),
@@ -1136,7 +1136,7 @@ export function passingSeen(save) { if (PASSING.once) ensureBeastGap(save).passe
 
 // Provisional follow-on balance: level is a strength floor, never a spawn gate.
 export const BEAST_BASELINE = { level: 8, starterHit: 16, starterHp: 102, starterGuard: .025, damageFloor: 60, questingDominance: 1.15 };
-export { BEAST_GUARD_HOLD } from "./stages.js?v=r1543-3958daee02a5"; // balance pack: the held guard follows the live reduction above the old cap (stages.ts)
+export { BEAST_GUARD_HOLD } from "./stages.js?v=r1555-5360701f15ee"; // balance pack: the held guard follows the live reduction above the old cap (stages.ts)
 export function beastTuningReference(save, stats = {}) { return stageOneBeastReference(save, liveBeastReference(save, stats)); }
 // The Wayfarer as they stand, before any Stage 1 hold (release 331: also what a Listener kill catches the beasts up to).
 export function liveBeastReference(save, stats = {}) {

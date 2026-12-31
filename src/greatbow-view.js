@@ -10,9 +10,9 @@
 // the sky arrow rising, the rain's falling arrows and its ring on the ground, the trail's arrows, its fire patches with their
 // flames, Hunter's Mark (a red-gold diamond over the foe and a ring at its feet), bleeding (dark drops) and hit flashes.
 // Reduced motion keeps every form, still: no flicker, no spin, the diamond does not bob.
-import { GREATBOW, greatbowSidePoint } from './greatbow.js?v=r1543-3958daee02a5';
-import { part, block } from './close-view-mesh.js?v=r1543-3958daee02a5';
-import { BLOODSTORM, bloodWater } from './bloodstorm.js?v=r1543-3958daee02a5'; // the Bloodstorm (1541): the trail's fire in larger gouts (presentation only)
+import { GREATBOW, greatbowSidePoint } from './greatbow.js?v=r1555-5360701f15ee';
+import { part, block } from './close-view-mesh.js?v=r1555-5360701f15ee';
+import { BLOODSTORM, bloodWater } from './bloodstorm.js?v=r1555-5360701f15ee'; // the Bloodstorm (1541): the trail's fire in larger gouts (presentation only)
 
 export const GREATBOW_LOOK = Object.freeze({
   wood: 0x3d2a1c, woodLight: 0x5c4129, iron: 0x6d6f70, horn: 0x2a2522, grip: 0x7a5236, string: 0xd9ceb2,

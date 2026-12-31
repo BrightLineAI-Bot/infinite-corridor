@@ -5,11 +5,11 @@
 // and flashes on the floor; a bolt briefly widens the torch (cloudfront.ts cloudLight). Reduced motion and safe mode tone the
 // flashes down and hold the rolling still. Presentation only: nothing here changes a rule. No allocation per frame: one scratch
 // array for the bolts' jags, the pools' own records for the captures.
-import { CLOUDFRONT, CLOUD_VIEW, CLOUD_FIND, cloudWorn, cloudAwake, soaked, shocked, sampleCloudDance } from "./cloudfront.js?v=r1543-3958daee02a5";
-import { liftedView } from "./sky-hammer.js?v=r1543-3958daee02a5";
-import { GOURD_STORM, gourdStormOn } from "./benders-gourd.js?v=r1543-3958daee02a5"; // Storm Hands: the crackle on the gourd's water fists (the rules are there)
-import { ellipsoid, curvedTube, part } from "./close-view-mesh.js?v=r1543-3958daee02a5";
-import { bloodWater, BLOOD_WATER } from "./bloodstorm.js?v=r1543-3958daee02a5"; // the Bloodstorm (1541): the water blood red, the lightning black with gold accents (presentation only)
+import { CLOUDFRONT, CLOUD_VIEW, CLOUD_FIND, cloudWorn, cloudAwake, soaked, shocked, sampleCloudDance } from "./cloudfront.js?v=r1555-5360701f15ee";
+import { liftedView } from "./sky-hammer.js?v=r1555-5360701f15ee";
+import { GOURD_STORM, gourdStormOn } from "./benders-gourd.js?v=r1555-5360701f15ee"; // Storm Hands: the crackle on the gourd's water fists (the rules are there)
+import { ellipsoid, curvedTube, part } from "./close-view-mesh.js?v=r1555-5360701f15ee";
+import { bloodWater, BLOOD_WATER } from "./bloodstorm.js?v=r1555-5360701f15ee"; // the Bloodstorm (1541): the water blood red, the lightning black with gold accents (presentation only)
 
 // The look this frame: the Cloudfront's own, or (the Bloodstorm on) BLOOD_LOOK: its water, rain and Soaked in blood and its
 // lightning black with gold accents (the sheath and the thin core gold, the body black; sparks and flashes gold).

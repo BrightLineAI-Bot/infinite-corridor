@@ -15,7 +15,7 @@
 //   storm    Stormkraken: a tentacle at a time, and an ink cloud that darkens the sea around the Wayfarer.
 // Every strike is telegraphed first; submerged creatures are hidden and untargetable. Data and pure rules: game.ts
 // supplies the world (water test, hurt, pull) and calls `updateSeaCreature` from its enemy loop.
-import { hashSeed } from "./random.js?v=r1543-3958daee02a5";
+import { hashSeed } from "./random.js?v=r1555-5360701f15ee";
 
 export const SEA_HABITATS = {
   open: ["ocean", "deepOcean", "lakeWater"],
@@ -47,6 +47,44 @@ export const SEA_CREATURES = {
   tentacle: { name: "Kraken Tentacle", habitat: "deep", pattern: "tentacle", summonOnly: true, hp: 24, damage: 10, xp: 0, life: 3.6, every: 1.6, telegraph: .5, reach: .95, size: 1, segments: 1, colors: ["#8a3a5a", "#2a0f1c", "#ffb0cc"] },
   bogLurker: { name: "Bog Lurker", habitat: "swamp", pattern: "ambush", hp: 48, damage: 10, xp: 20, aggro: 1.8, telegraph: .6, pull: 1, rest: 2.5, segments: 1, colors: ["#3e4a2c", "#151a0e", "#b7d36a"] },
 };
+// Sea bosses (Tim, 2026-12-30: "They scale like the Margin Wardens... two times the Margin Wardens"). A Margin Warden is
+// MARGIN_RULES.warden.revenantShare (.5) of the Gate Revenant tuned to this Wayfarer (monster-pack.ts tuneGatePredator), then
+// the section's regional threat as a foe tuned to the Wayfarer takes it (game.ts regionalScale: the region's hp and damage
+// multipliers, no beast ramp, no ordinary threat), then the Threat Sigil's health. A sea boss takes the same path with
+// `seaRef.hpShare` (2 × .5) of the Gate Revenant's health and `seaRef.blowShare` (.5, a warden's own) of its blow (Tim,
+// 2026-12-30: "bring down the one shots... so they hit about as hard as a warden"), times its own row: `hp` its health,
+// `blow` every strike it makes. The
+// lunging pair surface for only part of a cycle, so they carry less health; the krakens' tentacles add blows of their own, so
+// the krakens strike a little lighter; the Elder Wyrm, the grotto's last guardian, holds the most. Rows average about 1.
+// A tentacle strikes with its kraken's blow and has `tentacle.strikes` of the Wayfarer's reference strike as health
+// (stages.ts beastThreatReference at her stat points): one or two blows fell it whatever the ring. Game.tuneSeaBoss and
+// Game.tuneSeaSummon apply it and stamp `seaBossTuned` (the version), which regional scaling and Immersion then leave alone.
+export const SEA_BOSS_POWER = Object.freeze({
+  version: 1,
+  seaRef: Object.freeze({ hpShare: 1, blowShare: .5 }),
+  kinds: Object.freeze({
+    tyrantMosasaur: Object.freeze({ hp: .8, blow: 1.15 }),
+    undertowLeviathan: Object.freeze({ hp: .7, blow: 1.05 }),
+    reefKraken: Object.freeze({ hp: 1, blow: .8 }),
+    abyssalKraken: Object.freeze({ hp: 1, blow: .9 }),
+    stormkraken: Object.freeze({ hp: 1, blow: .8 }),
+    elderWyrm: Object.freeze({ hp: 1.2, blow: 1 }),
+  }),
+  tentacle: Object.freeze({ strikes: 1.5 }),
+});
+export const seaBossRow = (kind) => SEA_BOSS_POWER.kinds[kind] || null;
+// A sea boss's health and blow before its region: `rev` the Gate Revenant tuned to this Wayfarer ({ maxHp, damage }).
+export function seaBossVitals(kind, rev) {
+  const row = seaBossRow(kind), R = SEA_BOSS_POWER.seaRef; if (!row || !rev) return null;
+  return { hp: Math.max(1, Math.round((Number(rev.maxHp) || 0) * R.hpShare * row.hp)), damage: Math.max(1, Math.round((Number(rev.damage) || 0) * R.blowShare * row.blow)) };
+}
+// A tentacle's health: the Wayfarer's reference strike × SEA_BOSS_POWER.tentacle.strikes.
+export const tentacleHealth = (strike) => Math.max(1, Math.round((Number(strike) || 0) * SEA_BOSS_POWER.tentacle.strikes));
+// What a sea creature's strike deals: its own scaled damage (regional for ordinary creatures, SEA_BOSS_POWER for the bosses),
+// the table's only for a creature never given one.
+export const seaBlow = (e, d) => Number.isFinite(e?.damage) ? e.damage : d.damage;
+// The Abyssal Kraken's grip breaks at the same share of its health as the table's breakAt is of the table's health.
+export const gripBreak = (e, d) => d.breakAt * (Number(e?.maxHp) > 0 ? e.maxHp : d.hp) / d.hp;
 // Spawn table: which creatures a section's water holds, and how many (bounded for mobile).
 export const SEA_SPAWNS = {
   minTiles: 30,
@@ -128,7 +166,7 @@ export function updateSeaCreature(e, w, dt) {
     else if (s.phase === "strike") {
       const step = d.speed * dt, nx = e.x + s.line.dx * step, ny = e.y + s.line.dy * step;
       if (!w.water(hab, nx, ny) || s.line.done >= s.line.len) { s.phase = "dive"; s.t = d.rest; surface(e, false); }
-      else { e.x = nx; e.y = ny; s.line.done += step; if (!s.hit && dist(e, p) < .8) { s.hit = true; w.hurt(d.damage, e); } }
+      else { e.x = nx; e.y = ny; s.line.done += step; if (!s.hit && dist(e, p) < .8) { s.hit = true; w.hurt(seaBlow(e, d), e); } }
     } else if (s.t <= 0) { resurface(e, w, hab, 6); s.phase = "lurk"; }
   } else if (d.pattern === "orbit") {
     if (gap > d.aggro + 4) { s.r = d.radius; return; }
@@ -137,7 +175,7 @@ export function updateSeaCreature(e, w, dt) {
     const tx = p.x + Math.cos(s.ang) * s.r, ty = p.y + Math.sin(s.ang) * s.r;
     if (!w.water(hab, tx, ty)) s.dir *= -1; else swimToward(e, w, hab, tx, ty, d.speed * dt);
     if (s.r < 2.2) e.seaTele = { type: "coil" };
-    if (s.r <= d.biteAt) { if (gap < d.biteAt + .6) w.hurt(d.damage, e); s.r = d.radius; }
+    if (s.r <= d.biteAt) { if (gap < d.biteAt + .6) w.hurt(seaBlow(e, d), e); s.r = d.radius; }
   } else if (d.pattern === "sine") {
     if (gap > d.aggro) return;
     s.n += dt;
@@ -145,22 +183,22 @@ export function updateSeaCreature(e, w, dt) {
     const m = gap || 1, ux = (p.x - e.x) / m, uy = (p.y - e.y) / m, sway = Math.sin(s.n * d.weave) * d.sway;
     if (!swimToward(e, w, hab, e.x + ux - uy * sway, e.y + uy + ux * sway, d.speed * dt)) swimToward(e, w, hab, p.x, p.y, d.speed * dt);
     if (gap < 2) e.seaTele = { type: "jaw" };
-    if (gap < d.biteAt && s.cd <= 0) { w.hurt(d.damage, e); s.cd = d.rest; s.phase = "retreat"; s.t = d.rest; }
+    if (gap < d.biteAt && s.cd <= 0) { w.hurt(seaBlow(e, d), e); s.cd = d.rest; s.phase = "retreat"; s.t = d.rest; }
   } else if (d.pattern === "leap") {
     if (s.phase === "lurk") { surface(e, false); e.aloft = false; if (gap < d.aggro && w.water(hab, p.x, p.y)) { s.from = { x: e.x, y: e.y }; s.to = { x: p.x, y: p.y }; s.phase = "telegraph"; s.t = d.telegraph; e.seaTele = { type: "shadow", x: s.to.x, y: s.to.y }; } }
     else if (s.phase === "telegraph") { e.seaTele = { type: "shadow", x: s.to.x, y: s.to.y }; if (s.t <= 0) { s.phase = "air"; s.t = d.air; surface(e, true); e.aloft = true; } }
     else if (s.phase === "air") {
       const k = 1 - Math.max(0, s.t) / d.air; e.x = s.from.x + (s.to.x - s.from.x) * k; e.y = s.from.y + (s.to.y - s.from.y) * k; e.leapHeight = Math.sin(k * Math.PI) * 1.4;
       face(e, s.to.x - s.from.x, s.to.y - s.from.y); e.seaTele = { type: "shadow", x: s.to.x, y: s.to.y };
-      if (s.t <= 0) { e.leapHeight = 0; e.aloft = false; if (dist(s.to, p) < d.splash) w.hurt(d.damage, e); s.phase = "dive"; s.t = d.rest; surface(e, false); }
+      if (s.t <= 0) { e.leapHeight = 0; e.aloft = false; if (dist(s.to, p) < d.splash) w.hurt(seaBlow(e, d), e); s.phase = "dive"; s.t = d.rest; surface(e, false); }
     } else if (s.t <= 0) { resurface(e, w, hab, 5); s.phase = "lurk"; }
   } else if (d.pattern === "hop") {
     if (gap > d.aggro) return;
     if (s.t <= 0) { s.t = d.every; swimToward(e, w, hab, p.x, p.y, d.hop); }
-    if (gap < d.biteAt && s.cd <= 0) { w.hurt(d.damage, e); s.cd = d.rest; }
+    if (gap < d.biteAt && s.cd <= 0) { w.hurt(seaBlow(e, d), e); s.cd = d.rest; }
   } else if (d.pattern === "ambush") {
     if (s.phase === "lurk") { surface(e, false); if (gap < d.aggro) { s.phase = "telegraph"; s.t = d.telegraph; surface(e, true); e.seaTele = { type: "bubbles" }; } }
-    else if (s.phase === "telegraph") { e.seaTele = { type: "bubbles" }; if (s.t <= 0) { if (gap < d.aggro + .4) { w.hurt(d.damage, e); w.pull(e, d.pull); } s.phase = "dive"; s.t = d.rest; surface(e, false); } }
+    else if (s.phase === "telegraph") { e.seaTele = { type: "bubbles" }; if (s.t <= 0) { if (gap < d.aggro + .4) { w.hurt(seaBlow(e, d), e); w.pull(e, d.pull); } s.phase = "dive"; s.t = d.rest; surface(e, false); } }
     else if (s.t <= 0) s.phase = "lurk";
   }
 }
@@ -182,7 +220,7 @@ function updateLeviathan(e, w, dt, d, s, p, hab, gap, struck, lost) {
     if (s.life <= 0 || w.ownerDead?.(e)) { e.dead = true; return; }
     if (s.phase === "lurk") { s.phase = "sway"; s.t = 0; }
     if (s.t <= d.telegraph) e.seaTele = { type: "slam" };
-    if (s.t <= 0) { if (gap < d.reach) w.hurt(d.damage, e); s.t = d.every; }
+    if (s.t <= 0) { if (gap < d.reach) w.hurt(seaBlow(e, d), e); s.t = d.every; }
     return;
   }
   if (d.pattern === "wyrm") { // weaves its long body toward the diver, then marks and makes a straight lunge
@@ -191,7 +229,7 @@ function updateLeviathan(e, w, dt, d, s, p, hab, gap, struck, lost) {
     if (s.phase === "weave") {
       s.n += dt; const m = gap || 1, ux = (p.x - e.x) / m, uy = (p.y - e.y) / m, sway = Math.sin(s.n * d.weave) * d.sway;
       if (!swimToward(e, w, hab, e.x + ux - uy * sway, e.y + uy + ux * sway, d.speed * dt)) swimToward(e, w, hab, p.x, p.y, d.speed * dt);
-      if (gap < d.biteAt && s.cd <= 0) { w.hurt(d.damage, e); s.cd = 1.5; }
+      if (gap < d.biteAt && s.cd <= 0) { w.hurt(seaBlow(e, d), e); s.cd = 1.5; }
       if (s.t <= 0 && gap <= 2.5) { swimToward(e, w, hab, e.x - ux, e.y - uy, d.speed * 1.5 * dt); return; } // draw back to make room for the lunge
       if (s.t <= 0) { s.line = { type: "line", dx: (p.x - e.x) / m, dy: (p.y - e.y) / m, len: Math.min(d.reach, gap + 2) }; s.phase = "telegraph"; s.t = d.telegraph; e.seaTele = s.line; }
       else if (gap < 2) e.seaTele = { type: "jaw" };
@@ -201,7 +239,7 @@ function updateLeviathan(e, w, dt, d, s, p, hab, gap, struck, lost) {
     if (s.phase === "strike") {
       const step = d.lunge * dt, nx = e.x + s.line.dx * step, ny = e.y + s.line.dy * step;
       if (!w.water(hab, nx, ny) || s.done >= s.line.len) { s.phase = "rest"; s.t = d.rest; return; }
-      e.x = nx; e.y = ny; s.done += step; if (!s.hit && dist(e, p) < 1.1) { s.hit = true; w.hurt(d.damage, e); }
+      e.x = nx; e.y = ny; s.done += step; if (!s.hit && dist(e, p) < 1.1) { s.hit = true; w.hurt(seaBlow(e, d), e); }
       return;
     }
     if (s.t <= 0) { s.phase = "weave"; s.t = d.weaveFor; }
@@ -216,7 +254,7 @@ function updateLeviathan(e, w, dt, d, s, p, hab, gap, struck, lost) {
     }
     if (gap > d.aggro + 6) return;
     if (s.phase === "lurk" || s.phase === "rest") { if (s.t > 0) return; surface(e, false); s.to = { x: p.x, y: p.y }; s.phase = "telegraph"; s.t = d.telegraph; e.seaTele = { type: "shadow", x: s.to.x, y: s.to.y, big: true }; return; }
-    if (s.phase === "telegraph") { e.seaTele = { type: "shadow", x: s.to.x, y: s.to.y, big: true }; if (s.t <= 0) { if (w.water(hab, s.to.x, s.to.y)) { e.x = s.to.x; e.y = s.to.y; } surface(e, true); if (dist(s.to, p) < 1.6) { w.hurt(d.damage, e); w.pull(e, -d.push); } s.phase = "rest"; s.t = d.rest; } }
+    if (s.phase === "telegraph") { e.seaTele = { type: "shadow", x: s.to.x, y: s.to.y, big: true }; if (s.t <= 0) { if (w.water(hab, s.to.x, s.to.y)) { e.x = s.to.x; e.y = s.to.y; } surface(e, true); if (dist(s.to, p) < 1.6) { w.hurt(seaBlow(e, d), e); w.pull(e, -d.push); } s.phase = "rest"; s.t = d.rest; } }
     return;
   }
   if (d.pattern === "lunge") {
@@ -227,7 +265,7 @@ function updateLeviathan(e, w, dt, d, s, p, hab, gap, struck, lost) {
       const step = d.speed * dt, nx = e.x + s.line.dx * step, ny = e.y + s.line.dy * step;
       if (!w.water(hab, nx, ny) || s.done >= s.line.len) { s.phase = "exposed"; s.t = d.exposed; return; }
       e.x = nx; e.y = ny; s.done += step; face(e, s.line.dx, s.line.dy);
-      if (!s.hit && dist(e, p) < (d.hitReach || 1.1)) { s.hit = true; w.hurt(d.damage, e); }
+      if (!s.hit && dist(e, p) < (d.hitReach || 1.1)) { s.hit = true; w.hurt(seaBlow(e, d), e); }
       return;
     }
     if (s.t <= 0) { s.phase = "lurk"; surface(e, false); } // exposed: the window to strike back
@@ -242,9 +280,9 @@ function updateLeviathan(e, w, dt, d, s, p, hab, gap, struck, lost) {
     if (s.phase === "telegraph") { e.seaTele = { type: "mark" }; if (s.t <= 0) { s.phase = "hold"; s.t = d.hold; s.broken = 0; } return; }
     if (s.phase === "hold") {
       e.seaTele = { type: "grip" }; s.broken += Math.max(0, lost);
-      if (s.broken >= d.breakAt || s.t <= 0) { s.phase = "lurk"; s.t = d.rest; return; }
+      if (s.broken >= gripBreak(e, d) || s.t <= 0) { s.phase = "lurk"; s.t = d.rest; return; }
       w.pull(e, d.drag * dt);
-      if (gap < d.biteAt && s.cd <= 0) { w.hurt(d.damage, e); s.cd = 1; }
+      if (gap < d.biteAt && s.cd <= 0) { w.hurt(seaBlow(e, d), e); s.cd = 1; }
     }
     return;
   }

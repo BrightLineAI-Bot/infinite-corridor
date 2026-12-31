@@ -12,7 +12,7 @@
 // - Adds: as its health falls past each `adds.at` share it calls `adds.size` of the area's creatures round itself (never more
 //   than `adds.cap` of its own alive). They are summons: no rewards, and they go when it falls.
 // Runtime only: `kitRole`, `kitMoves`, `kitClock`, `kitCalls` on the creature, additive.
-import { hashSeed } from "./random.js?v=r1543-3958daee02a5";
+import { hashSeed } from "./random.js?v=r1555-5360701f15ee";
 
 // World-boss pacing (Tim, 2026-11-18: "maybe the monsters overall attack too quickly, so we need to slow them down — give their
 // attacks more wind-up"): the roaming world beasts, the Questing Beast and the big-room beasts wind up `windup` times longer than
@@ -38,7 +38,7 @@ export const KIT_MOVE_IDS = Object.keys(KIT_MOVES);
 const GUARDIAN_ROLES = ["gateWarden", "objectiveGuardian", "wingMiniboss", "finalBoss"];
 
 export function kitRole(e) {
-  if (!e || e.worldBeast || e.questingBeast || e.farArrayBoss || e.farArraySummon || e.gatePredator || e.fracWarden || e.summonedBy || e.illusion || e.mirrorClone || e.ambient || e.passiveBehavior || e.astralCompanionOf || e.seaKind) return null;
+  if (!e || e.worldBeast || e.questingBeast || e.farArrayBoss || e.farArraySummon || e.gatePredator || e.fracWarden || e.summonedBy || e.illusion || e.mirrorClone || e.ambient || e.passiveBehavior || e.astralCompanionOf || e.seaKind || e.watcherBoss || e.watcherReflection) return null; // the Watcher (Tim, 2026-12-30): its own moves and reflections only, never a guardian's calls (watcher-fight.ts caps)
   if (GUARDIAN_ROLES.includes(e.dungeonRole) || e.packGuardian) return "guardian";
   if (e.eliteId || e.marginWarden || ((e.fracRank === "champion" || e.fracRank === "rare") && e.affixes?.length && !e.fracReinforcement)) return "elite"; // a champion pack's leader, not every member
   return null;

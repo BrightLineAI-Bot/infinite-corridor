@@ -16,14 +16,14 @@
 // (the Watcher's pattern: recorded in the save the first time, so ground seen before is never changed). Each cache opens to one
 // skin of its rarity the Wayfarer does not own yet, chosen by the seed and the cache's site; skins of types the Wayfarer does not
 // use still drop. Pure rules: no DOM, no GL.
-import { hashSeed } from './random.js?v=r1543-3958daee02a5';
-import { weaponKey, toolKey, primaryCarryKind } from './items.js?v=r1543-3958daee02a5';
-import { asceticWorn, ASCETIC_BODY } from './ascetic-headdress.js?v=r1543-3958daee02a5'; // the Ascetic's Headdress: the body it makes while worn (2026-11-30)
-import { relicBodyLook } from './relic-armor-looks.js?v=r1543-3958daee02a5'; // the relic armour's looks (2026-12-24)
-import { skinOverAscetic } from './body-types.js?v=r1543-3958daee02a5'; import { HEAD_PIECES_STD } from './head-pieces.js?v=r1543-3958daee02a5'; // the body types' precedence (2026-12-27)
-import { BOSS_SKIN_IDS, BOSS_SKIN_LOOKS, BOSS_SKIN_SHADE_FROM, BOSS_SKIN_STD, bossKitName } from './boss-skin-looks.js?v=r1543-3958daee02a5'; // the boss armour skins' looks (2026-12-27)
-import { BOSS_HELMET_IDS, BOSS_HELMETS } from './boss-helmet-looks.js?v=r1543-3958daee02a5'; // the boss helmets (2026-12-27)
-import { FORGE_SKIN_SHADE_FROM, FORGE_ARMOUR_LOOKS, FORGE_ARMOUR_IDS } from './forge-skin-looks.js?v=r1543-3958daee02a5'; // the Boss Forge's armour skins (2026-12-29)
+import { hashSeed } from './random.js?v=r1555-5360701f15ee';
+import { weaponKey, toolKey, primaryCarryKind } from './items.js?v=r1555-5360701f15ee';
+import { asceticWorn, ASCETIC_BODY } from './ascetic-headdress.js?v=r1555-5360701f15ee'; // the Ascetic's Headdress: the body it makes while worn (2026-11-30)
+import { relicBodyLook } from './relic-armor-looks.js?v=r1555-5360701f15ee'; // the relic armour's looks (2026-12-24)
+import { skinOverAscetic } from './body-types.js?v=r1555-5360701f15ee'; import { HEAD_PIECES_STD } from './head-pieces.js?v=r1555-5360701f15ee'; // the body types' precedence (2026-12-27)
+import { BOSS_SKIN_IDS, BOSS_SKIN_LOOKS, BOSS_SKIN_SHADE_FROM, BOSS_SKIN_STD, bossKitName } from './boss-skin-looks.js?v=r1555-5360701f15ee'; // the boss armour skins' looks (2026-12-27)
+import { BOSS_HELMET_IDS, BOSS_HELMETS } from './boss-helmet-looks.js?v=r1555-5360701f15ee'; // the boss helmets (2026-12-27)
+import { FORGE_SKIN_SHADE_FROM, FORGE_ARMOUR_LOOKS, FORGE_ARMOUR_IDS } from './forge-skin-looks.js?v=r1555-5360701f15ee'; // the Boss Forge's armour skins (2026-12-29)
 export { FORGE_SKIN_SHADE_FROM, FORGE_ARMOUR_LOOKS, FORGE_ARMOUR_IDS };
 
 // The fifteen weapon and tool types (items.ts weaponKey / toolKey), in the Wardrobe's order. `item`: a stand-in the game's own
@@ -82,7 +82,7 @@ const CRYSTAL_STD = Object.freeze({
 });
 const crystalStd = (type) => cosmeticType(type)?.slot !== 'primary' ? null : type === 'cinder-pike' ? Object.freeze({ pike: CRYSTAL_STD.pike }) : type === 'quandrix-staff' ? Object.freeze({ staff: CRYSTAL_STD.staff }) : Object.freeze({ bar: CRYSTAL_STD.bar });
 // Wraithsteel (step 3): colour only in Standard View: a near-black bar; the pike and the staff blackened, the pike's point lit
-// with the seams' cold ghost-green (close-view-skins.js?v=r1543-3958daee02a5's Wraithsteel light, 0xaab7aa).
+// with the seams' cold ghost-green (close-view-skins.js?v=r1555-5360701f15ee's Wraithsteel light, 0xaab7aa).
 const WRAITH_STD = Object.freeze({
   bar: '#4a5462', // dark blue-grey iron, still clear of the body's dark coat
   pike: Object.freeze({ outline: '#07080a', shaft: '#2c3038', wrap: '#15181c', collar: '#4a5361', iron: '#3b434f', ember: '#aab7aa', glow: '#b9d6c4' }),
@@ -129,7 +129,7 @@ export const COSMETIC_FORGED = Object.freeze(COSMETIC_TYPES.map((t) => Object.fr
 // armour (the Kitefather's Kite Silk): night-blue silk, a lamp-amber accent and lens. The armour skins keep the Wayfarer's own cut and
 // kit (close.kit ''): Close View recolours the cloth by its own light and shade (close.shade, forge-skin-looks.ts forgeSkinGlsl;
 // close-view-hero-gl.ts u_body FORGE_SKIN_SHADE_FROM..), Standard View draws the suit's rects in the look's colours (std.armour.suit,
-// renderer.js?v=r1543-3958daee02a5's suit drawing, as Callow's suit). No triangle is added in either view.
+// renderer.js?v=r1555-5360701f15ee's suit drawing, as Callow's suit). No triangle is added in either view.
 const GILT_STD = Object.freeze({
   bar: '#e8c25a',
   pike: Object.freeze({ outline: '#3a1e10', shaft: '#b8862e', wrap: '#7a2a20', collar: '#d6a640', iron: '#fff0b8', ember: '#ffd25a', glow: '#ffe08a' }),
@@ -194,7 +194,7 @@ export const CALLOW_SUIT_LOOK = Object.freeze({
 // armour skin. Callow's kit's cut and faceted plate (no new triangles: close-view-player-forms.ts CLOSE_VIEW_LIKENESS_KIT recolours it)
 // in white porcelain, a thin red seam down the plate's ridge as the city's joins have; `close.shade` 5 (close-view-hero-gl.ts
 // likenessGlaze): the cloth glazed white over its own shading, a red seam in the joins, the hood white, the lenses dark.
-// `std.armour.suit`: the Standard View sprite (renderer.js?v=r1543-3958daee02a5's suit drawing) in the same porcelain.
+// `std.armour.suit`: the Standard View sprite (renderer.js?v=r1555-5360701f15ee's suit drawing) in the same porcelain.
 export const LIKENESS_SKIN = 'likeness:armour';
 export const LIKENESS_LOOK = Object.freeze({
   body: '#ece8e1', side: '#c9c2b8', band: '#f8f6f2', bandShade: '#d9d2c7', hood: '#e2ddd5', mask: '#fbfaf7', mark: '#9a1c28', eye: '#2a272c', boot: '#b9b1a6',

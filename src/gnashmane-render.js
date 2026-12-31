@@ -6,7 +6,7 @@
 // Its ground: quills in flight, rocks in the air over the marks where they will land, their bursts, bites, the slither's furrows.
 // Pure drawing: it reads the pose contract (gnashmane.ts) and the pools, keeps no state, and allocates nothing per frame beyond canvas
 // calls (a few gradients). One seamless silhouette: every part's outline is filled first, then every part over it.
-import { gnashRockAt } from "./gnashmane.js?v=r1543-3958daee02a5";
+import { gnashRockAt } from "./gnashmane.js?v=r1555-5360701f15ee";
 
 const TAU = Math.PI * 2;
 export const GNASH_ART = Object.freeze({

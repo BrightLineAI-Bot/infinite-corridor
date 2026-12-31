@@ -21,11 +21,13 @@
 // Generation changes only in a reopened eye's site and keep sections, first seen with them (swept). Save (additive, schema 14; watcher-arc.ts
 // ensureWatcher): save.watcher.reopened = [{ at, target: { rx, ry }, sites: [{ rx, ry }], keeps: [{ rx, ry } | null] }]. Pure rules:
 // no DOM, nothing per frame.
-import { hashSeed } from "./random.js?v=r1543-3958daee02a5";
-import { lensBearing } from "./crown-finale.js?v=r1543-3958daee02a5";
-import { WATCHER_ARC, ensureWatcher, watcherReopenedCount, watcherEyeTarget } from "./watcher-arc.js?v=r1543-3958daee02a5";
-import { watcherFellings } from "./stages.js?v=r1543-3958daee02a5";
-import { toolsPassed } from "./watcher-tools.js?v=r1543-3958daee02a5";
+import { hashSeed } from "./random.js?v=r1555-5360701f15ee";
+import { lensBearing } from "./crown-finale.js?v=r1555-5360701f15ee";
+import { WATCHER_ARC, ensureWatcher, watcherReopenedCount, watcherEyeTarget } from "./watcher-arc.js?v=r1555-5360701f15ee";
+import { watcherFellings } from "./stages.js?v=r1555-5360701f15ee";
+import { toolsPassed } from "./watcher-tools.js?v=r1555-5360701f15ee";
+import { WATCHER_DEPTH, watcherLastDepth } from "./watcher-depth.js?v=r1555-5360701f15ee"; // a re-fight's eye, moved (Tim, 2026-12-30)
+import { immersionLevel } from "./immersion.js?v=r1555-5360701f15ee";
 
 const f = Object.freeze;
 export const WATCHER_REOPEN = f({
@@ -49,14 +51,20 @@ const unit = (seed, k) => (hashSeed(`${seed}:watcher:reopen:v${R.version}:${k}`)
 const journalHas = (save, id) => Array.isArray(save?.narrative?.journal) && save.narrative.journal.some((j) => j?.recordId === id);
 const LINE = "watcher-reopen:";
 
-// Is a reopening due: the quest's thresholds passed, an eye ended for every eye opened so far, and another still to open?
+// Is a reopening due: the quest's thresholds passed, an eye ended for every eye opened so far, and another still to open? Past the
+// two reopenings (WATCHER_ARC.reopen.at), a re-fight's eye is due only once Immersion is deeper than the last eye fell at (Tim,
+// 2026-12-30; watcher-depth.ts): it is settled then, beyond the farthest she has walked, so each re-fight is another journey out.
 export function watcherReopenDue(save) {
   if (save?.watcher?.begun !== true || !toolsPassed(save)) return false;
-  const k = watcherReopenedCount(save); return k < WATCHER_ARC.reopen.at.length && watcherFellings(save) > k;
+  const k = watcherReopenedCount(save), n = watcherFellings(save); if (!(n > k)) return false;
+  return k < WATCHER_ARC.reopen.at.length || (k < WATCHER_ARC.reopen.at.length + WATCHER_DEPTH.refights && immersionLevel(save) > watcherLastDepth(save));
 }
+// Is reopening `k` a re-fight's moved eye (past the reopenings)?
+export const reopenIsRefight = (k) => k >= WATCHER_ARC.reopen.at.length;
 // The eye's section for reopening `k` (0-based): on the Lens's bearing, the first unexplored walking out from its seeded distance.
-export function reopenTarget(save, k, explored) {
-  const a = lensBearing(save.seed), d0 = WATCHER_ARC.reopen.at[k] + unit(save.seed, `${k}:eye`) * R.span;
+// A re-fight's eye (k past the reopenings) stands `move.min` + up to `move.span` beyond `far`, the farthest she has walked.
+export function reopenTarget(save, k, explored, far = 0) {
+  const M = WATCHER_DEPTH.move, a = lensBearing(save.seed), d0 = reopenIsRefight(k) ? Math.max(0, Number(far) || 0) + M.min + unit(save.seed, `${k}:eye`) * M.span : WATCHER_ARC.reopen.at[k] + unit(save.seed, `${k}:eye`) * R.span;
   let first = null;
   for (let i = 0; i < R.tries; i++) { const d = d0 + i * R.step, rx = Math.round(Math.cos(a) * d), ry = Math.round(Math.sin(a) * d); first ||= { rx, ry }; if (!explored(rx, ry)) return { rx, ry }; }
   return first;
@@ -70,15 +78,15 @@ function* rings(cx, cy, n, px, py) {
   }
 }
 // Choose reopening `k`: the eye and its sites (pure; the game passes `explored` and `section` as for the first eye's sites).
-export function chooseReopen(save, k, { explored, section }) {
-  const target = reopenTarget(save, k, explored), out = Math.sqrt(target.rx * target.rx + target.ry * target.ry), taken = new Set([`${target.rx},${target.ry}`]), sites = [];
+export function chooseReopen(save, k, { explored, section, far = 0 }) {
+  const target = reopenTarget(save, k, explored, far), out = Math.sqrt(target.rx * target.rx + target.ry * target.ry), taken = new Set([`${target.rx},${target.ry}`]), sites = [];
   R.keeps.forEach((S, j) => {
     const u = (q) => unit(save.seed, `${k}:keep${j}:${q}`), a = lensBearing(save.seed) + (u("swing") * 2 - 1) * S.swing, d = out - (S.back[0] + u("d") * (S.back[1] - S.back[0]));
     const px = Math.cos(a) * d, py = Math.sin(a) * d; let pick = null, loose = null;
     for (const c of rings(Math.round(px), Math.round(py), R.search, px, py)) { const key = `${c.x},${c.y}`; if (taken.has(key) || explored(c.x, c.y)) continue; loose ||= { rx: c.x, ry: c.y }; if (section(c.x, c.y)) { pick = { rx: c.x, ry: c.y }; break; } }
     const s = pick || loose; if (s) { sites.push(s); taken.add(`${s.rx},${s.ry}`); }
   });
-  return { at: WATCHER_ARC.reopen.at[k], target, sites, keeps: sites.map(() => null) };
+  return { at: reopenIsRefight(k) ? Math.round(out) : WATCHER_ARC.reopen.at[k], target, sites, keeps: sites.map(() => null) };
 }
 // The reopening settled (the game calls this with its predicates when watcherReopenDue): kept, its line written. Returns the record
 // when it opened now, else null.
@@ -86,7 +94,7 @@ export function settleReopen(save, predicates) {
   if (!watcherReopenDue(save)) return null;
   const k = watcherReopenedCount(save), r = chooseReopen(save, k, predicates), w = ensureWatcher(save);
   w.reopened = [...(Array.isArray(w.reopened) ? w.reopened.slice(0, k) : []), r];
-  const id = `${LINE}${k + 1}`; if (save.narrative && !journalHas(save, id)) (save.narrative.journal ||= []).push({ recordId: id, instanceKey: `record:${id}`, title: WATCHER_ARC.heading, text: R.text.lines[k] || R.text.lines[R.text.lines.length - 1], provenance: "original" });
+  const id = `${LINE}${k + 1}`; if (save.narrative && !journalHas(save, id)) (save.narrative.journal ||= []).push({ recordId: id, instanceKey: `record:${id}`, title: WATCHER_ARC.heading, text: reopenIsRefight(k) ? WATCHER_DEPTH.text.again : R.text.lines[k] || R.text.lines[R.text.lines.length - 1], provenance: "original" });
   return r;
 }
 // The reopening open now (an eye standing open that is not the first), or null.

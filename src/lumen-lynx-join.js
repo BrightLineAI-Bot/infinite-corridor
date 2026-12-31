@@ -10,11 +10,11 @@
 // `linger` s and streaks off, fading over `fade` s. Kept by the area's snapshot while it lives (lynxRestore: exact resume); the fights
 // it came to are save.lynxJoined (prey ids, the newest `keep`; additive at schema 14, written only once it has come). Overworld only, never
 // in a town, an arena or a far domain. Nothing allocated per frame: the fight record is reused.
-import { hashSeed } from "./random.js?v=r1543-3958daee02a5";
-import { WORLD_BEASTS, NEW_BEAST_KIN, beastProfileVitals, beastUnlocked } from "./world-beasts.js?v=r1543-3958daee02a5";
-import { BEAST_THREAT } from "./stages.js?v=r1543-3958daee02a5";
-import { LYNX, LYNX_ID, LYNX_KIND } from "./lumen-lynx.js?v=r1543-3958daee02a5";
-import { lynxDeathSweep } from "./lumen-lynx-moves.js?v=r1543-3958daee02a5";
+import { hashSeed } from "./random.js?v=r1555-5360701f15ee";
+import { WORLD_BEASTS, NEW_BEAST_KIN, beastProfileVitals, beastUnlocked } from "./world-beasts.js?v=r1555-5360701f15ee";
+import { BEAST_THREAT } from "./stages.js?v=r1555-5360701f15ee";
+import { LYNX, LYNX_ID, LYNX_KIND } from "./lumen-lynx.js?v=r1555-5360701f15ee";
+import { lynxDeathSweep } from "./lumen-lynx-moves.js?v=r1555-5360701f15ee";
 
 export const LYNX_JOIN = Object.freeze({
   version: 1,

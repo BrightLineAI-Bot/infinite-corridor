@@ -27,8 +27,8 @@
 // stands at every stair's foot (SKY_DAIS): paid, it chooses the climb's mode and makes sure of a fight; unpaid, the climb rolls as
 // before, the sky gate included. A cleared Skyland runs again one Ascension up at the dais by its way out (RERUN). Runs begun from
 // now on are laid out as 3-5 linked islands (SKY_ISLES; arenas.ts generateSkyIslands), named `:v2` so older runs keep the arena.
-import { hashSeed, byHash } from "./random.js?v=r1543-3958daee02a5";
-import { angelPlan, angelLeadSpawn, angelOpen, ANGEL_ROSTER } from "./sky-angels.js?v=r1543-3958daee02a5"; // the Skylands' angels (Tim, 2026-12-26)
+import { hashSeed, byHash } from "./random.js?v=r1555-5360701f15ee";
+import { angelPlan, angelLeadSpawn, angelOpen, ANGEL_ROSTER } from "./sky-angels.js?v=r1555-5360701f15ee"; // the Skylands' angels (Tim, 2026-12-26)
 
 export const SKYLANDS = {
   version: 3, /* release 585: 2 = the stone skyway ascent; 587: 3 = floating discs */ macro: 8, chance: .65, minDepth: 14, maxTier: 20, hpPerTier: .6, damagePerTier: .25,
@@ -304,7 +304,7 @@ export const SKY_GRAND = {
     pearl: { name: "Pearl", stone: "#eef0f0", stoneDark: "#c5cbcf", cream: "#f8f5ec", gold: "#e1c46f", goldLight: "#f7e6a8", goldDark: "#9a7f2e", accent: "#4fa9ad", cloud: "#f7fbff", cloudShade: "#cddbe8", sky: "#73a7d6", skyDeep: "#558cc4", tint: "#e2f6ff14", light: "#f4f8ff" },
     vesper: { name: "Vesper", stone: "#ece2d8", stoneDark: "#c7b6a6", cream: "#f5ebe0", gold: "#c99a2e", goldLight: "#ecc867", goldDark: "#7c5a14", accent: "#8a6cc0", cloud: "#f6f4fb", cloudShade: "#d0c9e0", sky: "#7f9fd0", skyDeep: "#6380bd", tint: "#e0d2ff18", light: "#fbe9c8" },
   },
-  // tile kinds (landscape "skylands"): their Atlas colours are atlas-colors.js?v=r1543-3958daee02a5's; each look tints them (`lookTiles` below)
+  // tile kinds (landscape "skylands"): their Atlas colours are atlas-colors.js?v=r1555-5360701f15ee's; each look tints them (`lookTiles` below)
   kinds: { rim: "skyCloud", stone: "skyMarble", inlay: "skyInlay", stair: "skyStair", path: "skyPath", pool: "skyPool" },
 };
 export const SKY_LOOK_IDS = Object.keys(SKY_GRAND.looks);
@@ -356,7 +356,7 @@ export const visceraOf = (save) => n0(save?.skylands?.viscera);
 export const VISCERA_GUIDE = {
   title: "Divine Viscera",
   sources: ["clearing any Skyland fight: more the higher its Ascension, and half again for a Divine Challenge (the Skylands are the place to farm them)", "the fallen wreck at the bottom of a canyon crater", "the bloom on the crown of a Rite of Ascendancy's tree", "the heart of a seed realm, when it falls", "the heart of a Mountain Turtle's shell vault"],
-  sinks: ["the Ascension Dais at a Sky Stair's foot, to choose what the climb holds", "the dais by a cleared Skyland's way out, to run it again harder, or to shape your next Divine Challenge", "refining gear past its cap, beyond 1,000 sections out", "forge forms, at Sela's forge and every smith", "Tesseract refinement", "the Shrine of Immersion, in the Ember Refuge and every Listener town, to meet the Corridor at greater depths"],
+  sinks: ["the Ascension Dais at a Sky Stair's foot, to choose what the climb holds", "the dais by a cleared Skyland's way out, to run it again harder, or to shape your next Divine Challenge", "refining gear past its cap, beyond 1,000 sections out", "forge forms, at Sela's forge and every smith", "Tesseract refinement", "the Shrine of Immersion, in the Ember Refuge and every Listener town, to meet the Corridor at greater depths", "the Crown Sling on every great tree's crown, once the Watcher has been faced: a crown hundreds of sections off (one for every hundred; twice that to seek a country you have walked)"],
 };
 export const visceraGuide = (save) => `You hold ${visceraOf(save)}. Earned from ${VISCERA_GUIDE.sources.join("; ")}. Spent at ${VISCERA_GUIDE.sinks.join("; ")}.`;
 export const pactOf = (save) => normalPact(save?.skylands?.pact) || {};

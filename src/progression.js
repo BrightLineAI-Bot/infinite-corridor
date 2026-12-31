@@ -25,48 +25,48 @@
 // What each one does is read from the game's own tables (doesText), so the how-to never drifts from the game.
 //
 // The compendium (compendium()) and the Pace line (pace()) read the save as it is; nothing new is saved.
-import { SPELLS, APERTURE_SKILLS, APERTURE_BANDS, apertureBand, skillRank, spellOpen, spellOpenClassic, explorationGateOpen, weaponKey, toolKey, WEAPON_SCALING, TOOL_SCALING, SCALING_LABELS, FOURFOLD_DAGGERS, QUANDRIX_STAFF } from "./items.js?v=r1543-3958daee02a5";
-import { ensureProgression, progressionMode, progressionKept, modeInfo, PROGRESSION_MODES, PROGRESSION_RECORD, START_FRAME, saveFrame, EXPLORATION, exploring } from "./journey-start.js?v=r1543-3958daee02a5";
-import { freshViewportState } from "./foundry.js?v=r1543-3958daee02a5";
-import { ensureSlots, PRESETS } from "./spell-slots.js?v=r1543-3958daee02a5";
-import { BRANCHES, ALT_PASSIVES, hasNode, altUnlocked } from "./constellation.js?v=r1543-3958daee02a5";
-import { FIELD_PASSIVES, TOOL_FORMS } from "./lattice-fields.js?v=r1543-3958daee02a5";
-import { wardOwned } from "./wards.js?v=r1543-3958daee02a5"; // the ward passives (2026-12-28)
-import { NIMBUS } from "./nimbus.js?v=r1543-3958daee02a5"; // the Nimbus (2026-12-19): a Lattice passive found in the world
-import { latticeOpen, TRANSIT_LATTICE } from "./transit-lattice.js?v=r1543-3958daee02a5";
-import { AWAKENED_ARTS } from "./weapon-arts.js?v=r1543-3958daee02a5";
-import { DRIVERS_WHIP_FIND } from "./drivers-whip.js?v=r1543-3958daee02a5"; // the Driver's Whip's find (2026-11-29)
-import { GREATBOW } from "./greatbow.js?v=r1543-3958daee02a5"; // the Greatbow (2026-12-09)
-import { GREATBOW_FIND } from "./greatbow-find.js?v=r1543-3958daee02a5";
-import { ARCHITECTS_COMPASS } from "./architects-compass.js?v=r1543-3958daee02a5"; // the Architect's Compass (2026-12-12)
-import { COMPASS_FIND } from "./architects-compass-find.js?v=r1543-3958daee02a5";
-import { TREPHINING_BLADE } from "./trephining-blade.js?v=r1543-3958daee02a5";
-import { RAMPART_STAFF, RAMPART_CURVE } from "./rampart-staff.js?v=r1543-3958daee02a5"; import { RAMPART_FIND } from "./rampart-staff-find.js?v=r1543-3958daee02a5"; import { SKULL_CLAMP } from "./skull-clamp.js?v=r1543-3958daee02a5"; import { CLAMP_FIND } from "./skull-clamp-find.js?v=r1543-3958daee02a5"; /* the Skull Clamp (2026-12-19) */ // the Rampart Staff (2026-12-18) // the Trephining Blade and the Injector (2026-12-17)
-import { BLADE_FIND } from "./trephining-blade-find.js?v=r1543-3958daee02a5"; import { INJECTOR_FIND } from "./injector-find.js?v=r1543-3958daee02a5";
-import { BENDERS_GOURD, GOURD_FIND } from "./benders-gourd.js?v=r1543-3958daee02a5"; // the Bender's Gourd (2026-12-08)
-import { PLAGUE_MINES, PLAGUE_MINES_FIND, PLAGUE_SPIKES } from "./plague-mines.js?v=r1543-3958daee02a5"; // Plague Mines' find (2026-11-29)
-import { SKY_HAMMER } from "./sky-hammer.js?v=r1543-3958daee02a5"; // the Sky Crash (2026-11-30)
-import { STORM_WINDER } from "./storm-winder.js?v=r1543-3958daee02a5"; // the Storm Winder (2026-11-30)
-import { BROIL, EDGE } from "./sentinel-rig.js?v=r1543-3958daee02a5"; // the Sentinel Rig's find, art and awakening (2026-11-30)
-import { ZIPCASTER, ROCKET_RAIN } from "./zipcaster.js?v=r1543-3958daee02a5"; // the Zipcaster's find (2026-11-30)
-import { CLOUDFRONT } from "./cloudfront.js?v=r1543-3958daee02a5"; // the Cloudfront's find and awakening (2026-12-04)
-import { ATLAS } from "./atlas-stone.js?v=r1543-3958daee02a5"; // the Atlas Stone (2026-12-03)
-import { ASCETIC } from "./ascetic-headdress.js?v=r1543-3958daee02a5"; // the Ascetic's Headdress (2026-11-30)
-import { HAMMER_CLAP } from "./brawler-spells.js?v=r1543-3958daee02a5";
-import { ECHOES, MINION_ECHOES } from "./echoes.js?v=r1543-3958daee02a5";
-import { MONSTER_PACK } from "./monster-pack.js?v=r1543-3958daee02a5";
-import { GLYPHS, RESONANCES, TRIADS } from "./glyphs.js?v=r1543-3958daee02a5";
-import { PAIRINGS } from "./spell-slots.js?v=r1543-3958daee02a5";
-import { TESSERACTS, tesseractClass } from "./tesseracts.js?v=r1543-3958daee02a5";
-import { MARGINALIA } from "./marginalia.js?v=r1543-3958daee02a5";
-import { POTIONS, potionKnown, potionHealText } from "./potions.js?v=r1543-3958daee02a5";
-import { INGREDIENTS } from "./meals.js?v=r1543-3958daee02a5";
-import { MOUNT_BEASTS, BEASTMASTER } from "./beast-mounts.js?v=r1543-3958daee02a5";
-import { ARCANA_UNLOCKS, arcanaHas } from "./lore.js?v=r1543-3958daee02a5";
-import { SEEDS } from "./skylands.js?v=r1543-3958daee02a5";
-import { tierCap } from "./stages.js?v=r1543-3958daee02a5"; // the Listener named where its rewards are (Paths, part 1)
-import { WORLD_ROUTE_OF, MILESTONES, MILESTONE_FOR, RELIQUARY, worldWithheld, earnedWorld, formFound, featCount, milestoneLine, milestonesUnderWay } from "./world-routes.js?v=r1543-3958daee02a5"; // Phase 6
-import { STORY_ROUTE_OF, STORY_SEEN, STORY_SINCE, QUESTS, QUEST_FOR, QUEST_IDS, questOpen, questStep, threadReward, carrierOf, storyWithheld, VISCERA_SHOP, boughtRumour } from "./quests.js?v=r1543-3958daee02a5"; // Phase 7; Phase 8
+import { SPELLS, APERTURE_SKILLS, APERTURE_BANDS, apertureBand, skillRank, spellOpen, spellOpenClassic, explorationGateOpen, weaponKey, toolKey, WEAPON_SCALING, TOOL_SCALING, SCALING_LABELS, FOURFOLD_DAGGERS, QUANDRIX_STAFF } from "./items.js?v=r1555-5360701f15ee";
+import { ensureProgression, progressionMode, progressionKept, modeInfo, PROGRESSION_MODES, PROGRESSION_RECORD, START_FRAME, saveFrame, EXPLORATION, exploring } from "./journey-start.js?v=r1555-5360701f15ee";
+import { freshViewportState } from "./foundry.js?v=r1555-5360701f15ee";
+import { ensureSlots, PRESETS } from "./spell-slots.js?v=r1555-5360701f15ee";
+import { BRANCHES, ALT_PASSIVES, hasNode, altUnlocked } from "./constellation.js?v=r1555-5360701f15ee";
+import { FIELD_PASSIVES, TOOL_FORMS } from "./lattice-fields.js?v=r1555-5360701f15ee";
+import { wardOwned } from "./wards.js?v=r1555-5360701f15ee"; // the ward passives (2026-12-28)
+import { NIMBUS } from "./nimbus.js?v=r1555-5360701f15ee"; // the Nimbus (2026-12-19): a Lattice passive found in the world
+import { latticeOpen, TRANSIT_LATTICE } from "./transit-lattice.js?v=r1555-5360701f15ee";
+import { AWAKENED_ARTS } from "./weapon-arts.js?v=r1555-5360701f15ee";
+import { DRIVERS_WHIP_FIND } from "./drivers-whip.js?v=r1555-5360701f15ee"; // the Driver's Whip's find (2026-11-29)
+import { GREATBOW } from "./greatbow.js?v=r1555-5360701f15ee"; // the Greatbow (2026-12-09)
+import { GREATBOW_FIND } from "./greatbow-find.js?v=r1555-5360701f15ee";
+import { ARCHITECTS_COMPASS } from "./architects-compass.js?v=r1555-5360701f15ee"; // the Architect's Compass (2026-12-12)
+import { COMPASS_FIND } from "./architects-compass-find.js?v=r1555-5360701f15ee";
+import { TREPHINING_BLADE } from "./trephining-blade.js?v=r1555-5360701f15ee";
+import { RAMPART_STAFF, RAMPART_CURVE } from "./rampart-staff.js?v=r1555-5360701f15ee"; import { CHARNEL_CENSER } from "./charnel-censer.js?v=r1555-5360701f15ee"; import { CENSER_FIND } from "./charnel-censer-find.js?v=r1555-5360701f15ee"; /* the Charnel Censer (2026-12-30) */ import { RAMPART_FIND } from "./rampart-staff-find.js?v=r1555-5360701f15ee"; import { SKULL_CLAMP } from "./skull-clamp.js?v=r1555-5360701f15ee"; import { CLAMP_FIND } from "./skull-clamp-find.js?v=r1555-5360701f15ee"; /* the Skull Clamp (2026-12-19) */ // the Rampart Staff (2026-12-18) // the Trephining Blade and the Injector (2026-12-17)
+import { BLADE_FIND } from "./trephining-blade-find.js?v=r1555-5360701f15ee"; import { INJECTOR_FIND } from "./injector-find.js?v=r1555-5360701f15ee";
+import { BENDERS_GOURD, GOURD_FIND } from "./benders-gourd.js?v=r1555-5360701f15ee"; // the Bender's Gourd (2026-12-08)
+import { PLAGUE_MINES, PLAGUE_MINES_FIND, PLAGUE_SPIKES } from "./plague-mines.js?v=r1555-5360701f15ee"; // Plague Mines' find (2026-11-29)
+import { SKY_HAMMER } from "./sky-hammer.js?v=r1555-5360701f15ee"; // the Sky Crash (2026-11-30)
+import { STORM_WINDER } from "./storm-winder.js?v=r1555-5360701f15ee"; // the Storm Winder (2026-11-30)
+import { BROIL, EDGE } from "./sentinel-rig.js?v=r1555-5360701f15ee"; // the Sentinel Rig's find, art and awakening (2026-11-30)
+import { ZIPCASTER, ROCKET_RAIN } from "./zipcaster.js?v=r1555-5360701f15ee"; // the Zipcaster's find (2026-11-30)
+import { CLOUDFRONT } from "./cloudfront.js?v=r1555-5360701f15ee"; // the Cloudfront's find and awakening (2026-12-04)
+import { ATLAS } from "./atlas-stone.js?v=r1555-5360701f15ee"; // the Atlas Stone (2026-12-03)
+import { ASCETIC } from "./ascetic-headdress.js?v=r1555-5360701f15ee"; // the Ascetic's Headdress (2026-11-30)
+import { HAMMER_CLAP } from "./brawler-spells.js?v=r1555-5360701f15ee";
+import { ECHOES, MINION_ECHOES } from "./echoes.js?v=r1555-5360701f15ee";
+import { MONSTER_PACK } from "./monster-pack.js?v=r1555-5360701f15ee";
+import { GLYPHS, RESONANCES, TRIADS } from "./glyphs.js?v=r1555-5360701f15ee";
+import { PAIRINGS } from "./spell-slots.js?v=r1555-5360701f15ee";
+import { TESSERACTS, tesseractClass } from "./tesseracts.js?v=r1555-5360701f15ee";
+import { MARGINALIA } from "./marginalia.js?v=r1555-5360701f15ee";
+import { POTIONS, potionKnown, potionHealText } from "./potions.js?v=r1555-5360701f15ee";
+import { INGREDIENTS } from "./meals.js?v=r1555-5360701f15ee";
+import { MOUNT_BEASTS, BEASTMASTER } from "./beast-mounts.js?v=r1555-5360701f15ee";
+import { ARCANA_UNLOCKS, arcanaHas } from "./lore.js?v=r1555-5360701f15ee";
+import { SEEDS } from "./skylands.js?v=r1555-5360701f15ee";
+import { tierCap } from "./stages.js?v=r1555-5360701f15ee"; // the Listener named where its rewards are (Paths, part 1)
+import { WORLD_ROUTE_OF, MILESTONES, MILESTONE_FOR, RELIQUARY, worldWithheld, earnedWorld, formFound, featCount, milestoneLine, milestonesUnderWay } from "./world-routes.js?v=r1555-5360701f15ee"; // Phase 6
+import { STORY_ROUTE_OF, STORY_SEEN, STORY_SINCE, QUESTS, QUEST_FOR, QUEST_IDS, questOpen, questStep, threadReward, carrierOf, storyWithheld, VISCERA_SHOP, boughtRumour } from "./quests.js?v=r1555-5360701f15ee"; // Phase 7; Phase 8
 
 export const PROGRESSION_TABLE_VERSION = EXPLORATION.table; // 2 from Phase 3: Exploration's gates (journey-start.ts EXPLORATION)
 export const ROUTES = Object.freeze({
@@ -325,6 +325,7 @@ gear("quandrix-staff", "Quandrix Staff", "primary", ["caster"], ["F", "The level
 gear("drivers-whip", "Driver's Whip", "primary", ["blade"], ["F", `Found once a world at a Driver's post, ${DRIVERS_WHIP_FIND.ring.min} to ${DRIVERS_WHIP_FIND.ring.max} sections out; then forged at Sela's forge`], "Driver's Whip: a long lash that lays Cripple; the third crack lays more.", "Found at a Driver's post, or forged at Sela's forge.", W("F", null, "H", "Found once a world at a Driver's post far out (drivers-whip.ts DRIVERS_WHIP_FIND), then forged"), "A long lash that lays Cripple stacks.");
 gear("benders-gourd", BENDERS_GOURD.name, "primary", ["caster"], ["F", `Found once a world at a wayfarer's shrine, ${GOURD_FIND.ring.min} to ${GOURD_FIND.ring.max} sections out; then forged at Sela's forge`], "Bender's Gourd: water fists; hold to ward, then a Tide Fist, then a vortex you clap shut.", "Found at a wayfarer's shrine, or forged at Sela's forge.", W("F", null, "H", "Found once a world at a wayfarer's shrine on ground not yet explored (benders-gourd.ts GOURD_FIND)"), "Water fists at range, one hand then the other; hold Attack to raise a ward (a perfect parry starts Riptide), then a Tide Fist, then a vortex you clap shut. Landed hits build Slipstream.");
 gear("architects-compass", ARCHITECTS_COMPASS.name, "primary", ["caster", "blade"], ["F", `Found once a world at an architect's cairn, ${COMPASS_FIND.ring.min} to ${COMPASS_FIND.ring.max} sections out; then forged at Sela's forge`], `${ARCHITECTS_COMPASS.name}: raise stone blocks under foes and stand on them; hold for tiles, a spire or a worm.`, "Found at an architect's cairn, or forged at Sela's forge.", W("F", null, "H", "Found once a world at an architect's cairn on ground not yet explored (architects-compass-find.ts COMPASS_FIND)"), "Tap Attack to raise a block under your target (stand on it); hold and let go early to fling the blocks' tops, in the middle for a Great Spire, or after three taps to the end for the Upheaval and its Engine Worm.");
+gear("charnel-censer", CHARNEL_CENSER.name, "primary", ["caster"], ["F", `Found once a world at the Sexton's Lychgate, ${CENSER_FIND.ring.min} to ${CENSER_FIND.ring.max} sections out; then forged at Sela's forge`], `${CHARNEL_CENSER.name}: a thurible on a chain that smokes foes with Incense and makes corpses to spend.`, "Found at the Sexton's Lychgate, or forged at Sela's forge.", W("F", null, "H", "Found once a world at the Sexton's Lychgate on ground not yet explored (charnel-censer-find.ts CENSER_FIND)"), `Whirl, backwhirl and drop (Attack). Each hit lays Incense (up to ${CHARNEL_CENSER.incense.max} stacks, +${Math.round(CHARNEL_CENSER.incense.perStack * 100)}% a stack to your corpse damage on that foe). The drop sows a Grave Mark that rises into a corpse heap; foes you fell leave heaps, bosses shed husks as they are worn down, and a dodge through a heap kicks it homing into the nearest boss or foe, where it bursts (kicked heaps that meet merge into a Grave Bomb).`);
 gear("rampart-staff", RAMPART_STAFF.name, "primary", ["brawler"], ["F", `Found once a world at a fallen watch-wall, ${RAMPART_FIND.ring.min} to ${RAMPART_FIND.ring.max} sections out; then forged at Sela's forge`], `${RAMPART_STAFF.name}: a Bo staff that turns your Defense into force; spin, twist and slam.`, "Found at a fallen watch-wall, or forged at Sela's forge.", W("F", null, "H", "Found once a world at a fallen watch-wall on ground not yet explored (rampart-staff-find.ts RAMPART_FIND)"), `Spin, twist and slam (Attack). While it is your weapon, Defense past the ${Math.round(RAMPART_CURVE.soft * 100)}% soft cap still counts: Fortitude turns it into damage, Tenacity into less damage taken, and your Resolve past the cap raises a Psionic Shield (up to ${Math.round(RAMPART_STAFF.shield.share * 100)}% of your maximum health) that takes blows first and breaks for ${RAMPART_STAFF.shield.breakCooldown} s when emptied. What your defence stops fills Ballast. Attack 3 times to arm the charge, then hold Attack: the Ironwood Guard (its first moment a Riposte), Groundswell or Stonewake, the last two spending Ballast.`);
 gear("trephining-blade", TREPHINING_BLADE.name, "primary", ["blade", "brawler"], ["F", `Found once a world at a bloodletter's reliquary, ${BLADE_FIND.ring.min} to ${BLADE_FIND.ring.max} sections out; then forged at Sela's forge`], `${TREPHINING_BLADE.name}: a blade that spends your blood; the rising slash throws a blood crescent.`, "Found at a bloodletter's reliquary, or forged at Sela's forge.", W("F", null, "H", "Found once a world at a bloodletter's reliquary on ground not yet explored (trephining-blade-find.ts BLADE_FIND); the Injector's cart points the way to it"), `Its attacks cost your blood (a slash ${+(TREPHINING_BLADE.blood.slash * 100).toFixed(1)}% of your maximum health), never taking you below ${Math.round(TREPHINING_BLADE.blood.floor * 100)}%. Blood you spend shows as the striped Owed band on your health bar, won back by hitting before it fades. Leech heals your wounds (the bruise band), not spent blood; whatever Leech has left over wins back Owed. Attack ${3} times to arm the charge, then hold Attack: the Clotted Ward, the Red Undertow or Kindled Blood.`);
 gear("injector", TREPHINING_BLADE.injector.name, "tool", ["blade", "brawler"], ["F", `Found once a world in an overturned infirmary cart, ${INJECTOR_FIND.ring.min} to ${INJECTOR_FIND.ring.max} sections out (never beside the reliquary); then forged at Sela's forge`], `${TREPHINING_BLADE.injector.name}: a hand crossbow of blood-glass ampoules that leave bleeding puddles.`, "Found in an overturned infirmary cart, or forged at Sela's forge.", W("F", null, "H", "Found once a world in an overturned infirmary cart on ground not yet explored (injector-find.ts INJECTOR_FIND); the Blade's reliquary points the way to it"), `Each ampoule costs ${Math.round(TREPHINING_BLADE.injector.cost * 100)}% of your health and leaves a puddle for ${TREPHINING_BLADE.injector.puddle.life} s: foes in it bleed ${Math.round(TREPHINING_BLADE.injector.bleedTaken * 100)}% harder, hitting them builds Frenzy (+${Math.round(TREPHINING_BLADE.injector.frenzy.per * 100)}% damage a stack, up to ${TREPHINING_BLADE.injector.frenzy.stacks}), and a kill in one adds Overflow, a ward of up to ${Math.round(TREPHINING_BLADE.injector.overflow.cap * 100)}% of your health.`);

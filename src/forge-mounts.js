@@ -62,11 +62,11 @@
 // `cells` and `hp` together; a record with no `hp` reads as whole).
 // The lift itself is the drone's (game.droneLift with `keel: true`), saved in playerRuntime.droneLift as every lift. A death clears
 // every clock, refills the fuel and takes the course down. The clocks run on frame time: a pause stops them exactly.
-import { MOUNT_BEASTS, FORGED_MOUNT_IDS, forgedMount, ridingMount, ensureMounts, stableMount, TRICERATOPS_ATTACKS } from "./beast-mounts.js?v=r1543-3958daee02a5";
-import { wallBuildOk } from "./wallwright.js?v=r1543-3958daee02a5";
-import { wallWorld } from "./wallwright-hooks.js?v=r1543-3958daee02a5";
-import { touchBuildVisuals } from "./building.js?v=r1543-3958daee02a5";
-import { lobShell } from "./hod-mortar.js?v=r1543-3958daee02a5";
+import { MOUNT_BEASTS, FORGED_MOUNT_IDS, forgedMount, ridingMount, ensureMounts, stableMount, TRICERATOPS_ATTACKS } from "./beast-mounts.js?v=r1555-5360701f15ee";
+import { wallBuildOk } from "./wallwright.js?v=r1555-5360701f15ee";
+import { wallWorld } from "./wallwright-hooks.js?v=r1555-5360701f15ee";
+import { touchBuildVisuals } from "./building.js?v=r1555-5360701f15ee";
+import { lobShell } from "./hod-mortar.js?v=r1555-5360701f15ee";
 
 const f = Object.freeze;
 export const FORGE_MOUNTS = f({
@@ -211,7 +211,7 @@ const centre = (p) => { C0.x = p.x + .5; C0.y = p.y + .45; return C0; }; const C
 function aimOf(game) { const d = typeof game.artAim === "function" ? game.artAim(null) : null; let x = Number(d?.x) || 0, y = Number(d?.y) || 0; const m = Math.hypot(x, y); if (!(m > 0)) { const fc = game.player?.facing; x = fc === "left" ? -1 : fc === "right" ? 1 : 0; y = fc === "up" ? -1 : fc === "down" ? 1 : x ? 0 : 1; return A0.set(x, y); } return A0.set(x / m, y / m); }
 const A0 = { x: 0, y: 1, set(x, y) { this.x = x; this.y = y; return this; } };
 function blow(game, e, n, now, stun, x, y, knock = 0) {
-  if (typeof game.artBlow === "function") game.artBlow(e, n, now, stun, x, y); else { e.hp -= n; if (stun > 0) e.hitStun = Math.max(e.hitStun || 0, stun); }
+  if (typeof game.artBlow === "function") game.artBlow(e, n, now, stun, x, y, 0, false); else { e.hp -= n; if (stun > 0) e.hitStun = Math.max(e.hitStun || 0, stun); }
   if (knock > 0 && !e.dead && !big(e) && typeof game.moveGrounded === "function") { const kx = e.x + .5 - x, ky = e.y + .45 - y, kd = Math.hypot(kx, ky); if (kd > 1e-6) game.moveGrounded(e, kx / kd * knock, ky / kd * knock); }
 }
 // A ring of `range` round her (the hops' landings). Returns how many it struck.

@@ -10,9 +10,9 @@
 // Runtime only, on game._bloodBus (rebuilt from the save after a load: the bus's place, heading, plan and pause are the save's, so
 // a reload or exact resume puts it where it was). Everything is preallocated: nothing is allocated per frame.
 import { BLOOD_BUS, BLOOD_EMPOWER, SECTION, ensureBloodBus, bloodBusRoll, bloodBusStep, bloodBusEnd, bloodBusFar, sectionOf, underCab, bloodGemDrops,
-  bloodWaterTile, bloodChasmTile, bloodObstacleTile, bloodTileAt, bloodBusSideName } from "./blood-bus.js?v=r1543-3958daee02a5";
-import { applyBleed, BLEED } from "./bleed.js?v=r1543-3958daee02a5";
-import { hypot2 } from "./close-view-mesh.js?v=r1543-3958daee02a5";
+  bloodWaterTile, bloodChasmTile, bloodObstacleTile, bloodTileAt, bloodBusSideName } from "./blood-bus.js?v=r1555-5360701f15ee";
+import { applyBleed, BLEED } from "./bleed.js?v=r1555-5360701f15ee";
+import { hypot2 } from "./close-view-mesh.js?v=r1555-5360701f15ee";
 
 const TR = BLOOD_BUS.body.trail, NST = BLOOD_BUS.body.stations;
 function runtime(game) {
@@ -148,11 +148,13 @@ function planPath(R, bus) {
 // ------------------------------------------------------------------------------------------------ the run-over
 function runOver(game, R, bus, now) {
   const p = game.player; if (!p || !(p.hp > 0) || !R.here || !R.moving || R.wings > .5 || game.fallen) return;
-  if (now < (p.invulnerableUntil || 0)) return; // a dodge through its bumper is a dodge
+  // A dodge through its bumper is a dodge, but not under the ground (Tim, 2026-12-30: "you die even if you're underground"): Mire Walk's
+  // own short guard (beast-passive-run.ts tickDive; read here so this module imports no runtime) never saves her from the cab.
+  if (now < (p.invulnerableUntil || 0) && !game.beastPass?.dive) return;
   const fx = R.ox + p.x + .5, fy = R.oy + p.y + .75, K = BLOOD_BUS.kill;
   if (!underCab(fx, fy, bus.gx, bus.gy, bus.yaw, { front: K.front + K.foot, back: K.back, half: K.half })) return;
   const pl = Number(game.elevationHere?.(p.x, p.y)) || 0; if (Math.abs(pl - R.st[2]) > 1.6) return; // far above or below it (a cliff top it passes under)
-  p.hp = 0; game.message = BLOOD_BUS.text.dead; game.bloodBusKill = (game.bloodBusKill || 0) + 1; R.killNote = true;
+  p.hp = 0; game._fatalBlow = true; /* a fatal blow: game.ts sets health back to 0 after the plating, the robot and the ward have settled (they hand nothing back) */ game.message = BLOOD_BUS.text.dead; game.bloodBusKill = (game.bloodBusKill || 0) + 1; R.killNote = true;
 }
 
 // ------------------------------------------------------------------------------------------------ the empowered foes

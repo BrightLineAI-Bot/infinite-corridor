@@ -30,11 +30,11 @@
 // Bounded: `pools.strikes` moves in play at once and `pools.flashes` flashes, made once (game.twinArms), reused, never grown; a full
 // pool gives way oldest first. Nothing is allocated per frame. Runtime only, never saved: a reload starts the clock full again with
 // nothing in flight; a new area drops what is in flight (the clock is kept). A pause stops it (update does not run).
-import { weaponKey, weaponScaling } from "./items.js?v=r1543-3958daee02a5";
-import { WEAPON_ARTS, AWAKENED_ARTS } from "./weapon-arts.js?v=r1543-3958daee02a5";
-import { SKY_HAMMER } from "./sky-hammer.js?v=r1543-3958daee02a5";
-import { ASCETIC } from "./ascetic-headdress.js?v=r1543-3958daee02a5";
-import { unharmablePerson } from "./townsfolk.js?v=r1543-3958daee02a5";
+import { weaponKey, weaponScaling } from "./items.js?v=r1555-5360701f15ee";
+import { WEAPON_ARTS, AWAKENED_ARTS } from "./weapon-arts.js?v=r1555-5360701f15ee";
+import { SKY_HAMMER } from "./sky-hammer.js?v=r1555-5360701f15ee";
+import { ASCETIC } from "./ascetic-headdress.js?v=r1555-5360701f15ee";
+import { unharmablePerson } from "./townsfolk.js?v=r1555-5360701f15ee";
 
 const A = WEAPON_ARTS.arts, AW = AWAKENED_ARTS.moves;
 // One row a weapon (items.ts weaponKey). `shape`: burst (erupts round the target), stream (`hits` blows over `span` s round the
@@ -74,6 +74,7 @@ export const TWIN_ARMS = Object.freeze({
     "architects-compass": Object.freeze({ move: "Upheaval", shape: "line", share: 2.2, length: 5, width: .6, color: "#c9a46a", core: "#fff0d0", look: "compass" }),
     "trephining-blade": Object.freeze({ move: "Heartstring", shape: "line", share: 2.2, length: AW["lance"].length, width: .5, color: "#d0283a", core: "#ffd6dc", look: "blade" }),
     "rampart-staff": Object.freeze({ move: "Groundswell", shape: "burst", share: 2, radius: 2.4, color: "#a88a5a", core: "#fff0d6", look: "staff" }),
+    "charnel-censer": Object.freeze({ move: "Requiem Slam", shape: "burst", share: 2.2, radius: 2.5, color: "#ffb34a", core: "#f2ead4", look: "orb" }), // the Charnel Censer: its full band's Slam (charnel-censer.ts ladder.full)
   }),
   fallback: "salvage-blade", // a weapon with no row of its own (none today) releases the Salvage Blade's
   messages: Object.freeze({ granted: "Two Infinities: the Infinite Trio is complete. You may carry a second weapon (Pack → Gear); it releases its own move by itself.", same: "The same weapon in both hands does nothing more: choose a different second weapon." }),

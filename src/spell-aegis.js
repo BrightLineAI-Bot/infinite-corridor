@@ -8,15 +8,15 @@
 // module never imports game.ts and holds no state: the per-frame parry state stays on the Game under the same names
 // (`_parryHit`, `_parryBack`, `_parryFoe`, `_parryShot`, `_parryBolt`, `_parryCarried`, `_reflectFoe`, `_reflecting`,
 // `aegisUntil`, `aegisPerfectUntil`, `powerAegisUntil`, `imbueUntil`, ...), reset by game.ts update as before.
-import { relicSpellScale, relicSpellDuration } from "./relic-armor.js?v=r1543-3958daee02a5"; // relic armour (2026-12-24): spells only
-import { AIM_MARK, projectileDirection } from "./tool-kit.js?v=r1543-3958daee02a5";
-import { BRAWLER, imbueAmount, markShadowTrail } from "./brawler-spells.js?v=r1543-3958daee02a5";
-import { POWER_AEGIS, powerAegisOn } from "./hit-cast-passives.js?v=r1543-3958daee02a5";
-import { ATTACK_MODULES, staggerClass } from "./monster-pack.js?v=r1543-3958daee02a5";
-import { unharmablePerson } from "./townsfolk.js?v=r1543-3958daee02a5";
-import { moonbeamCounterOpen } from "./moonbeam.js?v=r1543-3958daee02a5";
-import { riposteOpen } from "./rampart-staff.js?v=r1543-3958daee02a5"; // the Rampart Staff's Riposte (2026-12-18): a perfect guard without the reflect
-import { gourdPerfectOpen } from "./benders-gourd.js?v=r1543-3958daee02a5"; // the Bender's Gourd's ward: a perfect parry without the reflect (2026-12-08)
+import { relicSpellScale, relicSpellDuration } from "./relic-armor.js?v=r1555-5360701f15ee"; // relic armour (2026-12-24): spells only
+import { AIM_MARK, projectileDirection } from "./tool-kit.js?v=r1555-5360701f15ee";
+import { BRAWLER, imbueAmount, markShadowTrail } from "./brawler-spells.js?v=r1555-5360701f15ee";
+import { POWER_AEGIS, powerAegisOn } from "./hit-cast-passives.js?v=r1555-5360701f15ee";
+import { ATTACK_MODULES, staggerClass } from "./monster-pack.js?v=r1555-5360701f15ee";
+import { unharmablePerson } from "./townsfolk.js?v=r1555-5360701f15ee";
+import { moonbeamCounterOpen } from "./moonbeam.js?v=r1555-5360701f15ee";
+import { riposteOpen } from "./rampart-staff.js?v=r1555-5360701f15ee"; // the Rampart Staff's Riposte (2026-12-18): a perfect guard without the reflect
+import { gourdPerfectOpen } from "./benders-gourd.js?v=r1555-5360701f15ee"; // the Bender's Gourd's ward: a perfect parry without the reflect (2026-12-08)
 
 // Power Aegis (parryBlow): how a blow reached the Wayfarer. A creature's own blow (the parry may stagger it), and a pack
 // creature's blow (that, and it may be one of its moving bolts, sent back as a shot). game.ts imports both for its damage paths.

@@ -9,7 +9,7 @@
 // while she dodges), its still parts shared between them, and helmetFrameKit picks the frame from the clock: no work and no
 // allocation a frame, and every frame resumes exactly (the clock is the pose's own). Reduced Motion holds the plain kit (`<kit>`).
 // Every number is in BOSS_HELMET_KIT; the builders below only lay them out. Every face is wound outward from its piece's core.
-import { BOSS_HELMET_IDS, BOSS_HELMETS, BOSS_HELMET_MOTION } from './boss-helmet-looks.js?v=r1543-3958daee02a5';
+import { BOSS_HELMET_IDS, BOSS_HELMETS, BOSS_HELMET_MOTION } from './boss-helmet-looks.js?v=r1555-5360701f15ee';
 
 const f = Object.freeze, A = (...v) => f(v), TAU = Math.PI * 2, D = Math.PI / 180;
 export const HEAD_ROOM = 77; // close-view-player-forms.ts HEAD_OVERLAY_TRIANGLES (the room every head overlay shares)

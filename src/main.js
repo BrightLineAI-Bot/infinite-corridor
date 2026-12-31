@@ -1,98 +1,101 @@
-import { createSoundtrack } from "./soundtrack.js?v=r1543-3958daee02a5";
-import { MusicDirector, sampleMusic, DUEL, NOW_PLAYING, nowPlayingCue, nowPlayingSeconds } from "./soundtrack-director.js?v=r1543-3958daee02a5";
-import { createBackgroundMusic } from "./background-music.js?v=r1543-3958daee02a5"; // 2026-11-19: Music in background
-import { createBattleSfx } from "./battle-sfx.js?v=r1543-3958daee02a5"; import { BLOOD_GEM, bloodQuench } from "./blood-bus.js?v=r1543-3958daee02a5"; import { BLOODSTORM, bloodstormOwned, bloodstormOn, craftBloodstorm, toggleBloodstorm } from "./bloodstorm.js?v=r1543-3958daee02a5"; // the Bloodstorm: crafted at her forge from blood gems, switched there or in the Pack // the Blood Bus's blood gems at Sela's forge (2026-12-30) // the dino duel's sounds of battle (Tim, 2026-11-14)
-import { drawStormAtlas } from "./stormwheel-render.js?v=r1543-3958daee02a5"; import { drawBloodAtlas } from "./blood-bus-render.js?v=r1543-3958daee02a5"; // the Blood Bus on the Atlas // the Stormwheel's storm cloud on the Atlas (2026-12-28 rework)
-import { swingIndicator, drawSwingSweep } from "./melee-swing.js?v=r1543-3958daee02a5"; // the weighted swing's sweep, on the Close View floor (2026-11-14)
-import { BLEED } from "./bleed.js?v=r1543-3958daee02a5"; // the bleed status line
-import { FRAME_CYCLE, frameState } from "./vehicle-gates.js?v=r1543-3958daee02a5"; // Tim, 2026-12-23: the Robot slot's round (robot, power suit, drone, unequipped)
-import { CANYON } from "./canyon.js?v=r1543-3958daee02a5"; // 2026-11-30: the Atlas marks craters once the robot is yours (crater-gate.ts)
-import { swapPreset, stashForOtherPreset } from "./build-presets.js?v=r1543-3958daee02a5"; // release 393; 541: preset gear
-import { FRACTURED } from "./fractured.js?v=r1543-3958daee02a5"; // release 651: Fractured mode
-import { equipFromSling } from "./sling.js?v=r1543-3958daee02a5"; // release 543
-import { surveyorChainPath, surveyorComplete } from "./surveyor.js?v=r1543-3958daee02a5"; // release 551; 559
-import { SMITHY, smithOpen, salvageItem, reforgeAffix, addSocket, masterwork, reforgePreview, SALVAGE_YIELD, setSalvageYield, salvageYieldMode, salvageYieldText } from "./smithy.js?v=r1543-3958daee02a5";
-import { MEAL, INGREDIENTS, INGREDIENT_IDS, mealName, mealPrice, mealPercent } from "./meals.js?v=r1543-3958daee02a5"; // release 447
-import { MARGINALIA, RULES as MARGIN_RULES, marginRun, ensureMarginalia } from "./marginalia.js?v=r1543-3958daee02a5"; // release 459 // release 395 // release 315; 321: the drone
-import { potionToDrink, POTIONS, SUPPLY_RECIPES, suppliesReady } from "./potions.js?v=r1543-3958daee02a5"; // release 339; 341; supply recipes
-import { BUILD, activeBuildKind } from "./building.js?v=r1543-3958daee02a5";
-import { TRICERATOPS_CONTROLS } from "./beast-mounts.js?v=r1543-3958daee02a5";
-import { forgeControlOf } from "./forge-mounts.js?v=r1543-3958daee02a5"; // the Boss Forge's mounts (2026-12-29): their slot icons while riding // release 748: the stable
-import { stageOf, tierCap, apertureCeiling, listenerKills, STAGES } from "./stages.js?v=r1543-3958daee02a5";
-import { drawRangedEffects as drawCombatEffects, VIEWPORT_CLOSED, VIEWPORT_QUIET_INPUT, viewportClosedTick, viewportClosedStage, viewportNoiseFrames, drawViewportClosed } from "./combat-visuals.js?v=r1543-3958daee02a5";
-import { screenToWorld, drawWaymarkIcon, rendererDiagnostics } from "./renderer.js?v=r1543-3958daee02a5";
-import { standardAimTap } from "./renderer.js?v=r1543-3958daee02a5"; // the aimed Rift Step and Shadow Clone tap, read on the surfaces as drawn (AIM_SURFACE)
-import { shownInDungeon } from "./renderer.js?v=r1543-3958daee02a5"; // the controller's standard-view target cycle skips foes a labyrinth's fog hides (input.ts PAD_STANDARD)
-import { closeViewAimPick, closeViewTapPick, closeViewSurfacePick } from "./close-view.js?v=r1543-3958daee02a5"; // roof decks: the aimed Rift Step's tap (RIFT_AIM_PLAY: the sky and wall faces too)
-import { PLACE_LABEL_BOX, CLOSE_VIEW, CLOSE_VIEW_HOOKS, CLOSE_VIEW_PROPS, closeViewOn, closeViewSwitchStats, closeViewRenderDiagnostics, closeViewDrawsProps, closeViewPlaceAllowed, closeViewSteer, closeViewUnsteer, closeViewFeel, closeViewPadLook, closeViewShowing, closeViewCompassRotation, closeViewBodyFacingYaw, compassFacingStep, closeViewScreenToWorld, mountCloseViewControls, closeViewLookActive, closeViewLookLabel, closeViewLookToggle, closeViewLookSet, closeViewLookActions, closeViewLookGuard, closeViewLookZoomBy, closeViewHomeZoomTake, createLookHold, closeViewPrewarmDue, prewarmCloseView, prewarmCloseViewGL, MOVE_CAMERA } from "./close-view.js?v=r1543-3958daee02a5"; // Close View (2026-11-06): interiors from behind the Wayfarer
-import { renderTimings } from "./renderer.js?v=r1543-3958daee02a5";
-import { createProbe, createDodgeWatch, PROBE } from "./diagnostic-probe.js?v=r1543-3958daee02a5";
-import { vendorShop, buyFromVendor, walkerCrossingMap, shiftClocks, currentDungeonDoors, sectionTerrainCacheStats, greatTreeKnown, greatTreeProbe, pentagonSensed, restedWaystones, WAYSTONE_WARP, CROSSING_SIGIL, REGION_BANNER } from "./game.js?v=r1543-3958daee02a5";
-import { FIST_CALLOUT, fistStatusLevel, PERFECT_RHYTHM, rhythmStacks, rhythmLabel, rhythmLeft, rhythmFading } from "./brawler-spells.js?v=r1543-3958daee02a5"; // Imbue Weapon: the Arcanum shows what it adds now; Essence Walk its costs
-import { sectionAtlasColor, ATLAS_TILE_COLORS } from "./atlas-colors.js?v=r1543-3958daee02a5";
-import { sectionRegion, regionName, REGIONS, biomeFor } from "./landscape.js?v=r1543-3958daee02a5"; // release 573; biomeFor: a section a tall tower's lookout charted
-import { IMMERSION, immersionLevel, immersionUnlocked, immersionLabel, immersionActionLabel, immersionShrineText, immersionThreat, roman } from "./immersion.js?v=r1543-3958daee02a5";
-import { skylandLabel, SEEDS, seedCount, declaredMode, rerunLabel, SKY_MODES } from "./skylands.js?v=r1543-3958daee02a5";
-import { TALL_TOWERS, activeSeedHunts } from "./tall-towers.js?v=r1543-3958daee02a5";
-import { RELIC_TRADE, relicOffers, relicOfferId, priceText, isCanopyTrader } from "./relic-trade.js?v=r1543-3958daee02a5"; import { RELIC_TRADE_MAKERS } from "./relic-drops-run.js?v=r1543-3958daee02a5"; // relic trade (2026-12-24): the relic rows and the Bowerkin goods
-import { RELIC_HUNTER, unfoundOnly } from "./relic-hunter.js?v=r1543-3958daee02a5"; import { relicLaneWarm, relicPinHidden } from "./relic-hunter-run.js?v=r1543-3958daee02a5"; // the spider's lane answers in idle time
-import { stopSpiderVoice, readVoice, speakText } from "./hunter-voice.js?v=r1543-3958daee02a5"; // the spider's voice stops with any pause (Relic Hunter "Talk", voice)
-import { watchHunter, companionRows, openTalk, PACK_HOLD, packHoldActive } from "./hunter-watch.js?v=r1543-3958daee02a5"; // the spider's memory and shared moments (Relic Hunter "Talk", phase 1) // the Relic Hunter: its card and its Pack row (2026-12-09)
-import { redactTalkKey } from "./hunter-link.js?v=r1543-3958daee02a5"; // Copy diagnostics never carries the spider's API key (Relic Hunter "Talk", phase 2)
-import { calcineKey } from "./calcine.js?v=r1543-3958daee02a5"; // the Calcine's outer quests: the Journal's lead and the compass
-import { rescueGuidance } from "./hatchling.js?v=r1543-3958daee02a5"; // the Triceratops hatchling: the Pack row, the Atlas marker and the compass // the seed hunts: the Atlas marker and the compass
-import { wayfarerDamage } from "./combat.js?v=r1543-3958daee02a5";
-import { staggerClass, FRENZY, DANGER } from "./monster-pack.js?v=r1543-3958daee02a5";
-import { researchName } from "./bestiary-lore.js?v=r1543-3958daee02a5"; // the arrival banner names the creature
-import { DRIVERS_WHIP, WHIP_RECIPE, whipRecipeOpen, drawWhipLashes } from "./drivers-whip.js?v=r1543-3958daee02a5";
-import { BENDERS_GOURD, GOURD_RECIPE, gourdRecipeOpen } from "./benders-gourd.js?v=r1543-3958daee02a5"; // the Bender's Gourd (2026-12-08): its forge row and its charge buzz
-import { moonbeamHud } from "./moonbeam.js?v=r1543-3958daee02a5";
-import { drawMoonbeamIcon } from "./moonbeam-view.js?v=r1543-3958daee02a5";
-import { drawGreatbowIcon } from "./greatbow-view.js?v=r1543-3958daee02a5"; // the Greatbow (2026-12-09)
-import { greatbowHud } from "./greatbow.js?v=r1543-3958daee02a5";
-import { compassHud } from "./architects-compass.js?v=r1543-3958daee02a5"; // the Architect's Compass (2026-12-12)
-import { drawCompassIcon } from "./architects-compass-view.js?v=r1543-3958daee02a5";
-import { COMPASS_RECIPE, compassRecipeOpen } from "./architects-compass-find.js?v=r1543-3958daee02a5";
-import { GREATBOW_RECIPE, greatbowRecipeOpen } from "./greatbow-find.js?v=r1543-3958daee02a5";
-import { BLADE_RECIPE, INJECTOR_RECIPE, bladeRecipeOpen } from "./trephining-blade-find.js?v=r1543-3958daee02a5"; import { injectorRecipeOpen } from "./injector-find.js?v=r1543-3958daee02a5"; // the Trephining Blade and the Injector (2026-12-17)
-import { bladeHud, bladeSwingLook } from "./trephining-blade-view.js?v=r1543-3958daee02a5";
-import { TREPHINING_BLADE } from "./trephining-blade.js?v=r1543-3958daee02a5";
-import { RAMPART_STAFF, faultLineOn } from "./rampart-staff.js?v=r1543-3958daee02a5"; import { rampartHud, rampartSwingLook } from "./rampart-staff-view.js?v=r1543-3958daee02a5"; import { RAMPART_RECIPE, rampartRecipeOpen } from "./rampart-staff-find.js?v=r1543-3958daee02a5"; // the Rampart Staff (2026-12-18)
-import { SKULL_CLAMP, REFRAINS, HARMONIES, clampHud, notesText, canticlesOf } from "./skull-clamp.js?v=r1543-3958daee02a5"; import { CLAMP_RECIPE, clampRecipeOpen } from "./skull-clamp-find.js?v=r1543-3958daee02a5"; // the Skull Clamp (2026-12-19)
-import { isMoonbeam, isGreatbow, GREATBOW_NAME, isArchitectsCompass, COMPASS_NAME } from "./items.js?v=r1543-3958daee02a5";
-import { MOONBEAM_RECIPE, moonbeamRecipeOpen } from "./moonbeam-find.js?v=r1543-3958daee02a5";
-import { GOURD_LOOK, drawGourdIcon } from "./benders-gourd-view.js?v=r1543-3958daee02a5"; // its item icon: the gourd upright, its framed writing in hand-drawn strokes
-import { NUNCHAKU, nunchakuRecipeOpen, nunchakuLinked, nunchakuLinks, nextElement, linkCap, isNunchaku } from "./tool-nunchaku.js?v=r1543-3958daee02a5"; // the Nunchaku (2026-12-07): its link pips and Sela's recipe
-import { PLAGUE_MINES, MINES_RECIPE, minesRecipeOpen } from "./plague-mines.js?v=r1543-3958daee02a5"; // Plague Mines (2026-11-29): its forge row // the Driver's Whip (2026-11-29): its forge row and its lash on the floor
-import { isSkyHammer, sensesStacks, sensesBonus } from "./sky-hammer.js?v=r1543-3958daee02a5"; import { ATLAS, drawAtlasStoneStd, hungerLabel, perfectStacks, isAtlasStone } from "./atlas-stone.js?v=r1543-3958daee02a5"; /* the Atlas Stone (2026-12-03): its icon, the hunger and the perfect stacks on the buff line */ import { groundLeft, drawAsceticMask } from "./ascetic-headdress.js?v=r1543-3958daee02a5"; // the Ascetic's Headdress (2026-11-30): its card line and Tainted Ground on the buff line
-import { mysticArmorLeft } from "./storm-winder.js?v=r1543-3958daee02a5"; // the Sky Crash's and Storm Winder's buffs on the HUD (2026-11-30)
-import { STRIDER_RIG, STRIDER_RECIPE, forgeStriderRig, rebuildStriderRig, striderRecipeOpen, rigsKept } from "./strider-rig.js?v=r1543-3958daee02a5"; // the Strider Rig (2026-11-30): Pack → Supplies, its forge row at Sela's
-import { KI_BLAST_ITEM, forgeKiBlast, kiBlastOpen, kiBlastsCarried } from "./ki-blast.js?v=r1543-3958daee02a5"; // the Ki Blast item (2026-11-29): Pack → Supplies, its forge row at Sela's // the Infector Mite (Pack → Supplies, a slot set to Item)
-import { curseDef } from "./haunts.js?v=r1543-3958daee02a5"; // release 737: the haunt curses on the HUD
-import { landscapeAtlasColor, drawRockslides } from "./landscape-render.js?v=r1543-3958daee02a5";
-import { hashSeed } from "./random.js?v=r1543-3958daee02a5";
-import { wayfarerBody } from "./journey-start.js?v=r1543-3958daee02a5"; // and the Wayfarer's body (presentation only)
-import { hintFor } from "./progression.js?v=r1543-3958daee02a5"; // Phase 4: how-to pages and hint text (docs/progression-design.md 4A)
-import { listenerGated } from "./paths.js?v=r1543-3958daee02a5"; // Paths, the progression view (part 1): the model, the locked reasons
-import { HINT_BUDGET, HINT_MODES, hintMode, hintQueue, hintScan, offerHint, hintStep, dismissHint, packDot } from "./hints.js?v=r1543-3958daee02a5"; // Phase 4: first-use hints
-import { questOfFollow, questStep, questState } from "./quests.js?v=r1543-3958daee02a5"; /* menus phase 3: the Quests page's Done */ // Phase 7: quests and thread rewards
-import { refineView, REFINE_WORDS } from "./tesseract-refine.js?v=r1543-3958daee02a5"; import { visceraShop, buyVisceraForm, buyVisceraRumour } from "./world-finds.js?v=r1543-3958daee02a5"; // Phase 8: Divine Viscera at Sela's forge and every smith
-import { compassCaption, noteFollow, leadDot } from "./leads.js?v=r1543-3958daee02a5"; // Phase 4: leads, rumours, the first-session caption, the Journal dot
-import { READINGS, bookProgress, readingAt, readingKnown, takeCompletedReading } from "./lore.js?v=r1543-3958daee02a5";
-import { hamletStands, legacyMouthHamlet, hamletIdentity } from "./settlements.js?v=r1543-3958daee02a5";
-import { linksKnown } from "./linked-dungeons.js?v=r1543-3958daee02a5";
-import { ATLAS_PENTAGONS, knownPentagons, pentagonOnSection, pentagonAtlasText, pentagonCorners, pentagonAtlasRadius, gearCompare } from "./atlas-view.js?v=r1543-3958daee02a5";
+import { createSoundtrack } from "./soundtrack.js?v=r1555-5360701f15ee";
+import { SONGS } from "./soundtrack-songs.js?v=r1555-5360701f15ee"; // the playlist's track names (Options -> Audio -> Now playing)
+import { MusicDirector, sampleMusic, DUEL, NOW_PLAYING, nowPlayingCue, nowPlayingSeconds, PLAYLIST, readPlaylistState } from "./soundtrack-director.js?v=r1555-5360701f15ee";
+import { createBackgroundMusic } from "./background-music.js?v=r1555-5360701f15ee"; // 2026-11-19: Music in background
+import { createBattleSfx } from "./battle-sfx.js?v=r1555-5360701f15ee"; import { BLOOD_GEM, bloodQuench } from "./blood-bus.js?v=r1555-5360701f15ee"; import { BLOODSTORM, bloodstormOwned, bloodstormOn, craftBloodstorm, toggleBloodstorm } from "./bloodstorm.js?v=r1555-5360701f15ee"; // the Bloodstorm: crafted at her forge from blood gems, switched there or in the Pack // the Blood Bus's blood gems at Sela's forge (2026-12-30) // the dino duel's sounds of battle (Tim, 2026-11-14)
+import { drawStormAtlas } from "./stormwheel-render.js?v=r1555-5360701f15ee"; import { drawBloodAtlas } from "./blood-bus-render.js?v=r1555-5360701f15ee"; // the Blood Bus on the Atlas // the Stormwheel's storm cloud on the Atlas (2026-12-28 rework)
+import { swingIndicator, drawSwingSweep } from "./melee-swing.js?v=r1555-5360701f15ee"; // the weighted swing's sweep, on the Close View floor (2026-11-14)
+import { BLEED } from "./bleed.js?v=r1555-5360701f15ee"; // the bleed status line
+import { FRAME_CYCLE, frameState } from "./vehicle-gates.js?v=r1555-5360701f15ee"; // Tim, 2026-12-23: the Robot slot's round (robot, power suit, drone, unequipped)
+import { CANYON } from "./canyon.js?v=r1555-5360701f15ee"; // 2026-11-30: the Atlas marks craters once the robot is yours (crater-gate.ts)
+import { swapPreset, stashForOtherPreset } from "./build-presets.js?v=r1555-5360701f15ee"; // release 393; 541: preset gear
+import { FRACTURED } from "./fractured.js?v=r1555-5360701f15ee"; // release 651: Fractured mode
+import { equipFromSling } from "./sling.js?v=r1555-5360701f15ee"; // release 543
+import { surveyorChainPath, surveyorComplete } from "./surveyor.js?v=r1555-5360701f15ee"; // release 551; 559
+import { SMITHY, smithOpen, salvageItem, reforgeAffix, addSocket, masterwork, reforgePreview, SALVAGE_YIELD, setSalvageYield, salvageYieldMode, salvageYieldText } from "./smithy.js?v=r1555-5360701f15ee";
+import { MEAL, INGREDIENTS, INGREDIENT_IDS, mealName, mealPrice, mealPercent } from "./meals.js?v=r1555-5360701f15ee"; // release 447
+import { MARGINALIA, RULES as MARGIN_RULES, marginRun, ensureMarginalia } from "./marginalia.js?v=r1555-5360701f15ee"; // release 459 // release 395 // release 315; 321: the drone
+import { potionToDrink, POTIONS, SUPPLY_RECIPES, suppliesReady } from "./potions.js?v=r1555-5360701f15ee"; // release 339; 341; supply recipes
+import { BUILD, activeBuildKind } from "./building.js?v=r1555-5360701f15ee";
+import { TRICERATOPS_CONTROLS } from "./beast-mounts.js?v=r1555-5360701f15ee";
+import { forgeControlOf } from "./forge-mounts.js?v=r1555-5360701f15ee"; // the Boss Forge's mounts (2026-12-29): their slot icons while riding // release 748: the stable
+import { stageOf, tierCap, apertureCeiling, listenerKills, STAGES } from "./stages.js?v=r1555-5360701f15ee";
+import { drawRangedEffects as drawCombatEffects, VIEWPORT_CLOSED, VIEWPORT_QUIET_INPUT, viewportClosedTick, viewportClosedStage, viewportNoiseFrames, drawViewportClosed } from "./combat-visuals.js?v=r1555-5360701f15ee";
+import { screenToWorld, drawWaymarkIcon, rendererDiagnostics } from "./renderer.js?v=r1555-5360701f15ee";
+import { standardAimTap } from "./renderer.js?v=r1555-5360701f15ee"; // the aimed Rift Step and Shadow Clone tap, read on the surfaces as drawn (AIM_SURFACE)
+import { shownInDungeon } from "./renderer.js?v=r1555-5360701f15ee"; // the controller's standard-view target cycle skips foes a labyrinth's fog hides (input.ts PAD_STANDARD)
+import { closeViewAimPick, closeViewTapPick, closeViewSurfacePick } from "./close-view.js?v=r1555-5360701f15ee"; // roof decks: the aimed Rift Step's tap (RIFT_AIM_PLAY: the sky and wall faces too)
+import { PLACE_LABEL_BOX, CLOSE_VIEW, CLOSE_VIEW_HOOKS, CLOSE_VIEW_PROPS, closeViewOn, closeViewSwitchStats, closeViewRenderDiagnostics, closeViewDrawsProps, closeViewPlaceAllowed, closeViewSteer, closeViewUnsteer, closeViewFeel, closeViewPadLook, closeViewShowing, closeViewCompassRotation, closeViewBodyFacingYaw, compassFacingStep, closeViewScreenToWorld, mountCloseViewControls, closeViewLookActive, closeViewLookLabel, closeViewLookToggle, closeViewLookSet, closeViewLookActions, closeViewLookGuard, closeViewLookZoomBy, closeViewHomeZoomTake, createLookHold, closeViewPrewarmDue, prewarmCloseView, prewarmCloseViewGL, MOVE_CAMERA } from "./close-view.js?v=r1555-5360701f15ee"; // Close View (2026-11-06): interiors from behind the Wayfarer
+import { renderTimings } from "./renderer.js?v=r1555-5360701f15ee";
+import { createProbe, createDodgeWatch, PROBE } from "./diagnostic-probe.js?v=r1555-5360701f15ee";
+import { vendorShop, buyFromVendor, walkerCrossingMap, shiftClocks, currentDungeonDoors, sectionTerrainCacheStats, greatTreeKnown, greatTreeProbe, pentagonSensed, restedWaystones, WAYSTONE_WARP, CROSSING_SIGIL, REGION_BANNER } from "./game.js?v=r1555-5360701f15ee";
+import { FIST_CALLOUT, fistStatusLevel, PERFECT_RHYTHM, rhythmStacks, rhythmLabel, rhythmLeft, rhythmFading } from "./brawler-spells.js?v=r1555-5360701f15ee"; // Imbue Weapon: the Arcanum shows what it adds now; Essence Walk its costs
+import { sectionAtlasColor, ATLAS_TILE_COLORS } from "./atlas-colors.js?v=r1555-5360701f15ee";
+import { sectionRegion, regionName, REGIONS, biomeFor } from "./landscape.js?v=r1555-5360701f15ee"; // release 573; biomeFor: a section a tall tower's lookout charted
+import { IMMERSION, immersionLevel, immersionUnlocked, immersionLabel, immersionActionLabel, immersionShrineText, immersionThreat, roman } from "./immersion.js?v=r1555-5360701f15ee";
+import { skylandLabel, SEEDS, seedCount, declaredMode, rerunLabel, SKY_MODES } from "./skylands.js?v=r1555-5360701f15ee";
+import { TALL_TOWERS, activeSeedHunts } from "./tall-towers.js?v=r1555-5360701f15ee";
+import { RELIC_TRADE, relicOffers, relicOfferId, priceText, isCanopyTrader } from "./relic-trade.js?v=r1555-5360701f15ee"; import { RELIC_TRADE_MAKERS } from "./relic-drops-run.js?v=r1555-5360701f15ee"; // relic trade (2026-12-24): the relic rows and the Bowerkin goods
+import { RELIC_HUNTER, unfoundOnly } from "./relic-hunter.js?v=r1555-5360701f15ee"; import { relicLaneWarm, relicPinHidden } from "./relic-hunter-run.js?v=r1555-5360701f15ee"; // the spider's lane answers in idle time
+import { stopSpiderVoice, readVoice, speakText } from "./hunter-voice.js?v=r1555-5360701f15ee"; // the spider's voice stops with any pause (Relic Hunter "Talk", voice)
+import { watchHunter, companionRows, openTalk, PACK_HOLD, packHoldActive } from "./hunter-watch.js?v=r1555-5360701f15ee"; // the spider's memory and shared moments (Relic Hunter "Talk", phase 1) // the Relic Hunter: its card and its Pack row (2026-12-09)
+import { redactTalkKey } from "./hunter-link.js?v=r1555-5360701f15ee"; // Copy diagnostics never carries the spider's API key (Relic Hunter "Talk", phase 2)
+import { calcineKey } from "./calcine.js?v=r1555-5360701f15ee"; // the Calcine's outer quests: the Journal's lead and the compass
+import { rescueGuidance } from "./hatchling.js?v=r1555-5360701f15ee"; // the Triceratops hatchling: the Pack row, the Atlas marker and the compass // the seed hunts: the Atlas marker and the compass
+import { wayfarerDamage } from "./combat.js?v=r1555-5360701f15ee";
+import { staggerClass, FRENZY, DANGER } from "./monster-pack.js?v=r1555-5360701f15ee";
+import { researchName } from "./bestiary-lore.js?v=r1555-5360701f15ee"; // the arrival banner names the creature
+import { DRIVERS_WHIP, WHIP_RECIPE, whipRecipeOpen, drawWhipLashes } from "./drivers-whip.js?v=r1555-5360701f15ee";
+import { BENDERS_GOURD, GOURD_RECIPE, gourdRecipeOpen } from "./benders-gourd.js?v=r1555-5360701f15ee"; // the Bender's Gourd (2026-12-08): its forge row and its charge buzz
+import { moonbeamHud } from "./moonbeam.js?v=r1555-5360701f15ee";
+import { drawMoonbeamIcon } from "./moonbeam-view.js?v=r1555-5360701f15ee";
+import { drawGreatbowIcon } from "./greatbow-view.js?v=r1555-5360701f15ee"; // the Greatbow (2026-12-09)
+import { greatbowHud } from "./greatbow.js?v=r1555-5360701f15ee";
+import { compassHud } from "./architects-compass.js?v=r1555-5360701f15ee"; // the Architect's Compass (2026-12-12)
+import { drawCompassIcon } from "./architects-compass-view.js?v=r1555-5360701f15ee";
+import { COMPASS_RECIPE, compassRecipeOpen } from "./architects-compass-find.js?v=r1555-5360701f15ee";
+import { GREATBOW_RECIPE, greatbowRecipeOpen } from "./greatbow-find.js?v=r1555-5360701f15ee";
+import { BLADE_RECIPE, INJECTOR_RECIPE, bladeRecipeOpen } from "./trephining-blade-find.js?v=r1555-5360701f15ee"; import { injectorRecipeOpen } from "./injector-find.js?v=r1555-5360701f15ee"; // the Trephining Blade and the Injector (2026-12-17)
+import { bladeHud, bladeSwingLook } from "./trephining-blade-view.js?v=r1555-5360701f15ee";
+import { TREPHINING_BLADE } from "./trephining-blade.js?v=r1555-5360701f15ee";
+import { CHARNEL_CENSER } from "./charnel-censer.js?v=r1555-5360701f15ee"; import { censerHud, censerSwingLook } from "./charnel-censer-view.js?v=r1555-5360701f15ee"; import { CENSER_RECIPE, censerRecipeOpen } from "./charnel-censer-find.js?v=r1555-5360701f15ee"; // the Charnel Censer (2026-12-30)
+import { RAMPART_STAFF, faultLineOn } from "./rampart-staff.js?v=r1555-5360701f15ee"; import { rampartHud, rampartSwingLook } from "./rampart-staff-view.js?v=r1555-5360701f15ee"; import { RAMPART_RECIPE, rampartRecipeOpen } from "./rampart-staff-find.js?v=r1555-5360701f15ee"; // the Rampart Staff (2026-12-18)
+import { SKULL_CLAMP, REFRAINS, HARMONIES, clampHud, notesText, canticlesOf } from "./skull-clamp.js?v=r1555-5360701f15ee"; import { CLAMP_RECIPE, clampRecipeOpen } from "./skull-clamp-find.js?v=r1555-5360701f15ee"; // the Skull Clamp (2026-12-19)
+import { isMoonbeam, isGreatbow, GREATBOW_NAME, isArchitectsCompass, COMPASS_NAME } from "./items.js?v=r1555-5360701f15ee";
+import { MOONBEAM_RECIPE, moonbeamRecipeOpen } from "./moonbeam-find.js?v=r1555-5360701f15ee";
+import { GOURD_LOOK, drawGourdIcon } from "./benders-gourd-view.js?v=r1555-5360701f15ee"; // its item icon: the gourd upright, its framed writing in hand-drawn strokes
+import { NUNCHAKU, nunchakuRecipeOpen, nunchakuLinked, nunchakuLinks, nextElement, linkCap, isNunchaku } from "./tool-nunchaku.js?v=r1555-5360701f15ee"; // the Nunchaku (2026-12-07): its link pips and Sela's recipe
+import { PLAGUE_MINES, MINES_RECIPE, minesRecipeOpen } from "./plague-mines.js?v=r1555-5360701f15ee"; // Plague Mines (2026-11-29): its forge row // the Driver's Whip (2026-11-29): its forge row and its lash on the floor
+import { isSkyHammer, sensesStacks, sensesBonus } from "./sky-hammer.js?v=r1555-5360701f15ee"; import { ATLAS, drawAtlasStoneStd, hungerLabel, perfectStacks, isAtlasStone } from "./atlas-stone.js?v=r1555-5360701f15ee"; /* the Atlas Stone (2026-12-03): its icon, the hunger and the perfect stacks on the buff line */ import { groundLeft, drawAsceticMask } from "./ascetic-headdress.js?v=r1555-5360701f15ee"; // the Ascetic's Headdress (2026-11-30): its card line and Tainted Ground on the buff line
+import { mysticArmorLeft } from "./storm-winder.js?v=r1555-5360701f15ee"; // the Sky Crash's and Storm Winder's buffs on the HUD (2026-11-30)
+import { STRIDER_RIG, STRIDER_RECIPE, forgeStriderRig, rebuildStriderRig, striderRecipeOpen, rigsKept } from "./strider-rig.js?v=r1555-5360701f15ee"; // the Strider Rig (2026-11-30): Pack → Supplies, its forge row at Sela's
+import { KI_BLAST_ITEM, forgeKiBlast, kiBlastOpen, kiBlastsCarried } from "./ki-blast.js?v=r1555-5360701f15ee"; // the Ki Blast item (2026-11-29): Pack → Supplies, its forge row at Sela's // the Infector Mite (Pack → Supplies, a slot set to Item)
+import { curseDef } from "./haunts.js?v=r1555-5360701f15ee"; // release 737: the haunt curses on the HUD
+import { landscapeAtlasColor, drawRockslides } from "./landscape-render.js?v=r1555-5360701f15ee";
+import { hashSeed } from "./random.js?v=r1555-5360701f15ee";
+import { wayfarerBody } from "./journey-start.js?v=r1555-5360701f15ee"; // and the Wayfarer's body (presentation only)
+import { hintFor } from "./progression.js?v=r1555-5360701f15ee"; // Phase 4: how-to pages and hint text (docs/progression-design.md 4A)
+import { listenerGated } from "./paths.js?v=r1555-5360701f15ee"; // Paths, the progression view (part 1): the model, the locked reasons
+import { HINT_BUDGET, HINT_MODES, hintMode, hintQueue, hintScan, offerHint, hintStep, dismissHint, packDot } from "./hints.js?v=r1555-5360701f15ee"; // Phase 4: first-use hints
+import { questOfFollow, questStep, questState } from "./quests.js?v=r1555-5360701f15ee"; /* menus phase 3: the Quests page's Done */ // Phase 7: quests and thread rewards
+import { refineView, REFINE_WORDS } from "./tesseract-refine.js?v=r1555-5360701f15ee"; import { visceraShop, buyVisceraForm, buyVisceraRumour } from "./world-finds.js?v=r1555-5360701f15ee"; // Phase 8: Divine Viscera at Sela's forge and every smith
+import { compassCaption, noteFollow, leadDot } from "./leads.js?v=r1555-5360701f15ee"; // Phase 4: leads, rumours, the first-session caption, the Journal dot
+import { READINGS, bookProgress, readingAt, readingKnown, takeCompletedReading } from "./lore.js?v=r1555-5360701f15ee";
+import { hamletStands, legacyMouthHamlet, hamletIdentity } from "./settlements.js?v=r1555-5360701f15ee";
+import { linksKnown } from "./linked-dungeons.js?v=r1555-5360701f15ee";
+import { ATLAS_PENTAGONS, knownPentagons, pentagonOnSection, pentagonAtlasText, pentagonCorners, pentagonAtlasRadius, gearCompare } from "./atlas-view.js?v=r1555-5360701f15ee";
 // 2026-12-18 (an accurate Map key): every Atlas, world-view and dungeon-map mark is drawn by these shared drawers, which the Map key also uses.
-import { drawAtlasGlyph, drawDeathGlyph, drawLinkedPair, drawAtlasPentagonShape, ATLAS_PIN, ATLAS_PIN_COLORS, drawAtlasPin, drawAtlasEdgeArrow, drawSurveyorChain, ATLAS_FRAMES, drawSectionFrame, ATLAS_ZONE, ATLAS_DOTS, drawAtlasDot, drawWorldCrossing, drawRelayWaiting, drawRelayNode, RELAY_MARKS, DUNGEON_MAP_COLORS, drawDungeonMapMark, drawDungeonBossMark, drawDungeonDoorMark, drawDungeonArrival, DUNGEON_ARRIVAL_COLOR, drawYouMark, atlasLegendEntries } from "./atlas-view.js?v=r1543-3958daee02a5";
-import { zoneSections, ATLAS_ZOOM, clampZoom, sectionPixels, worldView, wayglassAtTap, exploredSections, boundsOf, frame as frameSections, panStep, atlasPlaces, MAP_MARKS, mapMarkAt, toggleMapMark, dungeonWayfinding, dungeonNavigationDoors, MENU_HUB, menuBackStep, worldModeOf, renderDungeonWayfindingPanel, compassGuidance, compassQuest, seedHuntObjectives, objectiveKey, compassMenuModel, COMPASS_ARRIVAL, compassTargetArrived, compassArrivalState, compassArrivalReset, compassArrivalStep, COMPASS_RIBBON, RIBBON_CARDINALS, RIBBON_SLOTS, ribbonLayout, compassReadoutState, compassReadout, compassDistanceText, ribbonArc, nearbyPlaces, compassDiscovery, senseRadius } from "./atlas-view.js?v=r1543-3958daee02a5";
-import { mouthTerritory, territoryCaption } from "./far-array.js?v=r1543-3958daee02a5"; // MOUTH v4: the Atlas Territory overlay
-import { GLIMPSES, glimpseFor, witnessGlimpse } from "./glimpses.js?v=r1543-3958daee02a5";
-import { startGlimpse, paintRule } from "./glimpse-render.js?v=r1543-3958daee02a5";
-import { ruleRows } from "./elders.js?v=r1543-3958daee02a5";
-import { relayRuleAt, crossingSection, knownRelaySections } from "./relay-network.js?v=r1543-3958daee02a5";
-import { scenePlaybackPlan,commitScene,queueScene } from "./scenes.js?v=r1543-3958daee02a5";
-import { watcherFollowKey } from "./watcher-gate.js?v=r1543-3958daee02a5"; // the Watcher's arc, step 3: the gate's Lead and the compass key
-import { hasPixelStory,storySequence,createStoryPainter,playTheatreEntry,fitCanvas } from "./pixel-story.js?v=r1543-3958daee02a5"; // 2026-12-08: story scenes, the Sky Glimpse and the Scene Theatre in pixels
+import { drawAtlasGlyph, drawDeathGlyph, drawLinkedPair, drawAtlasPentagonShape, ATLAS_PIN, ATLAS_PIN_COLORS, drawAtlasPin, drawAtlasEdgeArrow, drawSurveyorChain, ATLAS_FRAMES, drawSectionFrame, ATLAS_ZONE, ATLAS_DOTS, drawAtlasDot, drawWorldCrossing, drawRelayWaiting, drawRelayNode, RELAY_MARKS, DUNGEON_MAP_COLORS, drawDungeonMapMark, drawDungeonBossMark, drawDungeonDoorMark, drawDungeonArrival, DUNGEON_ARRIVAL_COLOR, drawYouMark, atlasLegendEntries } from "./atlas-view.js?v=r1555-5360701f15ee";
+import { ATLAS_PAGES, pageOf, pageCentre, pageBounds, pageTitle, pageCompass, pageZoom, pageOpenZoom, atlasPageModel, modelPage, overviewOpen, overviewZoom, overviewScreen, overviewPageAt, octagonPath, pageOverviewImage, renderPageOverview, overviewClip, wayglassFinder, pageSummaryText, fitsWorldView, pageLandmarks, pageCells, drawOverviewTargets, pageOpenAt, knownBeastHomes, muralOpts, pageLabel, pageName, folioNumber, drawPageLabel, PAGE_MARKS, crownSlingCrown } from "./atlas-view.js?v=r1555-5360701f15ee"; import { farRealmAt, FAR_DOMAINS, FAR_CIVS } from "./far-realms.js?v=r1555-5360701f15ee"; // Atlas pages (2026-12-30)
+import { zoneSections, ATLAS_ZOOM, clampZoom, sectionPixels, worldView, wayglassAtTap, exploredSections, boundsOf, frame as frameSections, panStep, atlasPlaces, MAP_MARKS, mapMarkAt, toggleMapMark, dungeonWayfinding, dungeonNavigationDoors, MENU_HUB, menuBackStep, worldModeOf, renderDungeonWayfindingPanel, compassGuidance, compassQuest, seedHuntObjectives, objectiveKey, compassMenuModel, COMPASS_ARRIVAL, compassTargetArrived, compassArrivalState, compassArrivalReset, compassArrivalStep, COMPASS_RIBBON, RIBBON_CARDINALS, RIBBON_SLOTS, ribbonLayout, compassReadoutState, compassReadout, compassDistanceText, ribbonArc, nearbyPlaces, compassDiscovery, senseRadius } from "./atlas-view.js?v=r1555-5360701f15ee";
+import { mouthTerritory, territoryCaption } from "./far-array.js?v=r1555-5360701f15ee"; // MOUTH v4: the Atlas Territory overlay
+import { GLIMPSES, glimpseFor, witnessGlimpse } from "./glimpses.js?v=r1555-5360701f15ee";
+import { startGlimpse, paintRule } from "./glimpse-render.js?v=r1555-5360701f15ee";
+import { ruleRows } from "./elders.js?v=r1555-5360701f15ee";
+import { relayRuleAt, crossingSection, knownRelaySections } from "./relay-network.js?v=r1555-5360701f15ee";
+import { scenePlaybackPlan,commitScene,queueScene } from "./scenes.js?v=r1555-5360701f15ee";
+import { watcherFollowKey } from "./watcher-gate.js?v=r1555-5360701f15ee"; // the Watcher's arc, step 3: the gate's Lead and the compass key
+import { hasPixelStory,storySequence,createStoryPainter,playTheatreEntry,fitCanvas } from "./pixel-story.js?v=r1555-5360701f15ee"; // 2026-12-08: story scenes, the Sky Glimpse and the Scene Theatre in pixels
 function uiButton(label, click) {
   const b = document.createElement("button");
   b.type = "button";
@@ -258,7 +261,7 @@ function openShop(vendorId = "vendor-vela") {
   if (!panel.open) panel.showModal();
 }
 
-import { loadSave, sizeText, saveGame, autosaveDue, fightUnderway, setWriteTimingListener, flushSaves, loadSettings, effectiveQuality, getActiveSlot, storageReport, saveBlocked, markSlotDamaged } from "./persistence.js?v=r1543-3958daee02a5";
+import { loadSave, sizeText, saveGame, autosaveDue, fightUnderway, setWriteTimingListener, flushSaves, loadSettings, effectiveQuality, getActiveSlot, storageReport, saveBlocked, markSlotDamaged } from "./persistence.js?v=r1555-5360701f15ee";
 import {
   Game,
   actionReadiness,
@@ -267,12 +270,12 @@ import {
   gearReadout,
   forgePreview,
   TARGET_LOCK,
-} from "./game.js?v=r1543-3958daee02a5";
-import { createInput, padMapOnHold, padMenuDismiss, PAD_STANDARD, PAD_MENU, padStandardTarget, padCursorStep, padCursorEdge } from "./input.js?v=r1543-3958daee02a5";
-import { render as baseRender, renderScaleForViewport } from "./renderer.js?v=r1543-3958daee02a5";
-import { freshSave, setCompassChoice, setCompassDoor, compassChoiceIs } from "./types.js?v=r1543-3958daee02a5";
-import { SPELLS, itemTier, describeAffixes, compareItemStats, compareSplit, upgradeCost, lateUpgradeOpen, LATE_UPGRADE, REFINEMENT, refinementOpen, refinementHint, visceraHeld, SMELT, smeltSphere, apertureBand } from "./items.js?v=r1543-3958daee02a5";
-import { PENTAGON_FINDING } from "./pentagon.js?v=r1543-3958daee02a5";
+} from "./game.js?v=r1555-5360701f15ee";
+import { createInput, padMapOnHold, padMenuDismiss, PAD_STANDARD, PAD_MENU, padStandardTarget, padCursorStep, padCursorEdge } from "./input.js?v=r1555-5360701f15ee";
+import { render as baseRender, renderScaleForViewport } from "./renderer.js?v=r1555-5360701f15ee";
+import { freshSave, setCompassChoice, setCompassDoor, compassChoiceIs } from "./types.js?v=r1555-5360701f15ee";
+import { SPELLS, itemTier, describeAffixes, compareItemStats, compareSplit, upgradeCost, lateUpgradeOpen, LATE_UPGRADE, REFINEMENT, refinementOpen, refinementHint, visceraHeld, SMELT, smeltSphere, apertureBand } from "./items.js?v=r1555-5360701f15ee";
+import { PENTAGON_FINDING } from "./pentagon.js?v=r1555-5360701f15ee";
 // Release 291: names and HUD glyphs for items on a preset's Build button.
 // Release 293 (Tim: "convincing symbols... relevant and easy to discern"): solid, filled item icons (spells stay line drawings).
 const ITEM_NAMES = { restorativeDraught: "Restorative Draught", highPotion: "High Potion", maxPotion: "Max Potion", elixir: "Elixir", ironbarkTonic: "Ironbark Tonic", lumenPhial: "Lumen Phial", clearrootAmpoule: "Clearroot Ampoule", hullShield: "Hull Shield", submersible: "Submersible Frame", infectorMite: "Infector Mite", kiBlast: "Ki Blast", striderRig: "Strider Rig", hodMortar: "Hod Mortar" }; // a literal, like the others: this table is read at startup (startup-ui-readiness runs it without imports); MITE.name says the same
@@ -304,8 +307,8 @@ const ITEM_ICONS = {
   submersible: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="2.6" width="2.6" height="7" rx=".8" fill="#8f979f"/><rect x="16.4" y="2.6" width="2.6" height="7" rx=".8" fill="#8f979f"/><circle cx="12" cy="10" r="7" fill="#c9cfd6" stroke="#3a4048" stroke-width="1"/><circle cx="12" cy="9.4" r="4.2" fill="#2a6f86" stroke="#3a4048" stroke-width="1"/><path d="M10 7.8a2.6 2.6 0 0 1 3-1" stroke="#ffffff" stroke-width="1" fill="none"/><path d="M5.6 11.6 2.8 14.4l.6 2.6M18.4 11.6l2.8 2.8-.6 2.6" stroke="#7d858e" stroke-width="1.6" fill="none" stroke-linecap="round"/><rect x="8.4" y="16.4" width="2.4" height="3.4" fill="#7d858e"/><rect x="13.2" y="16.4" width="2.4" height="3.4" fill="#7d858e"/><path d="M7.8 20.4h3.6M12.6 20.4h3.6" stroke="#4b525a" stroke-width="1.6" stroke-linecap="round"/></svg>',  // release 315: the robot
   hullShield: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.6 14.4h18.8l-2.8 5.6H5.4z" fill="#8a5a32" stroke="#3e2614" stroke-width="1"/><path d="M12 2.4 17.4 4.4v4.3c0 3.3-2.3 5.4-5.4 6.6-3.1-1.2-5.4-3.3-5.4-6.6V4.4z" fill="#3fb6c8" stroke="#d8f6fb" stroke-width="1.2"/><path d="M12 5.4v6.4M9.4 7.8h5.2" stroke="#0f3a42" stroke-width="1.4" stroke-linecap="round"/><path d="M1.6 21.4c2-1 4-1 6 0s4 1 6 0 4-1 6 0 2.6.5 3 .3" stroke="#7fc6e6" stroke-width="1.2" fill="none"/></svg>',
 };
-import { LANTERN, lanternLit, slotToolName, buffLeft, slotTool, CASTABLES, slotted, SLOTS, SLOT_ACTIONS, slotLabel } from "./spell-slots.js?v=r1543-3958daee02a5";
-import { OCULUS, drawOculusDais, oculusTarget, oculusAvailable } from "./oculus.js?v=r1543-3958daee02a5"; // release 874: the Oculus's dais and warp
+import { LANTERN, lanternLit, slotToolName, buffLeft, slotTool, CASTABLES, slotted, SLOTS, SLOT_ACTIONS, slotLabel } from "./spell-slots.js?v=r1555-5360701f15ee";
+import { OCULUS, drawOculusDais, oculusTarget, oculusAvailable } from "./oculus.js?v=r1555-5360701f15ee"; // release 874: the Oculus's dais and warp
 // Release 874: the utility button's icons. Build keeps the release-265 hammer; the frame shows the robot or, in drone mode, a
 // small rotor drone; the Oculus is an eye of light in a stone ring.
 const UTILITY_ICONS = {
@@ -342,16 +345,16 @@ const TOOL_BUTTON_ICONS = {
 let toolButtonIcon = ""; // the icon the Tool button shows now (updateHud writes it only when it changes)
 const UTILITY_TOOL_ICONS = { build: () => UTILITY_ICONS.build, robot: () => ITEM_ICONS.submersible, drone: () => UTILITY_ICONS.drone };
 let slotOfAction = null; // built on first use (updateHud), not at module load
-import { reloadPips, powerAegisLeft, encumberedAny } from "./hit-cast-passives.js?v=r1543-3958daee02a5"; // Rapid Reload's pips (Tim, 2026-11-19)
-import { awakenCheck, awaken, awakenedText, AWAKEN_COST } from "./constellation.js?v=r1543-3958daee02a5";
-import { homeName, homeKey, homeCandidate, townAt, homePlaceName } from "./hometowns.js?v=r1543-3958daee02a5";
+import { reloadPips, powerAegisLeft, encumberedAny } from "./hit-cast-passives.js?v=r1555-5360701f15ee"; // Rapid Reload's pips (Tim, 2026-11-19)
+import { awakenCheck, awaken, awakenedText, AWAKEN_COST } from "./constellation.js?v=r1555-5360701f15ee";
+import { homeName, homeKey, homeCandidate, townAt, homePlaceName } from "./hometowns.js?v=r1555-5360701f15ee";
 // The Queen's Lens held up (a key item, in the pack's supplies): game.ts holdQueensLens (crown-finale-run.ts holdLens, then the Lid threshold)
-import { DUNGEON_TRAPS } from "./dungeon-traps.js?v=r1543-3958daee02a5";
-import { currentObjective, validActions, dungeonHistory, STAT_RESPEC, BODY_SWAP } from "./interactions.js?v=r1543-3958daee02a5";
-import { applyDungeonDiscovery, dungeonPointDiscovered, dungeonTileVisibility } from "./dungeon-framework.js?v=r1543-3958daee02a5";
-import { LAB_FOG, labFogOf, labFogAt, labFogState } from "./labyrinths.js?v=r1543-3958daee02a5"; // LAB_FOG: a labyrinth chamber's map shows only what has been seen
-import { worldStewardReport } from "./story.js?v=r1543-3958daee02a5";
-import { ensureViewportState,acceptViewportHunt,deferViewportHunt,archiveViewportHunt,foundryTrialDecision,foundryAdmission,huntIntegrationDiagnostics } from "./foundry.js?v=r1543-3958daee02a5";
+import { DUNGEON_TRAPS } from "./dungeon-traps.js?v=r1555-5360701f15ee";
+import { currentObjective, validActions, dungeonHistory, STAT_RESPEC, BODY_SWAP } from "./interactions.js?v=r1555-5360701f15ee";
+import { applyDungeonDiscovery, dungeonPointDiscovered, dungeonTileVisibility } from "./dungeon-framework.js?v=r1555-5360701f15ee";
+import { LAB_FOG, labFogOf, labFogAt, labFogState } from "./labyrinths.js?v=r1555-5360701f15ee"; // LAB_FOG: a labyrinth chamber's map shows only what has been seen
+import { worldStewardReport } from "./story.js?v=r1555-5360701f15ee";
+import { ensureViewportState,acceptViewportHunt,deferViewportHunt,archiveViewportHunt,foundryTrialDecision,foundryAdmission,huntIntegrationDiagnostics } from "./foundry.js?v=r1555-5360701f15ee";
 import {
   generateRegion as generateWorldRegion,
   generateDungeon,
@@ -362,22 +365,23 @@ import {
   perceived,
   wayfindingTargets, sectionSignals,
   wayfindingCues,
-} from "./world.js?v=r1543-3958daee02a5";
-import { warmWayfindingSignals, keptSectionSignals } from "./world.js?v=r1543-3958daee02a5";
-import { bellsRung, BELLS } from "./bells.js?v=r1543-3958daee02a5"; // release 431
-import { WORLD_BEASTS, retreatsUnderWay } from "./world-beasts.js?v=r1543-3958daee02a5"; // release 605
-import { createSimClock, simClockStep, simClockDraw } from "./sim-clock.js?v=r1543-3958daee02a5"; // feel pass 1: fixed 60 Hz steps, interpolated drawing
-import { PROVING_GROUND_HANDOFF, handoffRecord, writeHandoff } from "./proving-ground-handoff.js?v=r1543-3958daee02a5"; // release 791
+} from "./world.js?v=r1555-5360701f15ee";
+import { warmWayfindingSignals, keptSectionSignals } from "./world.js?v=r1555-5360701f15ee";
+import { bellsRung, BELLS } from "./bells.js?v=r1555-5360701f15ee"; // release 431
+import { WORLD_BEASTS, retreatsUnderWay } from "./world-beasts.js?v=r1555-5360701f15ee"; // release 605
+import { createSimClock, simClockStep, simClockDraw } from "./sim-clock.js?v=r1555-5360701f15ee"; // feel pass 1: fixed 60 Hz steps, interpolated drawing
+import { PROVING_GROUND_HANDOFF, handoffRecord, writeHandoff } from "./proving-ground-handoff.js?v=r1555-5360701f15ee"; // release 791
 import { bindMenuShell, placeEventBanner, rememberMenuTab, menuAt, menuShowsSection, markSection, keepSectionScroll,
-  restoreSectionScroll, menuFade, menuSound, fillSectionHead, sectionHeadEl, openSection, refreshHub } from "./menu-shell.js?v=r1543-3958daee02a5";
-import { bindMenuJournal, leadViewRow, questBoard, questNews, journalMode, worldTabBar, openWorld, openJournal, bestiaryBack, mapKeyIcon } from "./menu-journal.js?v=r1543-3958daee02a5";
+  restoreSectionScroll, menuFade, menuSound, fillSectionHead, sectionHeadEl, openSection, refreshHub } from "./menu-shell.js?v=r1555-5360701f15ee";
+import { bindMenuJournal, leadViewRow, questBoard, questNews, journalMode, worldTabBar, openWorld, openJournal, bestiaryBack, mapKeyIcon } from "./menu-journal.js?v=r1555-5360701f15ee";
 import { bindMenuOptions, optionsState, optionMessage, downloadText, journeyOperation, settingRow, selectSetting, rangeSetting,
-  toggleSetting, provingGroundRows, padBindingSection, threatSigilRow, renderOptions, openOptions } from "./menu-options.js?v=r1543-3958daee02a5";
-import { bindMenuPack, packState, gearPick, closeWardrobe, packTabBar, openPackSection, openPack } from "./menu-pack.js?v=r1543-3958daee02a5";
-import { bindMenuBossForge, openBossForge } from "./menu-boss-forge.js?v=r1543-3958daee02a5"; import { loadedRound } from "./tool-forms.js?v=r1543-3958daee02a5"; // the Boss Forge (2026-12-28): its Pack tab and Sela's action
-import { bindMenuArcanum, el, openArcanum, openSkills, openPaths, openEchoes } from "./menu-arcanum.js?v=r1543-3958daee02a5";
-import { bindMenuHunts, openHuntBoard } from "./menu-hunts.js?v=r1543-3958daee02a5"; // the hunt board (hunts.ts), read at Viewport
-import { huntBoardOpen } from "./hunts.js?v=r1543-3958daee02a5";
+  toggleSetting, provingGroundRows, padBindingSection, threatSigilRow, renderOptions, openOptions } from "./menu-options.js?v=r1555-5360701f15ee";
+import { bindMenuPack, packState, gearPick, closeWardrobe, packTabBar, openPackSection, openPack } from "./menu-pack.js?v=r1555-5360701f15ee";
+import { bindMenuBossForge, openBossForge } from "./menu-boss-forge.js?v=r1555-5360701f15ee"; import { loadedRound } from "./tool-forms.js?v=r1555-5360701f15ee"; // the Boss Forge (2026-12-28): its Pack tab and Sela's action
+import { bindMenuArcanum, el, openArcanum, openSkills, openPaths, openEchoes } from "./menu-arcanum.js?v=r1555-5360701f15ee";
+import { bindMenuHunts, openHuntBoard } from "./menu-hunts.js?v=r1555-5360701f15ee"; // the hunt board (hunts.ts), read at Viewport
+import { huntBoardOpen } from "./hunts.js?v=r1555-5360701f15ee";
+import { CROWN_SLING, crownSlingPreview, crownSlingReady, looseCrownSling, seenRegionTypes, regionLabel, slingCost } from "./crown-sling.js?v=r1555-5360701f15ee"; import { playSlingFlight } from "./crown-sling-render.js?v=r1555-5360701f15ee"; import { playCrownSlingScene, warmCrownSlingScene } from "./crown-sling-scene.js?v=r1555-5360701f15ee"; // the Crown Sling (crown-sling.ts)
 const $ = (s) => document.querySelector(s),
   canvas = $("#game"),
   ctx = canvas.getContext("2d", { alpha: false }), // release 159: opaque; render() paints every pixel
@@ -436,6 +440,7 @@ setTimeout(() => {
     if (game.smithyRequested) { game.smithyRequested = null; openSmithy(game.message); } // release 441: Act at the town smith opens the forge
     if (game.area === "dungeon" && !panel.open && !game.paused && marginRun(save, game.areaId())?.offer?.length) { game.marginOfferRequested = false; openMarginOffer(); } // release 459: a page left on offer by an older release (473 applies pages at once)
     if (game.marginPasteRequested) { game.marginPasteRequested = false; openScrapbookPaste(); } // release 459
+    if (game.crownSlingRequested) { const id = game.crownSlingRequested; game.crownSlingRequested = null; openCrownSling(id); } // the Crown Sling: Act at an unbound sling opens its panel
     if (game.kitchenRequested) { const id = game.kitchenRequested; game.kitchenRequested = null; kitchenPick = []; openKitchen(id, game.message); } // release 447: Act at a cook opens the kitchen
     const tool = document.querySelector('[data-action="tool"]'),
       attack = document.querySelector('[data-action="attack"]'),
@@ -539,7 +544,7 @@ let last = performance.now(),
   clock = 0,
   simClock = createSimClock(), // feel pass 1 (sim-clock.ts): the world's fixed steps and the draw's interpolation
   prewarmHeld = null, // feel pass 1: the floor whose Close View walls are being built in their own task (one held frame a floor)
-  mapView = { x: game.rx, y: game.ry, zoom: 1, selected: null, panX: 0, panY: 0 },
+  mapView = { x: game.rx, y: game.ry, zoom: 1, selected: null, panX: 0, panY: 0, overview: false }, // overview: the Atlas pages (atlas-view.ts ATLAS_PAGES)
   mapMode = "atlas";
 let atlasDrag = null,
   atlasPinch = null,
@@ -1292,6 +1297,17 @@ function followPlaceBox() {
   if (w !== B.w) nowPlayingEl.style.setProperty("--np-room", `${nowPlayingText.parentElement.clientWidth}px`);
 }
 function nowPlayingState() { return { muted: muted || backgroundMusic.musicPaused, level: masterLevel() * settings.musicVolume, enabled: settings.trackTitles !== false, duel: musicDuel, paused: game.paused || document.hidden }; }
+// Options -> Audio -> Now playing (2026-12-30): the playlist's track (or the theme holding the music) and a Next track button,
+// which moves the playlist on within a bar (MusicDirector.skip); it does nothing while a boss, beast or troupe theme plays.
+function musicNowTitle() { const id = director?.songId; return !director ? "No soundtrack" : muted ? "Muted" : id ? SONGS[id]?.name || id : "Not started"; }
+function musicNowRow() {
+  const wrap = document.createElement("span"), name = document.createElement("span"); wrap.className = "setting-value"; name.textContent = musicNowTitle();
+  const next = uiButton("Next track", (e) => { e.preventDefault(); if (director && audio && !muted && director.skip(audio.currentTime)) directMusic(); name.textContent = musicNowTitle(); });
+  next.disabled = !director || muted || director.holding(); wrap.append(name, " ", next);
+  // a div, not settingRow's <label>: a tap on the row's text must not press Next track
+  const row = settingRow("Now playing", wrap, "The soundtrack plays every song in a shuffled order. Boss, beast and troupe themes play their own music, then the playlist goes on."), div = document.createElement("div");
+  div.className = row.className; div.append(...row.childNodes); return div;
+}
 function nowPlaying(event = null) { try { const cue = nowPlayingCue(nowPlayingMemo, nowPlayingState(), event); if (cue) showNowPlaying(cue.title); } catch (error) { console.warn("Now playing failed", error); } }
 function showNowPlaying(title) {
   if (!nowPlayingEl || !nowPlayingText) return;
@@ -1353,7 +1369,9 @@ function startAmbience() {
   delay.connect(echo).connect(compressor);
   try {
     soundtrack = createSoundtrack(audio, { out: musicBus, echo: delay, quality: currentQuality(), seed: hashSeed(`${save.seed}:soundtrack`), onEvent: (e) => { if (e.type === "start" || e.type === "switch") nowPlaying(e); } });
-    director = new MusicDirector({ seed: hashSeed(`${save.seed}:director`), calmOnly: settings.soundtrack === "calm" });
+    // The playlist (soundtrack-director.ts PLAYLIST, 2026-12-30): its shuffle is kept on this device, so a reload goes on with the next track.
+    let storedPlaylist = null; try { storedPlaylist = readPlaylistState(localStorage.getItem(PLAYLIST.storeKey)); } catch { /* none */ }
+    director = new MusicDirector({ seed: hashSeed(`${save.seed}:director`), calmOnly: settings.soundtrack === "calm", playlist: storedPlaylist, onPlaylist: (record) => { try { localStorage.setItem(PLAYLIST.storeKey, JSON.stringify(record)); } catch { /* storing is a nicety */ } } });
     // the battle's own bus into the master (mute and the master volume hold; Effects volume sets it; "Calm only" leaves it be)
     try { battleSfx = createBattleSfx(audio, { out: audioGain, musicOut: musicBus, noise: soundtrack.noise, seed: hashSeed(`${save.seed}:battle`), quality: currentQuality(), volume: settings.effectsVolume }); battleSfx.setMuted(muted); }
     catch (error) { console.warn("Battle sounds unavailable", error); battleSfx = null; }
@@ -1648,7 +1666,7 @@ function drawTruthfulCombatGeometry(layer = null) {
     ctx.arc(sx(q.x), sy(q.y), q.radius * s, 0, Math.PI * 2);
     ctx.stroke();
   }
-  if (g.swing && layer) drawSwingSweep(ctx, g.swing, sx, sy, s, g.swing.weapon === "trephining-blade" ? bladeSwingLook(game) : g.swing.weapon === "rampart-staff" ? rampartSwingLook(game) : undefined); /* the Trephining Blade's sweep in its wine (trephining-blade-view.ts) */ // Close View's floor; Standard View draws it with the Wayfarer (renderer.ts)
+  if (g.swing && layer) drawSwingSweep(ctx, g.swing, sx, sy, s, g.swing.weapon === "trephining-blade" ? bladeSwingLook(game) : g.swing.weapon === "rampart-staff" ? rampartSwingLook(game) : g.swing.weapon === "charnel-censer" ? censerSwingLook() : undefined); /* the Trephining Blade's sweep in its wine (trephining-blade-view.ts) */ // Close View's floor; Standard View draws it with the Wayfarer (renderer.ts)
   drawWhipLashes(ctx, game, sx, sy, s, !!layer); // the Driver's Whip: each lash's S, lingering and fading, drawn from the very samples it strikes with (drivers-whip.ts)
   if (g.melee && g.melee.shape !== "lash" && g.melee.shape !== "rig") { // the Sentinel Rig draws its own chop: the sector the arm sweeps (sentinel-rig.ts drawSentinel)
     const q = g.melee,
@@ -1788,10 +1806,10 @@ pausePanel.addEventListener("close",()=>{if(!pausePanel.open&&game.paused&&!over
 const menuScroll=new Map(),sectionDialogs=[panel,atlas,journal,optionsPanel];
 // Up to the hub ("‹ Menu", and Back from a section).
 function toHub(){menuSound("close");const open=sectionDialogs.filter((d)=>d.open);overlayPause=false;for(const d of open)d.close();pause(true)}
-// The menus (menu-*.ts) take main.js?v=r1543-3958daee02a5's names once, when bound below; the few that change after load they read (and, for the
+// The menus (menu-*.ts) take main.js?v=r1555-5360701f15ee's names once, when bound below; the few that change after load they read (and, for the
 // compass pin, write) through `live`: the audio the menu's cues play into, the mute, and the compass pin.
 const live={get audio(){return audio},get audioGain(){return audioGain},get muted(){return muted},get compassPin(){return compassPin},set compassPin(v){compassPin=v}};
-// The menu's shell takes main.js?v=r1543-3958daee02a5's names here, before the hub below is wired (menu-shell.ts).
+// The menu's shell takes main.js?v=r1555-5360701f15ee's names here, before the hub below is wired (menu-shell.ts).
 bindMenuShell({ uiButton, panel, settings, $, save, pausePanel, questTrackedOther, sectionDialogs, menuScroll, toHub, live,
   noteError, openArcanum, questBoard, openWorld, openJournal, openOptions, openPackSection, questNews, persistSoon });
 // Every way the hub opens (pause, Back, a panel closing, returning from the background) passes here: the lines, then the fade.
@@ -1887,7 +1905,7 @@ async function handOverJourney(button,{yard=null,say=optionMessage,place="the Pr
   if(saveBlocked())return say(`This journey is not being saved just now, so ${place} cannot take a copy of it.`,true);
   const target=new URL(PROVING_GROUND_HANDOFF.entryPath,location.href).href;button.disabled=true;say(`Saving your journey for ${place}…`);
   try{if(!navigator.onLine){const reg=await navigator.serviceWorker?.getRegistration?.(target);if(!reg?.scope?.endsWith("/proving-ground/"))throw new Error("it needs one online visit before it works offline")}
-    const result=await journeyOperation.run(async()=>{await persist();await flushSaves();await writeHandoff(handoffRecord(save,{release: "r1543-3958daee02a5",slot:getActiveSlot(),returnUrl:location.href.split("#")[0],yard}))});
+    const result=await journeyOperation.run(async()=>{await persist();await flushSaves();await writeHandoff(handoffRecord(save,{release: "r1555-5360701f15ee",slot:getActiveSlot(),returnUrl:location.href.split("#")[0],yard}))});
     if(result.busy){button.disabled=false;return say("Another journey operation is already finishing.",true)}
     leavingForProvingGround=true;setTimeout(()=>{leavingForProvingGround=false},5000);location.assign(target)}
   catch(error){button.disabled=false;say(`Could not enter ${place} (${error?.message||error}). Your journey is unchanged.`,true)}}
@@ -1911,12 +1929,12 @@ async function renderSettings(category){const grid=document.createElement("div")
   if(category==="Accessibility")grid.append(settingRow("Damage numbers (what you deal, in gold; what you take, in red)",toggleSetting("damageNumbers")),settingRow("Status markers (icons over foes you have marked: Tempo, gas, Encumbered, Dusk, Cripple)",toggleSetting("foeMarks")),settingRow("Child-safe Glimpses (no horror or violence scenes; creatures stay)",toggleSetting("familySafe")),settingRow("Reduce motion",toggleSetting("reduceMotion")),settingRow("Screen shake (a heavy blow or a roar shakes the view; always off with Reduce motion or Safe mode)",toggleSetting("screenShake")),settingRow("High contrast",toggleSetting("highContrast")),settingRow("Interface scale",rangeSetting("uiScale",.85,1.3,.05)),settingRow("Text scale",rangeSetting("textScale",.9,1.35,.05)));
   // Progression Phase 4 (4A.2): Options → Hints, per device. Turning hints back on never replays one already seen.
   if(category==="Hints")grid.append(settingRow("Hints",selectSetting("hints",HINT_MODES),"One short line the first time you get or use something new, once each, never in a fight. Only new abilities leaves out statuses. The how-to pages under World → Lore stay readable either way."));
-  if(category==="Audio")grid.append(settingRow("Master volume",rangeSetting("masterVolume",0,1,.05)),settingRow("Music volume",rangeSetting("musicVolume",0,1,.05)),settingRow("Effects volume",rangeSetting("effectsVolume",0,1,.05)),settingRow("Soundtrack",selectSetting("soundtrack",[["adaptive","Adaptive"],["calm","Calm only"]]),"Adaptive: the music grows urgent in a fight and settles after. Calm only: no combat lift."),settingRow("Show track titles",toggleSetting("trackTitles"),"When a new song begins, its title scrolls in under the HUD for a few seconds."),settingRow("Music in background",toggleSetting("backgroundMusic"),"Keeps the music playing when you switch apps or lock the screen. The game stays paused and effects are silent. Lock-screen play and pause control the music only."));
+  if(category==="Audio")grid.append(settingRow("Master volume",rangeSetting("masterVolume",0,1,.05)),settingRow("Music volume",rangeSetting("musicVolume",0,1,.05)),settingRow("Effects volume",rangeSetting("effectsVolume",0,1,.05)),settingRow("Soundtrack",selectSetting("soundtrack",[["adaptive","Adaptive"],["calm","Calm only"]]),"Adaptive: the music grows urgent in a fight and settles after. Calm only: no combat lift."),musicNowRow(),settingRow("Show track titles",toggleSetting("trackTitles"),"When a new song begins, its title scrolls in under the HUD for a few seconds."),settingRow("Music in background",toggleSetting("backgroundMusic"),"Keeps the music playing when you switch apps or lock the screen. The game stays paused and effects are silent. Lock-screen play and pause control the music only."));
   if(category==="Companion")grid.append(leadViewRow(()=>renderOptions("Companion")));/* (2026-12-27) the relic leads view: All or Unfound only (relic-hunter.ts LEAD_VIEW; menu-journal.ts leadViewRow) */
   if(category==="Companion")grid.append(...companionRows(game,REGION_BANNER.kinds)); // the brass spider: its friendship and what it knows (hunter-watch.ts)
   // Release 149: Copy diagnostics always works (performance recording is a separate, optional part) and carries what a
   // bug report needs: release, browser, screen, recent errors and the active journey's save.
-  if(category==="System"){const report=await storageReport(),pre=document.createElement("pre"),browser=navigator.userAgent,standalone=matchMedia?.("(display-mode: standalone)")?.matches||false,copy=uiButton("Copy diagnostics",async()=>{const data={release: "r1543-3958daee02a5",copiedAt:new Date().toISOString(),browser,standalone,screen:{width:innerWidth,height:innerHeight,pixelRatio:devicePixelRatio},quality:currentQuality(),settings,storage:report,recentErrors,performance:perfEnabled?globalThis.corridorPerfReport():"off",closeView:{...closeViewSwitchStats,options:{indoor:save.closeView===true,overworld:save.overworldCloseView===true},render:closeViewRenderDiagnostics()}/* 2026-11-27: how often the camera changed, how often the device failed a frame, and the GPU state */,save},text=redactTalkKey(JSON.stringify(data));try{await navigator.clipboard.writeText(text);optionMessage(`Diagnostics copied (${Math.ceil(text.length/1024)} KB), including your save. Paste it to Claude.`)}catch{downloadText(`corridor-diagnostics-${Date.now()}.json`,text);optionMessage("Copying was blocked, so the diagnostics were downloaded as a file instead.")}});pre.textContent=`Release r1543-3958daee02a5\nBrowser: ${browser}\nInstalled app: ${standalone?"yes":"no"}\nActive journey: ${getActiveSlot()}\nJourney storage: ${sizeText(report.totalStoredBytes??report.totalJourneyBytes)} stored (${sizeText(report.totalJourneyBytes)} as JSON)\nBrowser storage: ${report.usage==null?"unavailable":`${Math.ceil(report.usage/1048576)} / ${Math.ceil(report.quota/1048576)} MB`}\nRecent errors: ${recentErrors.length?recentErrors.map((e)=>e.message).join(" | "):"none"}\nPerformance recording: ${perfEnabled?"on":"off (optional; Copy diagnostics works without it)"}`;// Release 185 (Tim): the home-screen app has no reload button. "Get latest release" asks the service worker to fetch
+  if(category==="System"){const report=await storageReport(),pre=document.createElement("pre"),browser=navigator.userAgent,standalone=matchMedia?.("(display-mode: standalone)")?.matches||false,copy=uiButton("Copy diagnostics",async()=>{const data={release: "r1555-5360701f15ee",copiedAt:new Date().toISOString(),browser,standalone,screen:{width:innerWidth,height:innerHeight,pixelRatio:devicePixelRatio},quality:currentQuality(),settings,storage:report,recentErrors,performance:perfEnabled?globalThis.corridorPerfReport():"off",closeView:{...closeViewSwitchStats,options:{indoor:save.closeView===true,overworld:save.overworldCloseView===true},render:closeViewRenderDiagnostics()}/* 2026-11-27: how often the camera changed, how often the device failed a frame, and the GPU state */,save},text=redactTalkKey(JSON.stringify(data));try{await navigator.clipboard.writeText(text);optionMessage(`Diagnostics copied (${Math.ceil(text.length/1024)} KB), including your save. Paste it to Claude.`)}catch{downloadText(`corridor-diagnostics-${Date.now()}.json`,text);optionMessage("Copying was blocked, so the diagnostics were downloaded as a file instead.")}});pre.textContent=`Release r1555-5360701f15ee\nBrowser: ${browser}\nInstalled app: ${standalone?"yes":"no"}\nActive journey: ${getActiveSlot()}\nJourney storage: ${sizeText(report.totalStoredBytes??report.totalJourneyBytes)} stored (${sizeText(report.totalJourneyBytes)} as JSON)\nBrowser storage: ${report.usage==null?"unavailable":`${Math.ceil(report.usage/1048576)} / ${Math.ceil(report.quota/1048576)} MB`}\nRecent errors: ${recentErrors.length?recentErrors.map((e)=>e.message).join(" | "):"none"}\nPerformance recording: ${perfEnabled?"on":"off (optional; Copy diagnostics works without it)"}`;// Release 185 (Tim): the home-screen app has no reload button. "Get latest release" asks the service worker to fetch
     // a new build, waits for it to take over (at most 15 s), saves, and reloads; with nothing new it simply reloads.
     const latest=uiButton("Get latest release",async()=>{latest.disabled=true;optionMessage("Checking for the latest release…");try{const reg=await navigator.serviceWorker?.getRegistration?.();if(reg){await reg.update();const worker=reg.installing||reg.waiting;if(worker){optionMessage("Downloading the latest release…");await new Promise((done)=>{const check=()=>{if(worker.state==="activated"||worker.state==="redundant")done()};worker.addEventListener("statechange",check);check();setTimeout(done,15000)})}}}catch(error){console.warn("Release check failed; reloading the current build.",error)}optionMessage("Reloading…");await persist();await flushSaves?.();location.reload()});
     grid.append(pre,copy,latest);provingGroundRows(grid); // release 791
@@ -1926,7 +1944,7 @@ async function renderSettings(category){const grid=document.createElement("div")
    probeNote.textContent=probe.running?`Probe running: ${Math.ceil(probe.remaining)} s left. Close this and keep playing.`:saved?`Last probe: ${saved.started} · ${saved.seconds} s · ${saved.frames} frames.`:`The diagnostic probe records ${PROBE.durationSeconds/60} minutes of play (frame times, what each part of the game costs, where you were, touches) so slowdowns can be traced. Start it, then play normally: walk, sail, fight, enter a dungeon.`;
    grid.append(probeNote);
    if(probe.running)grid.append(uiButton("Stop probe now",()=>{probe.stop();try{localStorage.setItem(PROBE_REPORT_KEY,JSON.stringify(probe.report))}catch{}renderOptions("System")}));
-   else grid.append(uiButton(`Start diagnostic probe (${PROBE.durationSeconds/60} min)`,()=>{probeGround={builds:rendererDiagnostics().groundBuilds||0,patches:rendererDiagnostics().groundPatches||0};{const T=sectionTerrainCacheStats();probeTerrain={hits:T.hits,misses:T.misses,warms:crossWarms}}probePhases={};probePrevious=null;probe.start({release: "r1543-3958daee02a5",browser:navigator.userAgent,screen:{width:innerWidth,height:innerHeight,pixelRatio:devicePixelRatio},canvas:{width:canvas.width,height:canvas.height},quality:currentQuality(),settings:{...settings},standalone:matchMedia?.("(display-mode: standalone)")?.matches||false,hardwareConcurrency:navigator.hardwareConcurrency,deviceMemory:navigator.deviceMemory});resume();game.message=`Diagnostic probe running for ${PROBE.durationSeconds/60} minutes: play normally. Menus pause it.`}));
+   else grid.append(uiButton(`Start diagnostic probe (${PROBE.durationSeconds/60} min)`,()=>{probeGround={builds:rendererDiagnostics().groundBuilds||0,patches:rendererDiagnostics().groundPatches||0};{const T=sectionTerrainCacheStats();probeTerrain={hits:T.hits,misses:T.misses,warms:crossWarms}}probePhases={};probePrevious=null;probe.start({release: "r1555-5360701f15ee",browser:navigator.userAgent,screen:{width:innerWidth,height:innerHeight,pixelRatio:devicePixelRatio},canvas:{width:canvas.width,height:canvas.height},quality:currentQuality(),settings:{...settings},standalone:matchMedia?.("(display-mode: standalone)")?.matches||false,hardwareConcurrency:navigator.hardwareConcurrency,deviceMemory:navigator.deviceMemory});resume();game.message=`Diagnostic probe running for ${PROBE.durationSeconds/60} minutes: play normally. Menus pause it.`}));
    if(storedProbeReport()&&!probe.running)grid.append(uiButton("Copy probe report",async()=>{const text=redactTalkKey(JSON.stringify(storedProbeReport()));try{await navigator.clipboard.writeText(text);optionMessage(`Probe report copied (${Math.ceil(text.length/1024)} KB). Paste it to Claude.`)}catch{downloadText(`corridor-probe-${Date.now()}.json`,text);optionMessage("Copying was blocked, so the probe report was downloaded as a file instead.")}}));
 }
   optionsBody.append(grid);
@@ -2048,6 +2066,7 @@ function drawMap() {
   mctx.imageSmoothingEnabled = false;
   mctx.fillStyle = "#091018";
   mctx.fillRect(0, 0, w, h);
+  if(mapView.overview){drawAtlasOverview(w,h,d);return} // Atlas pages: one zoom step past the widest world view
   const signals=wayfindingCues(save.seed,game.rx,game.ry,save.worldGeneration,save,game.area==="overworld"?game.map:null),signalBySection=new Map(signals.map(q=>[`${q.targetRx},${q.targetRy}`,q])),cell = sectionPixels(mapView.zoom),
     cols = Math.ceil(w / (2 * cell)) + 1,
     rows = Math.ceil(h / (2 * cell)) + 1;
@@ -2111,6 +2130,7 @@ function drawMap() {
   drawLinkedDungeons(w,h,cell);
   drawStormAtlas(mctx,save,w,h,cell,mapView,performance.now()); // the Stormwheel's storm cloud over its claim and round it (stormwheel-render.ts)
   drawBloodAtlas(mctx,save,w,h,cell,mapView,performance.now()); // the Blood Bus's red haze over its section, a fainter one over the water it reddened (blood-bus-render.ts)
+  drawAtlasPageGrid(w,h,cell); // Atlas pages: the page edges and the open page's name
   {const id=readingAt(mapView.x,mapView.y);if(atlasLayers.regions&&readingKnown(save,id)){mctx.font="bold 13px system-ui, sans-serif";mctx.textAlign="left";mctx.lineWidth=3;mctx.strokeStyle="#091018";mctx.strokeText(READINGS[id].name,10,22);mctx.fillStyle="#f0d58a";mctx.fillText(READINGS[id].name,10,22);mctx.font="11px monospace"}} // release 205: where you are looking
   drawAtlasPins(w,h,cell);
   mctx.fillStyle = "#dce7e2"; mctx.font = "11px monospace";
@@ -2201,6 +2221,7 @@ function drawAtlasPins(w,h,cell){
     const chain=surveyorChainPath(save); if(chain.length>1){drawSurveyorChain(mctx,chain.map(q=>at(q.rx,q.ry)));const st=chain.at(-1);pins.push({kind:"statue",rx:st.rx,ry:st.ry,color:ATLAS_PIN_COLORS.statue,label:"Abel Corwin's statue",mark:true})}}
   for(const m of save.mapMarks||[])pins.push({kind:"mark",rx:m.rx,ry:m.ry,color:MAP_MARKS.colors[m.color],label:`${MAP_MARKS.names[m.color]} mark`,mark:true}); // release 355: drawn under the waypoint and the quest
   {const r=rescueGuidance(save.mounts?.hatchling);if(r)pins.push({kind:"hatchling",rx:r.rx,ry:r.ry,color:ATLAS_PIN_COLORS.hatchling,label:r.name,mark:true})} // the hatchling's rescue (hatchling.ts): a Triceratops-yellow flag
+  {const c=crownSlingCrown(save);if(c)pins.push({kind:"crown",rx:c.rx,ry:c.ry,color:ATLAS_PIN_COLORS.crown,label:"Nearest crown"})} // the Crown Sling's nearest crown after a blown landing (atlas-view.ts crownSlingCrown; none before that release)
   for(const q of activeSeedHunts(save))pins.push({kind:"seedHunt",rx:q.rx,ry:q.ry,color:TALL_TOWERS.seedHunt.marker,inner:SEEDS[q.kind]?.color||"#ffffff",label:`Seed hunt: ${SEEDS[q.kind]?.name||"a seed"}`,seed:true}); // tall towers: each live seed hunt, a glinting seed-shaped marker
   // 2026-11-26 (Tim: "nothing should be pointed at or pinned unless the player chose it or it belongs to a quest the player accepted"):
   // release 674's automatic pins for the nearest unexplored skyway (blue), great tree (green) and Starfield crossing (violet) are gone.
@@ -2258,10 +2279,118 @@ function drawAtlasWorld(w,h,cell,signals){
     const placed=[];for(const l of [...world.labels].sort((a,b)=>b.n-a.n)){const[x,y]=at(l.rx,l.ry),tw=mctx.measureText(l.name).width,box={l:x-tw/2-4,r:x+tw/2+4,t:y-14,b:y+4};if(x<0||x>w||y<0||y>h)continue;
       const clash=(q)=>q.l<box.r&&q.r>box.l&&q.t<box.b&&q.b>box.t;for(let k=0;k<6&&placed.some(clash);k++){box.t+=16;box.b+=16}if(placed.some(clash))continue;placed.push(box); // larger regions first; others step down or are left out
       const ly=box.b-4;mctx.strokeStyle="rgba(9,16,24,.85)";mctx.strokeText(l.name,x,ly);mctx.fillStyle=l.land?"#cfe3f0":"#f0d58a";mctx.fillText(l.name,x,ly)}mctx.textAlign="left"}
+  drawAtlasPageGrid(w,h,cell); // Atlas pages
   drawAtlasPins(w,h,cell);
   mctx.font="11px monospace";mctx.fillStyle="#dce7e2";
-  mctx.fillText(`World view · ${Object.keys(save.explored).length} sections explored · pinch or + to look closer`,10,h-10);
+  mctx.fillText(`World view · ${Object.keys(save.explored).length} explored · − for the pages`,10,h-10);
 }
+// ---------------------------------------------------------------- Atlas pages (2026-12-30; atlas-view.ts ATLAS_PAGES)
+// Tim: past a thousand sections the widest world view still needs panning back and forth to find Wayglasses. The world is cut
+// into pages of 15 × 15 sections (folios). In any page view the page edges are drawn and the open page is named at the top
+// right; one zoom step past the widest world view (−, a pinch or the wheel at the minimum, or World when the journey no longer
+// fits) shows the pages themselves: each explored page an octagon, from a cached image (atlas-view.ts pageOverviewImage) rebuilt
+// only when the explored pages, the cell size or the mural change. A tap opens a page at the zoom that fits it. The page bar
+// steps to the next page, back to your own, and opens the Wayglass finder (every Wayglass by page, nearest first). Nothing here
+// is saved: the view is runtime only, like the rest of mapView.
+let atlasOv=null,atlasPageCache={key:null,model:null},atlasOverviewCache=null,atlasMural=null,atlasMuralTried=false;
+// The tattoo view (Ink, in the overview): the mural's black-on-white tattoo design of this journey; a per-device choice.
+const ATLAS_INK_KEY="corridor-atlas-ink";let atlasInk=(()=>{try{return localStorage.getItem(ATLAS_INK_KEY)==="1"}catch{return false}})();
+// The mural is drawn into the cached overview image, so it can afford its full detail (the device's play quality, "low" on a phone,
+// dropped its roots and stitching); only Safe mode or Low quality chosen by hand ask for less.
+const atlasMuralQuality=()=>settings.safeMode||settings.quality==="low"?"balanced":"full";
+const atlasTattoo=()=>atlasInk&&!!atlasMural;
+// Labels (Tim, 2026-12-31: "be able to turn off the numbers... so we can just see the mural"): the pages' compass labels, Wayglass
+// counts, explored arcs and the header. Off by default, so the overview is the mural, your page and the lit waypoints; per device.
+const ATLAS_MARKS_KEY="corridor-atlas-labels";let atlasMarks=(()=>{try{return localStorage.getItem(ATLAS_MARKS_KEY)==="1"}catch{return false}})();
+const atlasCanvasOf=(cw,ch)=>{const c=document.createElement("canvas");c.width=cw;c.height=ch;return c};
+// The waypoints the pages light (Tim, 2026-12-30): every one the Atlas already pins (drawAtlasPins' sources): the compass target
+// (a rumour's area by its centre), the waypoint, map marks, seed hunts and the hatchling's rescue, each with its pin colour.
+function atlasQuestPoints(){const out=[],add=(rx,ry,kind,label,color)=>{if(Number.isInteger(rx)&&Number.isInteger(ry))out.push({rx,ry,kind,label,color})},g=navigationTargets().guidance;
+  if(g?.area==="overworld"){const z=atlasTargetZone(g)||g;add(z.rx,z.ry,"compassTarget",g.name||"Compass target",ATLAS_FRAMES.compassTarget)}
+  if(save.manualWaypoint)add(save.manualWaypoint.rx,save.manualWaypoint.ry,"waypoint",save.manualWaypoint.label||"Waypoint",ATLAS_PIN_COLORS.waypoint);
+  for(const m of save.mapMarks||[])add(m.rx,m.ry,"mark",`${MAP_MARKS.names[m.color]} mark`,MAP_MARKS.colors[m.color]);
+  {const c=crownSlingCrown(save);if(c)add(c.rx,c.ry,"crown","Nearest crown",ATLAS_PIN_COLORS.crown)}
+  for(const q of activeSeedHunts(save))add(q.rx,q.ry,"seedHunt",`Seed hunt: ${SEEDS[q.kind]?.name||"a seed"}`,TALL_TOWERS.seedHunt.marker);
+  {const r=rescueGuidance(save.mounts?.hatchling);if(r)add(r.rx,r.ry,"hatchling",r.name,ATLAS_PIN_COLORS.hatchling)}
+  return out}
+// A section's region for the pages (sampled; atlas-view.ts PAGE_LANDMARKS.regionSample a page): its far realm, on far-realm ground,
+// else its land region outside the heartland, else "heartland". Only the section's own pinned versions are read.
+function atlasRegionOf(rx,ry,rec){if(rec?.farVersion){const f=farRealmAt(save.seed,rx,ry,rec.farVersion);if(f)return f.type}if(rec?.landscapeVersion>=4&&Math.hypot(rx+.5,ry+.5)>=REGIONS.heartland)return sectionRegion(save.seed,rx,ry,rec.landscapeVersion).type;return"heartland"}
+const atlasFarName=(id)=>FAR_DOMAINS[id]?{name:FAR_DOMAINS[id].name,domain:true}:FAR_CIVS[id]?{name:FAR_CIVS[id].name,domain:false}:null;
+function atlasPages(){const quests=atlasQuestPoints(),home=homeKey(save),beastHomes=knownBeastHomes(save),key=`${save.seed}:${Object.keys(save.explored||{}).length}:${Object.keys(save.checkpoints||{}).length}:${home}:${atlasColoured}:${(save.hometowns?.towns||[]).length}:${Object.keys(save.farQuests||{}).length}:${Object.keys(save.consequences?.dungeons||{}).length}:${beastHomes.join()}:${quests.map((q)=>`${q.kind}${q.rx},${q.ry}`).join(";")}`;if(atlasPageCache.key!==key)atlasPageCache={key,model:atlasPageModel(save,{home,quests,key,landmarks:pageLandmarks(save,{home,farName:atlasFarName}),regionOf:atlasRegionOf,beastHomes}),cells:null};return atlasPageCache.model}
+// The mural's cells (atlas-view.ts pageCells: { px, py, explored, kind, landmark, landmarkName, region }), built once per page model.
+function atlasPageCells(){const m=atlasPages();return atlasPageCache.cells||=pageCells(m)}
+// The mural (src/atlas-mural.ts drawAtlasMural, built on its own branch) is drawn beneath the octagons when that module ships;
+// until then, or if it fails to load, the octagons stand alone. Asked for once, the first time the pages open.
+function loadAtlasMural(){if(atlasMuralTried)return;atlasMuralTried=true;import("./atlas-mural.js?v=r1555-5360701f15ee").then((m)=>{if(typeof m?.drawAtlasMural!=="function")return;atlasMural=m.drawAtlasMural;atlasOverviewCache=null;updatePageBar();if(atlas.open&&mapView.overview)drawMap()}).catch(()=>{/* not shipped: plain octagons */})}
+const atlasViewSize=()=>[mapCanvas.clientWidth||600,mapCanvas.clientHeight||400];
+function enterAtlasPages(whole=false){if(mapMode==="dungeon")return;const[w,h]=atlasViewSize(),m=atlasPages();atlasOv=overviewOpen(m,w,h,pageOf(mapView.x,mapView.y));if(whole){atlasOv.cell=atlasOv.least;atlasOv.x=atlasOv.bx;atlasOv.y=atlasOv.by}/* World: the whole journey at once */mapView.overview=true;mapView.panX=mapView.panY=0;loadAtlasMural();updatePageBar();$("#mapDetail").textContent=`Pages: ${m.list.length} folio${m.list.length===1?"":"s"} explored, each ${ATLAS_PAGES.size} × ${ATLAS_PAGES.size} sections. Tap one to open it; − shows more, + larger.`;drawMap()}
+// A page opened from the overview: on its first waypoint when it holds one (that section is then the selection, as a tap on it
+// would make it), else on its landmark's section, picking the lit Wayglass within reach of it (atlas-view.ts
+// PAGE_LANDMARKS.wayglassReach) for Travel the way the finder does (it never travels by itself), else at its centre. The page bar
+// and the finder's headings open at the centre ({onTarget:false}).
+function openAtlasPage(px,py,{onTarget=true}={}){const c=pageCentre(px,py),[w,h]=atlasViewSize(),p=modelPage(atlasPages(),px,py),at=onTarget?pageOpenAt(p,px,py):{...c,target:null,landmark:null,wayglass:null};mapView.overview=false;mapView.x=at.x;mapView.y=at.y;mapView.zoom=pageOpenZoom(w,h);mapView.panX=mapView.panY=0;mapView.chosen=false;updatePageBar();
+  if(at.wayglass&&save.checkpoints?.[at.wayglass.key]){const sel=$("#mapWayglassSelect");if(![...sel.options].some((o)=>o.value===at.wayglass.key))refreshWayglassDestinations();sel.value=at.wayglass.key}
+  const label=at.target?(at.target.label||"Waypoint"):at.landmark?(p.landmarkName||at.landmark):"";
+  if((at.target||at.landmark)&&save.explored[`${at.x},${at.y}`]){mapView.chosen=true;showMapDetail(at.x,at.y,!at.wayglass);$("#mapDetail").textContent=`${label}${at.wayglass?` · ${at.wayglass.name} ${at.wayglass.far?`${at.wayglass.far} away`:"here"}, ready to travel`:""} · ${$("#mapDetail").textContent}`}
+  else $("#mapDetail").textContent=`${at.target?`${label}${/^Section /.test(label)?"":` · section ${at.x}, ${at.y}`} · `:""}${pageSummaryText(p,px,py)}`;
+  updateMapTravelButton();if(at.wayglass&&game.area!=="dungeon"){const b=$("#mapTravel");b.classList.remove("ready");void b.offsetWidth;b.classList.add("ready")}
+  drawMap()}
+function atlasCentrePage(){const[w,h]=atlasViewSize(),p=overviewPageAt(atlasPages(),atlasOv,w,h,w/2,h/2);return p?{px:p.px,py:p.py}:{px:Math.round(atlasOv.x),py:Math.round(atlasOv.y)}}
+// One compact row either way: in a page view Pages, the four page steps (one cluster), My page and Wayglasses; in the overview
+// Map, Labels, Ink (once the mural is there), My page and Wayglasses. The overview hides the tools that do nothing there (the
+// layers, Relays, Pan, Go to…), so the screen stays the mural.
+function updatePageBar(){const ov=!!mapView.overview,b=$("#mapPages");if(b){b.setAttribute("aria-pressed",String(ov));b.textContent=ov?"Map":"Pages"}
+  const k=$("#mapInk");if(k){k.hidden=!(ov&&atlasMural);k.setAttribute("aria-pressed",String(atlasInk))}const l=$("#mapLabels");if(l){l.hidden=!ov;l.setAttribute("aria-pressed",String(atlasMarks))}
+  const arrows=atlas.querySelector(".map-page-arrows");if(arrows)arrows.hidden=ov;
+  for(const sel of["#mapLayers","#mapRelays","#mapPanToggle","#mapPlaces"]){const e=$(sel);if(e)e.hidden=ov}if(ov){const pan=$("#mapPan");if(pan&&!pan.hidden){pan.hidden=true;$("#mapPanToggle")?.setAttribute("aria-expanded","false");$("#mapPanToggle")?.classList.remove("on")}}}
+function drawAtlasOverview(w,h,d){
+  const m=atlasPages();if(!atlasOv)atlasOv=overviewOpen(m,w,h,pageOf(mapView.x,mapView.y));const ov=atlasOv;
+  const tattoo=atlasTattoo(),quality=atlasMuralQuality(),cells=atlasMural?atlasPageCells():null,yp=pageOf(game.rx,game.ry),marks=atlasMarks;
+  if(tattoo){mctx.fillStyle="#ffffff";mctx.fillRect(0,0,w,h)}
+  if(!atlasPinch||!atlasOverviewCache)atlasOverviewCache=pageOverviewImage(atlasOverviewCache,m,ov.cell,d,atlasCanvasOf,{mural:atlasMural,seed:save.seed,cells,tattoo,quality,marks}); // mid-pinch the last image is drawn scaled
+  const C=atlasOverviewCache,P=ATLAS_PAGES.colors,S=ATLAS_PAGES.size;
+  if(C){const k=ov.cell/C.cell,[x,y]=overviewScreen(ov,w,h,C.minX,C.minY,mapView.panX,mapView.panY);mctx.imageSmoothingEnabled=true;mctx.drawImage(C.canvas,x,y,C.width*k,C.height*k);mctx.imageSmoothingEnabled=false}
+  else{const[ox,oy]=overviewScreen(ov,w,h,0,0,mapView.panX,mapView.panY);mctx.save();renderPageOverview(mctx,m,{cell:ov.cell,ox,oy,width:w,height:h,mural:atlasMural,seed:save.seed,cells,tattoo,quality,marks,clip:overviewClip(ov,w,h,mapView.panX,mapView.panY)});mctx.restore()} // large cells: only the few pages in view, drawn directly
+  if(atlasMural){const[ox,oy]=overviewScreen(ov,w,h,0,0,mapView.panX,mapView.panY);try{atlasMural(mctx,0,0,w,h,cells,muralOpts(ov.cell,ox,oy,w,h,{layer:"motion",tattoo,quality,here:yp,seed:save.seed,background:false}))}catch(error){console.warn("Atlas mural failed",error)}} // its still motion layer: the Refuge's glow and your node
+  { const [cx,cy]=overviewScreen(ov,w,h,yp.px,yp.py,mapView.panX,mapView.panY),[yx,yy]=overviewScreen(ov,w,h,game.rx/S,game.ry/S,mapView.panX,mapView.panY); // your page ringed, you where you stand in it
+    mctx.beginPath();octagonPath(mctx,cx,cy,ov.cell/2+1.5);mctx.strokeStyle=P.here;mctx.globalAlpha=marks?1:.75;mctx.lineWidth=marks?2:1.5;mctx.stroke();mctx.globalAlpha=1;if(marks&&ov.cell>=PAGE_MARKS.chosen&&ov.cell<PAGE_MARKS.label)drawPageLabel(mctx,yp.px,yp.py,cx,cy,ov.cell,ov.cell/2,tattoo?"#000000":P.here); /* your page's compass label, where the others are hidden */drawOverviewTargets(mctx,m,ov,w,h,mapView.panX,mapView.panY,yp,!marks);drawYouMark(mctx,yx,yy,"world") } // the waypoints' pages lit, however far
+  if(marks){mctx.font="11px system-ui, sans-serif";mctx.textAlign="left";mctx.lineWidth=3;mctx.strokeStyle=tattoo?"#ffffff":"#091018";const head=`${m.list.length} pages · ${m.sections} sections`;mctx.strokeText(head,8,15);mctx.fillStyle=tattoo?"#000000":"#dce7e2";mctx.fillText(head,8,15)} // with Labels only; the how-to is in the text under the map
+}
+// In the page views: each page's edge, the page you are looking at outlined, and its folio, name and compass at the top right.
+function drawAtlasPageGrid(w,h,cell){
+  const S=ATLAS_PAGES.size,G=ATLAS_PAGES.grid,sx=(rx)=>w/2+(rx-mapView.x)*cell+mapView.panX-cell/2,sy=(ry)=>h/2+(ry-mapView.y)*cell+mapView.panY-cell/2,here=pageOf(mapView.x,mapView.y);
+  mctx.save();
+  if(S*cell>=G.minPx){const x0=pageOf(mapView.x-(w/2+mapView.panX)/cell,0).px,x1=pageOf(mapView.x+(w/2-mapView.panX)/cell+1,0).px,y0=pageOf(0,mapView.y-(h/2+mapView.panY)/cell).py,y1=pageOf(0,mapView.y+(h/2-mapView.panY)/cell+1).py;
+    mctx.strokeStyle=G.line;mctx.lineWidth=1;mctx.setLineDash(G.dash);mctx.beginPath();
+    for(let px=x0;px<=x1+1;px++){const x=Math.round(sx(pageBounds(px,0).minX))+.5;mctx.moveTo(x,0);mctx.lineTo(x,h)}
+    for(let py=y0;py<=y1+1;py++){const y=Math.round(sy(pageBounds(0,py).minY))+.5;mctx.moveTo(0,y);mctx.lineTo(w,y)}
+    mctx.stroke();mctx.setLineDash([]);const b=pageBounds(here.px,here.py);mctx.strokeStyle=G.here;mctx.lineWidth=2;mctx.strokeRect(sx(b.minX),sy(b.minY),S*cell,S*cell)}
+  const p=modelPage(atlasPages(),here.px,here.py),line1=`${pageLabel(here.px,here.py)} · ${pageName(here.px,here.py)}`,line2=`Folio ${folioNumber(here.px,here.py)} · ${p?.n||0}/${S*S} explored${p?.wayglasses?` · ${p.wayglasses} Wayglass${p.wayglasses===1?"":"es"}`:""}`;
+  mctx.textAlign="right";mctx.lineWidth=3;mctx.strokeStyle="#091018";mctx.font="bold 12px system-ui, sans-serif";mctx.strokeText(line1,w-8,16);mctx.fillStyle="#f0d58a";mctx.fillText(line1,w-8,16);
+  mctx.font="11px system-ui, sans-serif";mctx.strokeText(line2,w-8,30);mctx.fillStyle="#dce7e2";mctx.fillText(line2,w-8,30);mctx.restore();
+}
+// The Wayglass finder takes the map's place while open: a filter, then every Wayglass known, by page, nearest page first.
+function wayglassFinderOpen(){return !$("#mapFinderPanel").hidden}
+function setWayglassFinder(open){const panel=$("#mapFinderPanel"),b=$("#mapFinder");if(open){panel.style.height=mapCanvas.style.height||`${mapCanvas.clientHeight||300}px`;mapCanvas.style.display="none";panel.hidden=false;renderWayglassFinder()}else{panel.hidden=true;mapCanvas.style.display=""}b.setAttribute("aria-expanded",String(open))}
+function renderWayglassFinder(){
+  const list=$("#mapFinderList"),filter=$("#mapFinderFilter").value,groups=wayglassFinder(save,{rx:game.rx,ry:game.ry},filter);list.replaceChildren();
+  if(!groups.length){const p=document.createElement("p");p.className="map-finder-empty";p.textContent=filter?"No Wayglass matches.":"No Wayglass found yet. Each one you find is listed here by its page.";list.append(p);return}
+  for(const g of groups){const sec=document.createElement("section");sec.className="map-finder-group";const head=document.createElement("button");head.type="button";head.className="map-finder-page";head.textContent=`${g.title} · ${g.compass}`;const n=document.createElement("small");n.textContent=` ${g.items.length} · ${g.near ? `${g.near} away` : "here"}`;head.append(n);head.onclick=()=>{setWayglassFinder(false);openAtlasPage(g.px,g.py,{onTarget:false})};sec.append(head);
+    for(const it of g.items){const b=document.createElement("button");b.type="button";b.className=`map-finder-item${it.lit?"":" unlit"}`;b.textContent=`${it.name} · ${it.rx}, ${it.ry} · ${it.far?`${it.far} away`:"here"}${it.lit?"":" · not lit"}`;b.onclick=()=>pickFinderWayglass(it);sec.append(b)}
+    list.append(sec)}
+}
+// A Wayglass picked in the finder: the Atlas opens on it (at least a page across) and, if it is lit, it becomes the travel
+// choice exactly as a tap on its section does (the Wayglass list, the Travel button), so travel itself is unchanged.
+function pickFinderWayglass(it){
+  setWayglassFinder(false);const[w,h]=atlasViewSize();mapView.overview=false;mapView.x=it.rx;mapView.y=it.ry;mapView.panX=mapView.panY=0;mapView.zoom=Math.max(pageZoom(w,h),ATLAS_ZOOM.detail,worldView(mapView.zoom)?0:mapView.zoom);/* the detail view, where its glyph and name show */mapView.chosen=true;updatePageBar();
+  if(it.lit){const sel=$("#mapWayglassSelect");if(![...sel.options].some((o)=>o.value===it.key))refreshWayglassDestinations();sel.value=it.key}
+  showMapDetail(it.rx,it.ry);updateMapTravelButton();
+  if(it.lit&&game.area!=="dungeon"){const b=$("#mapTravel");b.scrollIntoView?.({block:"nearest",behavior:"smooth"});b.classList.remove("ready");void b.offsetWidth;b.classList.add("ready")}
+  drawMap();
+}
+// World and "The whole explored world": the pages, when the journey no longer fits the widest world view.
+function showWholeWorld(){const b=boundsOf(exploredSections(save)),[w,h]=atlasViewSize();if(b&&!fitsWorldView(b,w,h))enterAtlasPages(true);else fitAtlas(b)}
 function drawDungeonDeathMarker(){const death=save.lastDeath;if(!death||death.areaKind!=="dungeon"||death.dungeonId!==game.areaId())return;const selected=$("#dungeonLevelSelect")?.value||game.map.levelId||"root";if(death.levelId&&death.levelId!==selected)return;const map=game.map,d=Math.min(devicePixelRatio,2),w=Math.min(innerWidth*.9,680),h=atlasMapHeight(),cols=map.width||24,rows=map.height||Math.floor(map.tiles.length/cols),pad=18,cell=Math.max(2,Math.min((w-pad*2)/cols,(h-pad*2)/rows)),ox=(w-cell*cols)/2,oy=(h-cell*rows)/2;mctx.setTransform(d,0,0,d,0,0);drawDeathGlyph(mctx,ox+(death.x+.5)*cell,oy+(death.y+.5)*cell,Math.max(5,cell*.36),death.valid===false)}
 function drawAtlasSite(kind,x,y,size){drawAtlasGlyph(mctx,kind,x,y,size)}
 // 2026-11-30 (crater-gate.ts): a Canyon Crater seen on the Atlas is marked as a crater once the robot is yours; before, a crossing.
@@ -2333,6 +2462,7 @@ function updateMapModeUI(){
   if(local&&activeDungeonDoors(game).length)$("#mapInstructions").textContent="Blue: the door you came through. Purple: doors you’ve used. Tap a known door to set or clear a point (up to three). Tap the compass to cycle points; with none set it points north.";
   if(local){const cols=game.map.width||24,rows=game.map.height||Math.floor(game.map.tiles.length/cols),progress=game.map.deepProgress,required=progress?.requiredObjectiveIds?.length||game.map.objectives?.filter(q=>q.required).length||game.map.wings?.length||0,done=game.map.recipe==="deep-v1"?(progress?.defeatedWingIds?.length||0):(progress?.completedObjectiveIds?.length||0),deep=(game.map.deepDungeon||game.map.recipe==="deep-v1")?` · ${game.map.archetype||"threefold"}${game.map.multiLevel?` · level ${game.map.levelName}`:""} · objectives ${done}/${required}${progress?.gateOpened?" · final gate open":""}${progress?.activeAnchor?` · recovery ${progress.activeAnchor.name}`:""}`:"";$("#mapDetail").textContent=`${game.map.identity||"Dungeon"} · bounded ${cols} × ${rows} floor${deep} · position ${Math.floor(game.player.x)}, ${Math.floor(game.player.y)}`;}
   if(!local)renderDungeonWayfinding(null);
+  $("#mapPageBar").hidden=local;if(local){mapView.overview=false;if(wayglassFinderOpen())setWayglassFinder(false)} // Atlas pages: the overworld's only
   updateMapWaypointButton();
   updateMapTravelButton();
 }
@@ -2376,6 +2506,7 @@ function openMap() {
   { const row = worldTabBar("atlas"); row.id = "atlasWorldTabs"; $("#atlasWorldTabs")?.replaceWith(row); } // the World row, as on its other pages
   mapView.x = game.rx;
   mapView.y = game.ry;
+  mapView.overview = false; mapView.panX = mapView.panY = 0; if (wayglassFinderOpen()) setWayglassFinder(false); updatePageBar(); // Atlas pages: the Atlas opens on the map, at you
   mapMode = game.area === "dungeon" ? "dungeon" : "atlas";
   if (!atlas.open) atlas.showModal();
   refreshWayglassDestinations();
@@ -2435,12 +2566,15 @@ function updateHud(now) { closePan.sync(); // Close View's crescent and lock but
     const cmp = !moon && !bow && game.compassEquipped?.() ? compassHud(game) : null;
     const tb = !moon && !bow && !cmp && game.bladeEquipped?.() ? bladeHud(game) : null; // the Trephining Blade: the band while held, else its cost, Owed and what burns // the Architect's Compass: the band while held (the full band only armed), else the blocks standing and the charge
     const rs = !moon && !bow && !cmp && !tb && game.rampartEquipped?.() ? rampartHud(game) : null; // the Rampart Staff: the band while held, else Ballast, the stance and the arts' cooldowns
-    if (rs) { const C = rs.cd, name = RAMPART_STAFF.name; hudSet(mt,"text",rs.holding ? `${name} · ${rs.band === "small" ? "Ironwood Guard" : rs.band === "medium" ? `Groundswell · ballast ${rs.ballast}` : `Stonewake · ballast ${rs.ballast}`}` : `${name} · ballast ${rs.ballast}${rs.riposte ? " · RIPOSTE" : rs.stance > 0 ? ` · guard ${rs.stance.toFixed(1)}s` : ""}${rs.rebound ? " · rebound" : ""}${C && (C.stance > 0 || C.groundswell > 0 || C.stonewake > 0) ? ` · ${C.stance > 0 ? `G${Math.ceil(C.stance)}` : "G"} ${C.groundswell > 0 ? `S${Math.ceil(C.groundswell)}` : "S"} ${C.stonewake > 0 ? `W${Math.ceil(C.stonewake)}` : "W"}` : ""}${rs.armed ? " · armed" : ` · ${rs.presses}/3`}`); }
+    const cz = !moon && !bow && !cmp && !tb && !rs && game.censerEquipped?.() ? censerHud(game) : null; // the Charnel Censer: heaps, bombs, marks rising, the Drop's mark clock
+    if (cz) { hudSet(mt,"text",cz.text); }
+    else if (rs) { const C = rs.cd, name = RAMPART_STAFF.name; hudSet(mt,"text",rs.holding ? `${name} · ${rs.band === "small" ? "Ironwood Guard" : rs.band === "medium" ? `Groundswell · ballast ${rs.ballast}` : `Stonewake · ballast ${rs.ballast}`}` : `${name} · ballast ${rs.ballast}${rs.riposte ? " · RIPOSTE" : rs.stance > 0 ? ` · guard ${rs.stance.toFixed(1)}s` : ""}${rs.rebound ? " · rebound" : ""}${C && (C.stance > 0 || C.groundswell > 0 || C.stonewake > 0) ? ` · ${C.stance > 0 ? `G${Math.ceil(C.stance)}` : "G"} ${C.groundswell > 0 ? `S${Math.ceil(C.groundswell)}` : "S"} ${C.stonewake > 0 ? `W${Math.ceil(C.stonewake)}` : "W"}` : ""}${rs.armed ? " · armed" : ` · ${rs.presses}/3`}`); }
     else if (tb) { const C = tb.cd, name = TREPHINING_BLADE.name; hudSet(mt,"text",tb.holding ? `${name} · ${tb.band === "small" ? `Clotted Ward ${Math.round(TREPHINING_BLADE.ward.cost * 100)}%` : tb.band === "medium" ? `Red Undertow ${Math.round(TREPHINING_BLADE.undertow.cost * 100)}%` : `Kindled Blood ${Math.round(TREPHINING_BLADE.kindled.cost * 100)}%`} of health` : `${name} · ${tb.blood ? `slash ${tb.cost}%` : "no blood"}${tb.owed > .005 ? ` · owed ${Math.round(tb.owed * 100)}%` : ""}${tb.kindled > 0 ? ` · kindled ${Math.ceil(tb.kindled)}s` : ""}${tb.frenzy ? ` · frenzy ${tb.frenzy}` : ""}${C && (C.ward > 0 || C.undertow > 0 || C.kindled > 0) ? ` · ${C.ward > 0 ? `W${Math.ceil(C.ward)}` : "W"} ${C.undertow > 0 ? `U${Math.ceil(C.undertow)}` : "U"} ${C.kindled > 0 ? `K${Math.ceil(C.kindled)}` : "K"}` : ""}${tb.armed ? " · armed" : ` · ${tb.presses}/3`}${tb.flame > 0 ? ` · flame ${"●".repeat(tb.flame)}${"○".repeat(Math.max(0, tb.bank - tb.flame))}` : ""}`); }
     else if (cmp) { hudSet(mt,"text",cmp.holding ? `${COMPASS_NAME} · ${cmp.band === "small" ? "Tile Volley" : cmp.band === "medium" ? "Great Spire" : "Upheaval"}${cmp.armed ? "" : " · tap 3x to arm"}` : `${COMPASS_NAME} · ${cmp.blocks} block${cmp.blocks === 1 ? "" : "s"}${cmp.armed ? " · armed" : ` · ${cmp.presses}/3`}`); }
     else if (bow) { hudSet(mt,"text",bow.holding ? `${GREATBOW_NAME} · ${bow.tier === "tap" ? "drawing" : bow.tier === "light" ? "marking arrow" : bow.tier === "medium" ? "arrow rain" : "full draw"}` : `${GREATBOW_NAME}${bow.marked ? ` · ${bow.marked} marked` : ""}`); }
     else if (moon) { hudSet(mt,"text",(moon.form === "great" ? `Moonbeam · ${Math.round(moon.uses / moon.usesMax * 100)}%` /* Tim, 2026-12-28: the hits left as a share of the uses granted (Eclipse: 100% steadily) */ : `Moon Phase · ${Math.floor(moon.gauge)}%`) + (moon.stance && moon.stanceRemaining > 0 ? ` · counter ${moon.stanceRemaining.toFixed(1)}s` : "") + (moon.moonfall?.ready ? " · MOONFALL" : moon.moonfall?.fill > 0 ? ` · moonfall ${Math.floor(moon.moonfall.fill * 100)}%` : "")); /* Moonfall (moonfall.ts): its charge over the same gauge (styles.css .weapon-meter.moon), fuchsia-violet; ready, the meter glows */ }
     else { hudSet(mt,"class:off",true); hudSet(el,"text",FIST_CALLOUT.text[lv]); hudSet(el,"class:off",!lv); hudSet(el,"class:rhythm",lv===FIST_CALLOUT.rhythm); }
+    if (cz) { hudSet(el,"class:off",true); hudSet(el,"class:rhythm",false); hudSet(mt,"class:off",false); } // the Charnel Censer's meter, as the others below
     if (moon || bow || cmp || tb || rs) { hudSet(el,"class:off",true); hudSet(el,"class:rhythm",false); hudSet(mt,"class:off",false); } hudSet(mt,"class:moon",!!moon); hudSet(mt,"--moonfall-fill",String(moon ? moon.moonfall?.fill || 0 : 0)); hudSet(mt,"class:moonfall-ready",!!moon?.moonfall?.ready); hudSet(mt,"class:under-ribbon",!compassRibbon.el.hidden); /* Close View: below its compass ribbon (styles.css .weapon-meter.under-ribbon) */ hudSet(mt,"--moon-fill",String(moon ? (moon.form === "great" ? moon.uses / 10 : moon.gauge / 100) : bow ? bow.charge : cmp ? cmp.charge : rs ? Math.min(1, rs.ballast / RAMPART_STAFF.ballast.max) : 0));
   } // the weapon meters (Moon Phase, Greatbow, Architect's Compass, Trephining Blade, Rampart Staff) sit in #weaponMeter under the HUD bar, off the message line (Tim, 2026-12-23: "positioned below the bar ... so we don't crowd the HUD"); #fistStatus keeps the Iron Fists' callout; hudSet writes only on change
 
@@ -2803,22 +2937,26 @@ $("#journalClose").onclick = () => journal.close();
 $("#creatureViewerClose").onclick=()=>$("#creatureViewer").close();
 $("#close").onclick = () => panel.close();
 $("#mapClose").onclick = () => atlas.close();
-$("#mapWayglassSelect").onchange=()=>{const key=$("#mapWayglassSelect").value,stone=selectedWaystone(),c=save.checkpoints?.[key]||(stone&&{rx:stone.cx,ry:stone.cy});if(!c)return;/* Waystone warp: a Waystone shows its Pentagon */mapView.chosen=true;mapView.x=c.rx;mapView.y=c.ry;showMapDetail(c.rx,c.ry);drawMap()};
+$("#mapWayglassSelect").onchange=()=>{const key=$("#mapWayglassSelect").value,stone=selectedWaystone(),c=save.checkpoints?.[key]||(stone&&{rx:stone.cx,ry:stone.cy});if(!c)return;/* Waystone warp: a Waystone shows its Pentagon */if(mapView.overview){mapView.overview=false;mapView.zoom=Math.max(mapView.zoom,pageZoom(...atlasViewSize()));updatePageBar()}/* Atlas pages: the list's choice is shown on the map */mapView.chosen=true;mapView.x=c.rx;mapView.y=c.ry;showMapDetail(c.rx,c.ry);drawMap()};
 $("#mapModeToggle").onclick=()=>{mapMode=mapMode==="dungeon"?"atlas":"dungeon";mapView.x=game.rx;mapView.y=game.ry;updateMapModeUI();if(mapMode==="atlas")showMapDetail(game.rx,game.ry);drawMap()};
 $("#dungeonLevelSelect").onchange=()=>{updateMapModeUI();drawMap()};
 $("#mapCenter").onclick = () => {
   if(mapMode==="dungeon")return;
+  if(mapView.overview){mapView.overview=false;updatePageBar()} // Atlas pages: Center goes back to the map, on you
   mapView.x = game.rx;
   mapView.y = game.ry;
   drawMap();
 };
 $("#mapPlus").onclick = () => {
   if(mapMode==="dungeon")return;
+  if(mapView.overview){if(overviewZoom(atlasOv,ATLAS_ZOOM.step)==="page"){const p=atlasCentrePage();openAtlasPage(p.px,p.py)}else drawMap();return} // Atlas pages: back in, to the page at the centre
   mapView.zoom = clampZoom(mapView.zoom * ATLAS_ZOOM.step);
   drawMap();
 };
 $("#mapMinus").onclick = () => {
   if(mapMode==="dungeon")return;
+  if(mapView.overview){overviewZoom(atlasOv,1/ATLAS_ZOOM.step);drawMap();return} // Atlas pages: smaller folios, down to the whole journey
+  if(mapView.zoom<=ATLAS_ZOOM.min){enterAtlasPages();return} // Atlas pages: one step past the widest world view
   mapView.zoom = clampZoom(mapView.zoom / ATLAS_ZOOM.step);
   drawMap();
 };
@@ -2848,6 +2986,15 @@ $("#mapHome").onclick = () => {
   if (travelled) resume();
   else { $("#mapDetail").textContent = game.message; drawMap(); }
 };
+// Atlas pages: the page bar (Pages, the four folio steps, My page) and the Wayglass finder.
+$("#mapPages").onclick=()=>{if(mapMode==="dungeon")return;if(wayglassFinderOpen())setWayglassFinder(false);if(mapView.overview){const p=atlasCentrePage();openAtlasPage(p.px,p.py)}else enterAtlasPages()};
+for(const[id,dx,dy]of[["mapPageW",-1,0],["mapPageN",0,-1],["mapPageS",0,1],["mapPageE",1,0]])$("#"+id).onclick=()=>{if(mapMode==="dungeon")return;if(wayglassFinderOpen())setWayglassFinder(false);if(mapView.overview){atlasOv.x+=dx;atlasOv.y+=dy;drawMap();return}const p=pageOf(mapView.x,mapView.y);openAtlasPage(p.px+dx,p.py+dy,{onTarget:false})};
+$("#mapMyPage").onclick=()=>{if(mapMode==="dungeon")return;if(wayglassFinderOpen())setWayglassFinder(false);const p=pageOf(game.rx,game.ry);openAtlasPage(p.px,p.py,{onTarget:false})};
+$("#mapFinder").onclick=()=>{if(mapMode==="dungeon")return;setWayglassFinder(!wayglassFinderOpen());if(!wayglassFinderOpen())drawMap()};
+$("#mapLabels").onclick=()=>{atlasMarks=!atlasMarks;try{localStorage.setItem(ATLAS_MARKS_KEY,atlasMarks?"1":"0")}catch{}updatePageBar();drawMap()}; // the page labels on or off: the mural alone
+$("#mapInk").onclick=()=>{atlasInk=!atlasInk;try{localStorage.setItem(ATLAS_INK_KEY,atlasInk?"1":"0")}catch{}updatePageBar();drawMap()}; // the tattoo view (atlas-mural.ts opts.tattoo)
+$("#mapFinderClose").onclick=()=>{setWayglassFinder(false);drawMap()};
+$("#mapFinderFilter").oninput=()=>renderWayglassFinder();
 $("#mapRelays").onclick=()=>{relayOverlay=!relayOverlay;$("#mapRelays").setAttribute("aria-pressed",String(relayOverlay));drawMap()};
 $("#mapWaypoint").onclick=()=>{const selected=mapView.selected;if(!selected||!mapView.chosen||!save.explored[`${selected.rx},${selected.ry}`])return;const same=save.manualWaypoint?.rx===selected.rx&&save.manualWaypoint?.ry===selected.ry;save.manualWaypoint=same?null:{kind:"section",area:"overworld",rx:selected.rx,ry:selected.ry,label:`Section ${selected.rx}, ${selected.ry}`};navigationCache.key=null;updateMapWaypointButton();showMapDetail(selected.rx,selected.ry);drawMap();persist()};
 for (const [id, dx, dy] of [
@@ -2858,6 +3005,7 @@ for (const [id, dx, dy] of [
 ])
   $("#" + id).onclick = () => {
     if(mapMode==="dungeon")return;
+    if(mapView.overview){atlasOv.x+=dx;atlasOv.y+=dy;drawMap();return} // Atlas pages: a folio a step
     const step = panStep(mapView.zoom, mapCanvas.clientWidth || 600); // release 205: a third of the view at any zoom
     mapView.x += dx * step;
     mapView.y += dy * step;
@@ -2877,6 +3025,7 @@ mapCanvas.onclick = (e) => {
     suppressMapClick = false;
     return;
   }
+  if (mapView.overview) { const r = mapCanvas.getBoundingClientRect(), p = overviewPageAt(atlasPages(), atlasOv, r.width, r.height, e.clientX - r.left, e.clientY - r.top); if (p) openAtlasPage(p.px, p.py); return; } // Atlas pages: a tapped folio opens
   const r = mapCanvas.getBoundingClientRect(),
     cell = sectionPixels(mapView.zoom),
     fx = mapView.x + (e.clientX - r.left - r.width / 2) / cell, fy = mapView.y + (e.clientY - r.top - r.height / 2) / cell,
@@ -2896,7 +3045,10 @@ mapCanvas.onclick = (e) => {
   persist();
 };
 let lastMapTap = null;
-mapCanvas.addEventListener("wheel", (e) => { if (mapMode === "dungeon") return; e.preventDefault(); mapView.zoom = clampZoom(mapView.zoom * Math.exp(-e.deltaY * .0015)); drawMap(); }, { passive: false });
+mapCanvas.addEventListener("wheel", (e) => { if (mapMode === "dungeon") return; e.preventDefault();
+  if (mapView.overview) { if (overviewZoom(atlasOv, Math.exp(-e.deltaY * .0015)) === "page") { const p = atlasCentrePage(); openAtlasPage(p.px, p.py); } else drawMap(); return; } // Atlas pages
+  if (e.deltaY > 0 && mapView.zoom <= ATLAS_ZOOM.min) { enterAtlasPages(); return; }
+  mapView.zoom = clampZoom(mapView.zoom * Math.exp(-e.deltaY * .0015)); drawMap(); }, { passive: false });
 // The World button and the Places list (release 205): the whole explored world, each region heard, and the towns,
 // shelters and Wayglasses inside it.
 function fitAtlas(bounds) { const f = frameSections(bounds, mapCanvas.clientWidth || 600, mapCanvas.clientHeight || 400); if (!f) return; mapView.x = f.x; mapView.y = f.y; mapView.zoom = f.zoom; mapView.panX = mapView.panY = 0; drawMap(); }
@@ -2908,7 +3060,7 @@ function refreshAtlasPlaces() {
   groups.forEach((g, i) => { const og = document.createElement("optgroup"); og.label = g.name; og.append(new Option(`All of ${g.name}`, `region:${i}`)); g.places.forEach((p, j) => og.append(new Option(`${p.name} (${p.rx},${p.ry})`, `place:${i}:${j}`))); sel.append(og); });
   sel.onchange = () => {
     const v = sel.value; sel.value = ""; if (!v) return;
-    if (v === "world") fitAtlas(boundsOf(exploredSections(save)));
+    if (v === "world") showWholeWorld(); // Atlas pages: the pages, when the journey outgrows the world view
     else if (v === "here") { mapView.x = game.rx; mapView.y = game.ry; mapView.zoom = Math.max(mapView.zoom, ATLAS_ZOOM.placeZoom); drawMap(); }
     else { const [kind, i, j] = v.split(":").map((x, k) => k ? Number(x) : x), g = groups[i]; if (kind === "region") fitAtlas(g.bounds); else { const p = g.places[j]; mapView.x = p.rx; mapView.y = p.ry; mapView.zoom = ATLAS_ZOOM.placeZoom; showMapDetail(p.rx, p.ry); drawMap(); } }
   };
@@ -2918,7 +3070,7 @@ function refreshAtlasPlaces() {
 $("#mapPanToggle").onclick = () => { const pan = $("#mapPan"), b = $("#mapPanToggle"); pan.hidden = !pan.hidden; b.setAttribute("aria-expanded", String(!pan.hidden)); b.classList.toggle("on", !pan.hidden); };
 $("#mapLegendFold").addEventListener("toggle", () => { if ($("#mapLegendFold").open) renderAtlasLegend(); });
 $("#mapKeyLink").onclick = () => { menuSound("tick"); openWorld("key"); };
-$("#mapWorld").onclick = () => { if (mapMode === "dungeon") return; fitAtlas(boundsOf(exploredSections(save))); };
+$("#mapWorld").onclick = () => { if (mapMode === "dungeon") return; showWholeWorld(); };
 mapCanvas.addEventListener("pointerdown", (e) => {
   if(mapMode==="dungeon")return;
   atlasPointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
@@ -2928,7 +3080,7 @@ mapCanvas.addEventListener("pointerdown", (e) => {
     atlasDrag = { id: e.pointerId, x: e.clientX, y: e.clientY, moved: false };
   else if (atlasPointers.size === 2) {
     const [a, b] = [...atlasPointers.values()];
-    atlasPinch = { distance: Math.hypot(b.x - a.x, b.y - a.y), zoom: mapView.zoom };
+    atlasPinch = { distance: Math.hypot(b.x - a.x, b.y - a.y), zoom: mapView.zoom, cell: atlasOv?.cell || 0 }; // cell: the Atlas pages' folio size
     atlasDrag = null;
     mapView.panX = mapView.panY = 0;
     suppressMapClick = true;
@@ -2940,6 +3092,15 @@ mapCanvas.addEventListener("pointermove", (e) => {
   atlasPointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
   if (atlasPinch && atlasPointers.size >= 2) {
     const [a, b] = [...atlasPointers.values()], distance = Math.hypot(b.x - a.x, b.y - a.y);
+    // Atlas pages: pinching in past the widest world view opens the pages, and out past their largest folios the page at the
+    // centre; the pinch carries on from there (its start re-based), so one gesture crosses between them.
+    if (mapView.overview && atlasPinch.distance > 0) {
+      const want = atlasPinch.cell * distance / atlasPinch.distance;
+      if (want > ATLAS_PAGES.cell.max * 1.3) { const p = atlasCentrePage(); openAtlasPage(p.px, p.py); atlasPinch.zoom = mapView.zoom; atlasPinch.distance = distance; }
+      else { atlasOv.cell = Math.max(atlasOv.least, Math.min(ATLAS_PAGES.cell.max, want)); drawMap(); }
+      return;
+    }
+    if (atlasPinch.distance > 0 && atlasPinch.zoom * distance / atlasPinch.distance < ATLAS_ZOOM.min / 1.3) { enterAtlasPages(); atlasPinch.cell = atlasOv.cell; atlasPinch.distance = distance; return; }
     if (atlasPinch.distance > 0)
       mapView.zoom = clampZoom(atlasPinch.zoom * distance / atlasPinch.distance);
     drawMap();
@@ -2958,7 +3119,8 @@ function finishAtlasDrag(e) {
   if (!atlasPointers.has(e.pointerId)) return;
   const wasPinching = !!atlasPinch, tapped = !wasPinching && atlasDrag?.id === e.pointerId && !atlasDrag.moved; // a plain tap: the click that follows chooses (ATLAS_WAYGLASS_TAP)
   atlasPointers.delete(e.pointerId);
-  if (!wasPinching && atlasDrag?.id === e.pointerId && atlasDrag.moved) {
+  if (!wasPinching && atlasDrag?.id === e.pointerId && atlasDrag.moved && mapView.overview) { atlasOv.x -= mapView.panX / atlasOv.cell; atlasOv.y -= mapView.panY / atlasOv.cell; suppressMapClick = true; } // Atlas pages: a drag pans the folios
+  else if (!wasPinching && atlasDrag?.id === e.pointerId && atlasDrag.moved) {
     const cell = sectionPixels(mapView.zoom);
     mapView.x -= Math.round(mapView.panX / cell);
     mapView.y -= Math.round(mapView.panY / cell);
@@ -2972,12 +3134,14 @@ function finishAtlasDrag(e) {
     atlasDrag = { id, x: q.x, y: q.y, moved: false };
   } else if (!atlasPointers.size) mapCanvas.classList.remove("dragging");
   drawMap();
+  if (mapView.overview) return; // Atlas pages: the folios choose no section
   if (!tapped) showMapDetail(mapView.x, mapView.y, false); // a tap that missed every Wayglass, or a drag, no longer snaps the Wayglass list back to the centre's
 }
 mapCanvas.addEventListener("pointerup", finishAtlasDrag);
 mapCanvas.addEventListener("pointercancel", finishAtlasDrag);
 for (const id of ["mapCenter", "mapN", "mapS", "mapW", "mapE"])
   $("#" + id).addEventListener("click", () => {
+    if (mapView.overview) return; // Atlas pages: stepping the folios chooses no section
     mapView.chosen = true; showMapDetail(mapView.x, mapView.y); // release 279: so is one stepped to
   });
 for (const d of [panel, atlas, journal, optionsPanel])
@@ -3141,7 +3305,7 @@ addEventListener("freeze", () => {
   pause(false, true);
   backgroundMusic.onHidden({ frozen: true });
 });
-// bindMenus: the Pack, the Journal (Quests and World), Options and the Arcanum take main.js?v=r1543-3958daee02a5's names (and each other's) here,
+// bindMenus: the Pack, the Journal (Quests and World), Options and the Arcanum take main.js?v=r1555-5360701f15ee's names (and each other's) here,
 // after the last of them is declared and before the first panel can open (the Journeys screen just below).
 bindMenuPack({ uiButton, ctl, fixedWidth, gearIcon, equipCarried, equipSlung, swapPresetNow, compareChips, ITEM_ICONS, body,
   panel, game, pausePanel, save, settings, inventoryView, persist, persistSoon, pauseForOverlay, noteError, openSigilAtlas,
@@ -3247,6 +3411,7 @@ function forgeLimitNote(text){const p=document.createElement('p');p.className='f
 function openForge(){pauseForOverlay();if(pausePanel.open)pausePanel.close();body.replaceChildren(sectionHeadEl('pack'),packTabBar('forge'));const h=document.createElement('h2'),who=document.createElement('p'),intro=document.createElement('p');h.textContent='Forge';who.className='panel-subtitle';who.textContent='Sela’s';/* menus phase 2: the title matches its tab, Sela's as the subtitle */intro.textContent=`Weapon Spheres ${save.materials.weaponSphere||0} · Armor Spheres ${save.materials.armorSphere||0}. Rank cost rises by one sphere each step; affixes and identity are preserved.`;body.append(h,who,intro);for(const slot of ['primary','secondary','armor','charm']){const item=save.equipment[slot];if(!item)continue;const cost=upgradeCost(item,save),/* release 457 */row=document.createElement('div'),title=document.createElement('strong'),rows=cost.eligible?forgePreview(save,slot,'upgrade'):null/* 2026-11-18: the smith's before → after (game.ts forgePreview), every stat coloured */,preview=rows?previewRows(rows):gearStatList(gearReadout(save,slot,item));row.className='item forge-row';title.textContent=`${slot.toUpperCase()} · ${item.name} +${item.upgradeRank||0}`;row.append(title,preview,cost.eligible?fixedWidth(ctl(uiButton(upgradeLabel(cost),()=>{game.upgradeEquipmentSlot(slot);persist();openForge()}),'go')):forgeLimitNote(upgradeLabel(cost)))/* menus phase 5: Strengthen in one width; menus tighten: a limit is a note that wraps, not a button */;body.append(row)}if(whipRecipeOpen(save)){const row=document.createElement('div'),t=document.createElement('strong');row.className='item';t.textContent=`Braid a ${DRIVERS_WHIP.name} · ${WHIP_RECIPE.cinderIron} cinder iron, ${WHIP_RECIPE.lumenDust} lumen dust`;row.append(t,uiButton('Braid',()=>{game.forgeWhip();persist();openForge()}));body.append(row)} // the Driver's Whip, once its post was found (drivers-whip.ts WHIP_RECIPE)
   if(compassRecipeOpen(save)){const row=document.createElement("div"),t=document.createElement("strong");row.className="item";t.textContent=`Shape an ${COMPASS_NAME} · ${COMPASS_RECIPE.cinderIron} cinder iron, ${COMPASS_RECIPE.lumenDust} lumen dust`;row.append(t,uiButton("Shape",()=>{game.forgeCompass();persist();openForge()}));body.append(row)} // the Architect's Compass, once its cairn was found (architects-compass-find.ts)
   if(clampRecipeOpen(save)){const row=document.createElement("div"),t=document.createElement("strong");row.className="item";t.textContent=`Forge a ${SKULL_CLAMP.name} · ${CLAMP_RECIPE.cinderIron} cinder iron, ${CLAMP_RECIPE.lumenDust} lumen dust`;row.append(t,uiButton("Forge",()=>{game.forgeClamp();persist();openForge()}));body.append(row)} // the Skull Clamp, once its trepanner's chair is found (skull-clamp-find.ts)
+  if(censerRecipeOpen(save)){const row=document.createElement("div"),t=document.createElement("strong");row.className="item";t.textContent=`Forge a ${CHARNEL_CENSER.name} · ${CENSER_RECIPE.cinderIron} cinder iron, ${CENSER_RECIPE.lumenDust} lumen dust`;row.append(t,uiButton("Forge",()=>{game.forgeCenser();persist();openForge()}));body.append(row)} // the Charnel Censer, once its lychgate was searched (charnel-censer-find.ts)
   if(rampartRecipeOpen(save)){const row=document.createElement("div"),t=document.createElement("strong");row.className="item";t.textContent=`Forge a ${RAMPART_STAFF.name} · ${RAMPART_RECIPE.cinderIron} cinder iron, ${RAMPART_RECIPE.lumenDust} lumen dust`;row.append(t,uiButton("Forge",()=>{game.forgeRampart();persist();openForge()}));body.append(row)} // the Rampart Staff, once its watch-wall was searched (rampart-staff-find.ts)
   {const rows=[];if(bladeRecipeOpen(save))rows.push([`Forge a ${TREPHINING_BLADE.name}`,BLADE_RECIPE,()=>game.forgeBlade()]);if(injectorRecipeOpen(save))rows.push([`Forge an ${TREPHINING_BLADE.injector.name}`,INJECTOR_RECIPE,()=>game.forgeInjector()]);for(const [label,R,fn] of rows){const row=document.createElement("div"),t=document.createElement("strong");row.className="item";t.textContent=`${label} · ${R.cinderIron} cinder iron, ${R.lumenDust} lumen dust`;row.append(t,uiButton("Forge",()=>{fn();persist();openForge()}));body.append(row)}} // the Trephining Blade once its reliquary is opened (trephining-blade-find.ts); the Injector once its cart is (injector-find.ts)
   if(greatbowRecipeOpen(save)){const row=document.createElement("div"),t=document.createElement("strong");row.className="item";t.textContent=`Shape a ${GREATBOW_NAME} · ${GREATBOW_RECIPE.cinderIron} cinder iron, ${GREATBOW_RECIPE.lumenDust} lumen dust`;row.append(t,uiButton("Shape",()=>{game.forgeGreatbow();persist();openForge()}));body.append(row)} // the Greatbow, once its shrine was found (greatbow-find.ts)
@@ -3262,6 +3427,37 @@ if(nunchakuRecipeOpen(save)){const row=document.createElement('div'),t=document.
  tesseractRefineShelf(body,'forge',()=>openForge()); // 2026-11-30: Tesseract refinement
  const iron=document.createElement('div');iron.className='item';iron.textContent=`Cinder Iron ${save.materials.cinderIron||0} · weapon +${save.weaponLevel||0}`;iron.append(uiButton('Reinforce weapon · 3 iron',()=>{game.upgrade();persist();openForge()}),uiButton(`Smelt weapon sphere · ${SMELT.cost} iron`,()=>{game.message=smeltSphere(save,'weaponSphere').message;persist();openForge()}),uiButton(`Smelt armor sphere · ${SMELT.cost} iron`,()=>{game.message=smeltSphere(save,'armorSphere').message;persist();openForge()}));body.append(iron,salvageYieldPicker(openForge));if((Number(save.materials.bloodGem)||0)>0||save.bloodBus?.seen>0){const blood=document.createElement('div');blood.className='item';blood.textContent=`Blood gems ${save.materials.bloodGem||0} · from foes the Blood Bus empowered`;blood.append(uiButton(`Quench in blood · ${BLOOD_GEM.quench.gems} gems → weapon + armor sphere`,()=>{game.message=bloodQuench(save).message;persist();openForge()}));blood.append(bloodstormOwned(save)?uiButton(`Bloodstorm · ${bloodstormOn(save)?'on':'off'}`,()=>{game.message=toggleBloodstorm(save)||'';persist();openForge()}):uiButton(`Bloodstorm · ${BLOODSTORM.cost.bloodGem} gems`,()=>{game.message=craftBloodstorm(save).message;persist();openForge()}));body.append(blood)} /* the Blood Bus (blood-bus.ts BLOOD_GEM) */ // release 259: moved here from the Pack; 383: smelting; 2026-11-18: what salvage yields
  body.append(uiButton('Resume',resume));if(!panel.open)panel.showModal()}
+// The Crown Sling's panel (crown-sling.ts): a 3x3 heading grid with Compass in its middle, or a Region (a country already walked) and a
+// heading; the distance chips; the cost; "Read the wind" plans the landing (nothing spent); "Loose the sling" commits it, and the
+// flight plays over the paused game (crown-sling-render.ts). Back closes it, spending nothing.
+function slingPick(b,on){b.setAttribute("aria-pressed",on?"true":"false");if(on)Object.assign(b.style,{borderColor:"#c8a046",color:"#f0d27a",boxShadow:"0 0 6px #c8a04666 inset"});return b} // the Crown Sling panel: the chosen heading, distance and region
+const slingUi={mode:"dir",dir:"N",steps:100,region:null,read:null,key:""};
+function slingReq(){const t=slingUi.mode==="compass"?navigationTargets().guidance:null;return{mode:slingUi.mode,dir:slingUi.dir,steps:slingUi.steps,region:slingUi.region,target:t&&t.area==="overworld"&&Number.isInteger(t.rx)?{rx:t.rx,ry:t.ry}:null}}
+function openCrownSling(id,note=''){pauseForOverlay();if(pausePanel.open)pausePanel.close();body.replaceChildren();const S=CROWN_SLING,h=document.createElement('h2'),intro=document.createElement('p'),seen=seenRegionTypes(save);
+ if(slingUi.mode==="region"&&!seen.includes(slingUi.region))slingUi.region=seen[0]||null;
+ h.textContent=S.name;intro.textContent=`${note?note+' ':''}A living bough, drawn back. Divine Viscera ${Number(save.skylands?.viscera)||0}.`;body.append(h,intro);
+ const redo=()=>{slingUi.read=null;openCrownSling(id)};
+ const modes=document.createElement('div');modes.className='crown-sling-modes';for(const [m,l] of [["dir","Heading"],["region","Region"]]){const b=uiButton(l,()=>{slingUi.mode=m==="dir"&&slingUi.mode==="compass"?"compass":m;if(m==="region"&&slingUi.dir==="compass")slingUi.dir="N";redo()});slingPick(b,(slingUi.mode==="region")===(m==="region"));modes.append(b)}body.append(modes);
+ if(slingUi.mode==="region"){const row=document.createElement('div');row.className='crown-sling-regions';if(!seen.length)row.textContent=S.text.regionUnseen;for(const t of seen){const b=uiButton(regionLabel(t),()=>{slingUi.region=t;redo()});slingPick(b,slingUi.region===t);row.append(b)}body.append(row)}
+ const grid=document.createElement('div');grid.className='crown-sling-grid';Object.assign(grid.style,{display:'grid',gridTemplateColumns:'repeat(3,6.2em)',gap:'.3em',margin:'.5em 0'});
+ for(const d of S.grid){if(d==="compass"){const b=uiButton('Compass',()=>{slingUi.mode="compass";redo()});b.disabled=slingUi.mode==="region";slingPick(b,slingUi.mode==="compass");grid.append(b);continue}const b=uiButton(d,()=>{slingUi.dir=d;if(slingUi.mode==="compass")slingUi.mode="dir";redo()});slingPick(b,slingUi.mode!=="compass"&&slingUi.dir===d);grid.append(b)}body.append(grid);
+ const req=slingReq(),cost=document.createElement('p');
+ if(slingUi.mode!=="compass"){const chips=document.createElement('div');chips.className='crown-sling-steps';for(const n of S.steps){const b=uiButton(String(n),()=>{slingUi.steps=n;redo()});slingPick(b,slingUi.steps===n);chips.append(b)}body.append(chips)}
+ if(slingUi.mode==="compass"){const t=req.target,d=t?Math.hypot(t.rx-game.rx,t.ry-game.ry):0;cost.textContent=t?`Toward the compass: ~${Math.round(Math.min(S.compassMax,d))} sections · ${slingCost(Math.min(S.compassMax,d))} Divine Viscera`:S.text.compassNone}
+ else if(slingUi.mode==="region")cost.textContent=`${slingUi.region?regionLabel(slingUi.region):'A region'} toward ${slingUi.dir}, from ${slingUi.steps} out · ${S.regionCostScale} Divine Viscera for every ${S.perStep} sections it really lies (read the wind for the price)`;
+ else cost.textContent=`${slingUi.dir} · ${slingUi.steps} sections · ${slingCost(slingUi.steps)} Divine Viscera`;
+ body.append(cost);
+ const key=JSON.stringify(req),readOk=slingUi.read&&slingUi.key===key&&slingUi.read.ok;
+ if(slingUi.read&&slingUi.key===key){const p=document.createElement('p');p.className='crown-sling-read';p.textContent=slingUi.read.message;body.append(p)}
+ body.append(ctl(uiButton('Read the wind',()=>{slingUi.read=crownSlingPreview(game,req);slingUi.key=key;if(slingUi.read.ok&&!(settings.reduceMotion||settings.safeMode))try{warmCrownSlingScene()}catch{}/* the flight's first frame, ready */openCrownSling(id)}),'go'));
+ const go=ctl(uiButton('Loose the sling',()=>{const pre=crownSlingReady(game,req);if(!pre.ok){slingUi.read=null;openCrownSling(id,pre.message);return}
+  const P=pre.plan,label=P.region?`${regionLabel(P.region)} · ${P.dir} · ${P.sections}`:`${P.dir} · ${P.sections}`,reduce=!!(settings.reduceMotion||settings.safeMode);let r=null;
+  const work=()=>{r=looseCrownSling(game,req);slingUi.read=null;if(r.ok){game.slingFlight=null;persist()}return r.ok},failed=()=>openCrownSling(id,r?.message||'');
+  if(panel.open)panel.close();
+  if(reduce)playSlingFlight({reduce:true,mid:work},()=>r?.ok?resume():failed());/* reduced motion or safe mode: the white fade; the commit at its whitest */
+  else{try{playCrownSlingScene({label,work},()=>resume(),failed)}catch(error){console.warn('Crown Sling scene skipped',error);playSlingFlight({dir:P.dir,sections:P.sections,tree:!!P.tree,label,mid:work},()=>r?.ok?resume():failed())}}/* the flight: a pixel scene (crown-sling-scene.ts); the commit behind its first frame */
+ }),'go');go.disabled=!readOk;body.append(go);
+ body.append(uiButton('Back',resume));if(!panel.open)panel.showModal()}
 function openInteraction(id) { // Tim (2026-11-20): no strike-a-resident confirmation any more
   const o = game.map.objects.find((q) => q.id === id);
   if (!o) return;

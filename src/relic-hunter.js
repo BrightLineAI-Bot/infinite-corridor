@@ -31,9 +31,9 @@
 //            keeps that target even when another comes into range ("ANOTHER RELIC IN RANGE", with "Hunt this one instead").
 // It levels by use: every relic or site found while it is out gives experience (RELIC_HUNTER.xp); its levels (RELIC_HUNTER.levels)
 // widen its range and narrow its pointer (more directions, more distance bands).
-import { hashSeed } from "./random.js?v=r1543-3958daee02a5";
-import { DEEP_ANNEX, annexFloorId } from "./deep-annex.js?v=r1543-3958daee02a5";
-import { huntFieldFound } from "./relic-trade.js?v=r1543-3958daee02a5"; // (2026-12-24) never-found relics first (RELIC_PREFER) // (2026-12-23) a relic below the floors of a Starfield Deep Annex
+import { hashSeed } from "./random.js?v=r1555-5360701f15ee";
+import { DEEP_ANNEX, annexFloorId } from "./deep-annex.js?v=r1555-5360701f15ee";
+import { huntFieldFound } from "./relic-trade.js?v=r1555-5360701f15ee"; // (2026-12-24) never-found relics first (RELIC_PREFER) // (2026-12-23) a relic below the floors of a Starfield Deep Annex
 
 const f = Object.freeze;
 const plain = (v) => !!v && typeof v === "object" && !Array.isArray(v);
@@ -180,7 +180,7 @@ export const RELIC_HUNTER = f({
   significant: f({
     v: 1,
     relic: f(["reliquary", "miteHive", "driversPost", "plagueCairn", "striderWreck", "nunchakuRack", "gourdShrine", "moonbeamShrine", "fallenStar", "stormCairn", "hermitShrine", "sentinelHarness", "zipCache", "titanPlinth", "stormBell",
-      "bladeShrine", "injectorCart", "rampartWall", "clampChair"]),
+      "bladeShrine", "injectorCart", "rampartWall", "clampChair", "lychgate" /* the Charnel Censer (charnel-censer-find.ts) */]),
     unique: f(["pentRelic", "threadRelic", "storyRelic", "apertureRelic", "wardrobeCache"]),
     minor: f(["chest", "digSpot", "glint", "worldCache", "realmCache", "wandererCache"]),
     minorIds: f(["glint:", "world-cache:", "realm-cache-", "wanderer-cache:"]),
@@ -328,6 +328,7 @@ const RANK = f({ relic: 0, unique: 1, treasure: 2 });
 registerRelicSource({ field: "trephiningBlade", site: "a bloodletter's reliquary", noLead: true });
 registerRelicSource({ field: "injectorCart", from: "trephiningBlade", one: "injectorFind", site: "an overturned infirmary cart", noLead: true });
 registerRelicSource({ field: "rampartStaff", site: "a fallen watch-wall", noLead: true });
+registerRelicSource({ field: "charnelCenser", site: "a sexton's lychgate", noLead: true }); // the Charnel Censer (2026-12-30)
 registerRelicSource({ field: RELIC_LEADS.pent.field, tiered: true, site: RELIC_LEADS.pent.site, get: (save) => (plain(save?.relicHunt?.pent) ? save.relicHunt.pent : null), key: "finds", noLead: true }); // a Pentagon's relics (RELIC_LEADS.pent)
 registerRelicSource({ field: "clampChair", from: "rampartStaff", one: "clampFind", site: "a trepanner's chair", noLead: true });
 

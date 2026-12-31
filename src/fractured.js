@@ -18,8 +18,8 @@
 // - Loot: reinforcements drop an item only `trashDrop` of the time (auto-picked up and salvaged as always); champions and
 //   rares drop more and give more experience.
 // Bounded: one reinforcement roll a frame at most, a fixed number of tile checks per spawn, the live cap.
-import { hashSeed, byHash } from "./random.js?v=r1543-3958daee02a5";
-import { rollAffixes, SHAMAN } from "./affixes.js?v=r1543-3958daee02a5";
+import { hashSeed, byHash } from "./random.js?v=r1555-5360701f15ee";
+import { rollAffixes, SHAMAN } from "./affixes.js?v=r1555-5360701f15ee";
 
 export const FRACTURED = {
   modes: {
@@ -98,6 +98,8 @@ export function densityPacks(seed, areaId, mode, base, openTiles, open, count = 
 
 // Champions and rares: tougher, bigger, worth more. Applied to a combatant made from a fractured spawn.
 export const rankXp = (e) => e?.fracRank === "rare" ? RARE.xp : e?.fracRank === "champion" ? CHAMPION.xp : 1; // on top of the section's own multiplier
+// A rank's share of health and blow over a plain member (a Shaman's health too): the deep dungeons' floor keeps it (deep-dungeons.ts DEEP_TUNING).
+export const rankVitals = (e) => { const R = e?.fracRank === "rare" ? RARE : e?.fracRank === "champion" ? CHAMPION : null; return { hp: (R ? R.hp : 1) * (e?.fracShaman ? SHAMAN.hp : 1), damage: R ? R.damage : 1 }; };
 export function applyFracturedRank(c, spawn, seed) {
   const R = spawn.fracRank === "rare" ? RARE : spawn.fracRank === "champion" ? CHAMPION : null; c.fractured = true; if (spawn.fracReinforcement) c.fracReinforcement = true;
   for (const k of ["affixes", "auraBy", "wardBy"]) if (spawn[k]) c[k] = Array.isArray(spawn[k]) ? [...spawn[k]] : spawn[k];
