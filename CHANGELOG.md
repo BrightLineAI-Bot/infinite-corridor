@@ -2,6 +2,25 @@
 
 ## Unreleased
 
+- Release 1559, the Watcher reworked.
+  - **The Throne:** when its last floor gives way, a painted scene plays every fight. You fall, rise and find it seated on a rough stone throne under its orb, its silver sword held down. It stands and steps forward. Tap to skip.
+  - **The Swordsman** is one painted figure in both views: barbarian anatomy, a full beard, a linen wrap and a silver cleaver.
+  - **His life has two halves.** He starts red and stately, with after-images, floating blades and the great energy blade's beams. At half health he rises, untouchable, sends out a wave and turns violet. From then he is faster and frenzied, with a corkscrew dive, dodge bursts, a palm beam, an off-hand blade and reverse-exploding streaks.
+  - **New kicks:** a knee, a flying knee, a knee drop that bursts rubble or blasts, a roundhouse and a flying roundhouse.
+  - **The Eye:** sharper, with veins, a charging gaze and lids that flare.
+
+- Release 1558, capture scenes refined.
+  - **Lumenlynx:** rebuilt as a wiry white beast with an indigo quill ridge.
+  - **Smooth bodies:** tails and serpent bodies are one smooth form (Lumenlynx, Sun Titan, King Cobra, Mimic Eye, Stegosaurus, Tremor Worm).
+  - **King Cobra and Mimic Eye:** rebuilt.
+  - **Kitefather:** a hand-spun web and a bigger, clearer deckhand.
+  - **Machine Queen:** half-timbered streets and fuller thralls.
+  - **Also improved:** the Void Walker, Nanobot Knight, Unfolder and dinosaurs.
+
+- Release 1557, the Crown Sling's flight scene now throws like a trebuchet.
+  - **The bough:** it starts drawn back with you in the leaf, swings through one continuous arc, overshoots and settles.
+  - **The flight:** you leave along the line of the swing and fly a true arc that carries on into the second shot, tumbling and shrinking toward the horizon.
+
 - Release 1556, capture scenes: a few seconds of painted pixel cinema for every world beast and mount, 43 scenes in all.
   - **When one plays:**
     - the first capture of a catchable beast;

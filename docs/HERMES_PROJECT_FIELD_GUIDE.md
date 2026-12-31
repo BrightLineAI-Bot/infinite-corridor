@@ -8,6 +8,64 @@ Operator decision 2026-10-11: Test Bot makes all code changes through approved c
 
 
 
+## Release 1559 — The Watcher reworked
+
+**CODE:**
+- **The throne scene:**
+  - `watcher-throne.ts` `throneCue(e)` fires once per fight at life III, with the page laid and never on a breath. The flag lives on the fight state, so no save change.
+  - main.ts `playThrone()` pauses, plays `playThroneScene` (`watcher-throne-scene.ts`, a sliced build, a 3D depth-normal painter lit by the orb) and skips on a tap after `THRONE.skipAfter`.
+- **`watcher-sword.ts`:**
+  - **Halves and the change:** `sw.half`; `change` (the rise is untargetable, `e.untargetable`, then the wave ring, then the skin swap).
+  - **Pace:** `frenzy` and `swordPace`, with telegraphs floored at `minTele`.
+  - **Move tables:** echo, float, great, dive, burst, palm, throw, dual, streak, knee, flyknee, kneedrop (rubble or blast variants), roundhouse and flyhouse.
+  - **Pools:** ghosts, arcs, streaks and rubble.
+  - All damage is a share of `e.damage`.
+- **`watcher-sword-render.ts`:**
+  - `drawSwordsman` is used in both views: one silhouette outline; LIMB chains with joint caps; IK elbows.
+  - The beard and locks are grown on the head shell (`BEARD_K`, `BEARD_SIDE`, `RAG`).
+  - The wrap is a hip garment (`WRAP`), and the cleaver is silver (`STEEL`).
+  - Close View after-images are cards (`captureSwordGhosts`).
+  - `SWORDSMAN_CV.on` (false) keeps the 3D rig.
+- **`watcher-fight-render.ts`:** the Eye's veins, charge and lids.
+
+**BOUNDARY:**
+- Lives stay Eye, Reader, Swordsman.
+- No Watcher state is saved mid-fight.
+- The pools are fixed, with no per-frame allocation.
+- Reduced motion: no flash, shake or sway.
+- Spins are drawn pose sequences.
+- No nose and no mouth.
+
+## Release 1558 — Capture scenes, review pass 5
+
+**CODE:**
+- **`capture-scene-art-3.ts`:**
+  - `sweptTail`: one continuous tube along a Catmull-Rom spline in one sculpt group, with tapering or profiled radius. It returns samples, tangents and radii for ridges and tufts.
+  - `smoothChain` for worm chains.
+  - `sculptRig` exported.
+- **`capture-scene-paint.ts` `paintRock`:** no lip on row 0, so masses that run off the canvas have no stray top line.
+- **Scenes rebuilt or refined in art-3, art-4 and art-5:** Lumenlynx (Tim's figure), Sun Titan, Kitefather, Machine Queen, Void Walker, Nanobot Knight, King Cobra, Mimic Eye, Unfolder, Wild Stegosaurus, the trail cam, Apatosaurus, Pachydomus, Ankylo, Triceratops hatchling and grown, Tremor Worm and Astral Worm.
+- **Dead code:** about 340 lines of superseded painters removed.
+
+**BOUNDARY:**
+- Art only: no rule, trigger, save or gameplay change.
+- The table version is unchanged.
+- docs/art-bible.md is the bar.
+
+## Release 1557 — The Crown Sling's trebuchet throw
+
+**CODE:**
+- **`crown-sling-scene.ts`, `SLING_ARC` (frozen table):** the bough is an arm on a canopy pivot, swinging in a plane turned 70° toward the distance.
+  - It starts drawn back at −80°, swings at constant angular acceleration and releases at −35°.
+  - It follows through to +20°, then settles at +5° after one damped rebound.
+- **The Wayfarer:** leaves with the tip's velocity at release, then follows a sampled parabola. Shot 2's chase camera continues the same arc.
+- **Spin and size:** a steady spin step; the sprite is drawn at one copy per size.
+- **Tests:** crown-sling, including arm continuity, release velocity, parabola and shrinking.
+
+**BOUNDARY:**
+- Presentation only.
+- Unchanged: timings, the commit behind the first frame, skip and reduced motion.
+
 ## Release 1556 — Capture scenes
 
 **CODE:**

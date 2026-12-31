@@ -26,31 +26,99 @@ const line = (G, x0, y0, x1, y1, ch, wd = 1) => { const n = Math.max(1, Math.cei
 const quad = (G, a, c, b, ch, w0, w1) => { for (let i = 0; i <= 24; i++) { const t = i / 24, u = 1 - t, x = u * u * a[0] + 2 * u * t * c[0] + t * t * b[0], y = u * u * a[1] + 2 * u * t * c[1] + t * t * b[1], wd = Math.max(1, R(w0 + (w1 - w0) * t)); blob(G, x, y, wd / 2, wd / 2, ch); } };
 const rows = (G) => G.map((r) => r.join(""));
 
-// The Wayfarer flung (Tim, 2026-12-31: "look at the way the Wayfarer was drawn in the other scenes... just copy that"): the game's own
-// Wayfarer figure (pixel-figures.ts wayfarerSprite, as the Omnividence cliff and every story scene draw it: hood, short cloak,
-// lantern), in silhouette. Its kneel is the crouch on the leaf; the flail is its own frames (the lantern arm raised, the stride)
-// turned a little further each frame, so she tumbles as she flails. Drawn at height `H` (shot 2 hands from a near figure to farther,
-// smaller ones). Rotation is nearest-neighbour over a square frame; built once.
-const FLAIL = f([f({ from: "raise", i: 0, turn: -.25 }), f({ from: "walk", i: 1, turn: .2 }), f({ from: "raise", i: 1, turn: .55 }), f({ from: "walk", i: 3, turn: .9 })]);
-function flungSprite(H = 30) {
-  const sp = wayfarerSprite(H), fr0 = sp.poses.idle[0], W0 = Math.max(...fr0.map((r) => r.length)), H0 = fr0.length, D = Math.ceil(Math.hypot(W0, H0)) + 2;
-  const pad = (rows, oy) => { const G = grid(D, D), ox = Math.floor((D - W0) / 2); rows.forEach((row, y) => [...row].forEach((ch, x) => { if (ch !== ".") put(G, x + ox, y + oy, ch); })); return G; };
-  const turn = (rows, a) => { const S = pad(rows, Math.floor((D - H0) / 2)), G = grid(D, D), c = Math.cos(a), sn = Math.sin(a), m = (D - 1) / 2;
-    for (let y = 0; y < D; y++) for (let x = 0; x < D; x++) { const sx = R(m + (x - m) * c + (y - m) * sn), sy = R(m - (x - m) * sn + (y - m) * c); if (sx >= 0 && sy >= 0 && sx < D && sy < D && S[sy][sx] !== ".") G[y][x] = S[sy][sx]; }
-    return rows_(G); };
-  const rows_ = (G) => G.map((r) => r.join(""));
-  const fly = FLAIL.map((F) => turn(sp.poses[F.from][F.i % sp.poses[F.from].length], F.turn));
-  const crouch = rows_(pad(sp.poses.kneel[0], D - H0));
-  return { anchor: [Math.floor((D - W0) / 2) + sp.anchor[0], D - 1], poses: { fly, crouch: [crouch], idle: [crouch] }, key: { "#": "nr0", d: "nr2", r: "cl3", f: "am1", L: "am4", l: "am3" }, stride: Math.max(2, R(H / 8)), idleFps: 8, speed: 60 };
+// ------------------------------------------------------------------ the throw, as physics (Tim, 2026-12-31: "as if they were launched
+// from a sling, like a trebuchet... get the trajectory right")
+// One small world: X to the right, Y up, Z away from the camera, in canopy units. The bough is an arm of length `L` on a pivot in the
+// canopy (`pivot`), swinging in a vertical plane turned `yaw` from the picture plane toward the distance (so the throw goes up, out and
+// away). Its angle `theta` is measured from straight up, toward the throw. It is held loaded (drawn back, bent, the Wayfarer crouched
+// in its leaf), swings with a constant angular acceleration from `t.swing` and lets her go at `t.release`; she leaves tangent to the
+// arc at the arm's tip with the tip's speed (omega times L) and flies a parabola under `g`, chosen so the apex falls at `apexAt`. The
+// arm runs on past the release, decelerating to its overshoot (`theta.over`) as its follow-through, and settles at `theta.rest` with
+// one small, damped rebound. Shot 1's camera is fixed (`F`, `horizon`, `camH`); shot 2's follows behind her along the throw, falling
+// back (`shot2.d0` to `shot2.d1`), so she recedes toward the horizon along the rest of the same parabola, run at `shot2.slow`.
+// She spins at one steady rate (a step of `spin.step` turns every `spin.every` s) while her flail frames cycle. Sizes are the
+// projection (F * fig / depth), drawn by the nearest of `sizes`. Every number here is data; the paths are sampled every `sample` s.
+const DEG = Math.PI / 180;
+export const SLING_ARC = f({
+  F: 200, horizon: 150, camH: 5, pivot: f([-1, 0, 10]), yaw: 70 * DEG, L: 3.2, fig: .95, seat: .15,
+  theta: f({ load: -80 * DEG, release: -35 * DEG, over: 20 * DEG, rest: 5 * DEG, rebound: f({ decay: 6, period: .4 }) }),
+  t: f({ swing: .44, release: .6 }), apexAt: 1.15, sample: .05, spin: f({ every: .06, steps: 16 }),
+  shot2: f({ horizon: 150, camAbove: 1.2, d0: 4.6, d1: 43, pow: 1.6, lateral: -.6, slow: .25 }),
+  sizes1: f([26, 20, 15, 11, 8]), sizes2: f([48, 34, 24, 16, 11, 7]),
+});
+const A = SLING_ARC, TH = A.theta;
+const omegaR = 2 * (TH.release - TH.load) / (A.t.release - A.t.swing), alpha = omegaR * omegaR / (2 * (TH.over - TH.release)), tOver = A.t.release + omegaR / alpha;
+export function armTheta(t) {
+  if (t <= A.t.swing) return TH.load;
+  if (t <= A.t.release) { const u = (t - A.t.swing) / (A.t.release - A.t.swing); return TH.load + (TH.release - TH.load) * u * u; } // constant angular acceleration
+  if (t <= tOver) { const r = t - A.t.release; return TH.release + omegaR * r - .5 * alpha * r * r; } // the follow-through, decelerating
+  const r = t - tOver, B = TH.rebound; return TH.rest + (TH.over - TH.rest) * Math.exp(-B.decay * r) * Math.cos(2 * Math.PI * r / B.period); // settling
 }
-// The bough: drawn back (bent) and snapped forward (loosed), with its cupped leaf; its foot at the anchor.
-function boughSprite() {
-  const pose = (tip, ctl) => { const G = grid(60, 70), base = [8, 68];
-    quad(G, base, ctl, tip, "b", 6, 3); quad(G, [base[0] - 1, base[1]], [ctl[0] - 1, ctl[1]], [tip[0] - 1, tip[1]], "h", 2, 1);
-    blob(G, tip[0] + 3, tip[1] - 1, 7, 2.6, "l"); blob(G, tip[0] + 3, tip[1] - 2, 4.5, 1.2, "k"); // the cupped leaf and its hollow
-    return rows(G); };
-  return { anchor: [8, 68], poses: { bent: [pose([30, 46], [-6, 20])], loosed: [pose([44, 6], [20, 18])], idle: [pose([30, 46], [-6, 20])] }, key: { b: "am1", h: "am2", l: "nr3", k: "fo1" }, stride: 99, idleFps: 1, speed: 999 };
+const armBend = (t) => (t <= A.t.swing ? 1 : t <= A.t.release ? 1 - (t - A.t.swing) / (A.t.release - A.t.swing) : t <= tOver ? -.3 * Math.sin(Math.PI * (t - A.t.release) / (tOver - A.t.release)) : 0); // loaded bend; a whip on the follow-through
+const hz = [Math.cos(A.yaw), 0, Math.sin(A.yaw)];
+const armVec = (th) => [A.L * Math.sin(th) * hz[0], A.L * Math.cos(th), A.L * Math.sin(th) * hz[2]];
+const add = (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k];
+const tipAt = (t) => add(A.pivot, armVec(armTheta(t)));
+// The release: the tip's place and its velocity (tangent to the arc: d(armVec)/dtheta times omega).
+const REL = (() => { const th = TH.release, P = tipAt(A.t.release), dir = [Math.cos(th) * hz[0], -Math.sin(th), Math.cos(th) * hz[2]], v = omegaR * A.L; return { P: add(P, [0, A.seat, 0]), V: [dir[0] * v, dir[1] * v, dir[2] * v] }; })();
+const G = REL.V[1] / (A.apexAt - A.t.release);
+// Where she is (world) at story time t of the throw: in the leaf until the release, then ballistic.
+export function wayfarerAt(t) {
+  if (t <= A.t.release) return add(tipAt(t), [0, A.seat, 0]);
+  const r = t - A.t.release; return [REL.P[0] + REL.V[0] * r, REL.P[1] + REL.V[1] * r - .5 * G * r * r, REL.P[2] + REL.V[2] * r];
 }
+export const slingRelease = () => ({ t: A.t.release, P: REL.P.slice(), V: REL.V.slice(), g: G, omega: omegaR });
+const project1 = (P) => ({ x: SLING_SCENE.w / 2 + A.F * P[0] / P[2], y: A.horizon + A.F * (A.camH - P[1]) / P[2], z: P[2] });
+// Shot 2: the chase camera behind her on the throw's line, falling back; the throw continues at `slow` from where shot 1 ended.
+const shot2Time = (tau) => SLING_SCENE.looseMs / 1000 + tau * A.shot2.slow;
+function project2(tau) {
+  const S2 = A.shot2, P = wayfarerAt(shot2Time(tau)), u = Math.min(1, tau / (SLING_SCENE.beyondMs / 1000)), d = S2.d0 + (S2.d1 - S2.d0) * Math.pow(u, S2.pow), top = wayfarerAt(A.apexAt)[1] + S2.camAbove;
+  return { x: SLING_SCENE.w / 2 + A.F * S2.lateral / d, y: S2.horizon + A.F * (top - P[1]) / d, z: d };
+}
+export function slingArcPath() { // screen points of both shots, for tests and the overlay
+  const one = [], two = [];
+  for (let t = 0; t <= SLING_SCENE.looseMs / 1000 + 1e-9; t += A.sample) { const q = project1(wayfarerAt(t)); one.push({ t: +t.toFixed(3), x: q.x, y: q.y, px: A.F * A.fig / q.z }); }
+  for (let t = 0; t <= SLING_SCENE.beyondMs / 1000 + 1e-9; t += A.sample) { const q = project2(t); two.push({ t: +t.toFixed(3), x: q.x, y: q.y, px: A.F * A.fig / q.z }); }
+  return { one, two };
+}
+
+// The Wayfarer (Tim, 2026-12-31: "look at the way the Wayfarer was drawn in the other scenes... just copy that"): the game's own figure,
+// pixel-figures.ts wayfarerSprite (hood, short cloak, lantern), in silhouette. Its kneel is the crouch in the leaf; in the air its own
+// frames (the lantern arm raised, the stride) cycle as the flail while the whole figure turns one spin step at a time. The anchor is the
+// figure's middle (the crouch's feet sit there), so the spin turns about it. Rotation is nearest-neighbour; built once per size.
+const FLAIL = f([f({ from: "raise", i: 0 }), f({ from: "walk", i: 1 }), f({ from: "raise", i: 1 }), f({ from: "walk", i: 3 })]);
+function flungSprite(Hpx = 30) {
+  const sp = wayfarerSprite(Hpx), fr0 = sp.poses.idle[0], W0 = Math.max(...fr0.map((r) => r.length)), H0 = fr0.length, D = Math.ceil(Math.hypot(W0, H0)) + 2, m = (D - 1) / 2;
+  const pad = (rows_, oy) => { const Gd = grid(D, D), ox = Math.floor((D - W0) / 2); rows_.forEach((row, y) => [...row].forEach((ch, x) => { if (ch !== ".") put(Gd, x + ox, y + oy, ch); })); return Gd; };
+  const turn = (rows_, a) => { const S = pad(rows_, Math.floor((D - H0) / 2)), Gd = grid(D, D), c = Math.cos(a), sn = Math.sin(a);
+    for (let y = 0; y < D; y++) for (let x = 0; x < D; x++) { const sx = R(m + (x - m) * c + (y - m) * sn), sy = R(m - (x - m) * sn + (y - m) * c); if (sx >= 0 && sy >= 0 && sx < D && sy < D && S[sy][sx] !== ".") Gd[y][x] = S[sy][sx]; }
+    return rows(Gd); };
+  const poses = { crouch: [rows(pad(sp.poses.kneel[0], Math.floor(D / 2) - H0 + 1))] }; poses.idle = poses.crouch;
+  for (let k = 0; k < A.spin.steps; k++) { const F = FLAIL[k % FLAIL.length]; poses[`r${k}`] = [turn(sp.poses[F.from][F.i % sp.poses[F.from].length], k / A.spin.steps * Math.PI * 2)]; }
+  return { anchor: [Math.floor(D / 2), Math.floor(D / 2)], poses, key: { "#": "nr0", d: "nr2", r: "cl3", f: "am1", L: "am4", l: "am3" }, stride: 999, idleFps: 1, speed: 60 };
+}
+const spinPose = (t) => `r${((Math.floor(Math.max(0, t - A.t.release) / A.spin.every) % A.spin.steps) + A.spin.steps) % A.spin.steps}`;
+const nearest = (list, px) => list.reduce((b, v) => (Math.abs(v - px) < Math.abs(b - px) ? v : b), list[0]);
+// One actor per drawn size; each is shown only while the projected size is nearest its own.
+function flungActors(id, sizes, steps, place) {
+  return sizes.map((sz) => ({ id: `${id}${sz}`, kind: "actor", sprite: flungSprite(sz), path: steps.map((t) => { const q = place(t); return { t, x: R(q.x), y: R(q.y), pose: nearest(sizes, q.px) === sz ? q.pose : "hidden" }; }) }));
+}
+const sampleTimes = (secs) => { const out = []; for (let k = 0; k * A.sample <= secs + 1e-9; k++) out.push(+(k * A.sample).toFixed(3)); return out; };
+// The bough: one frame per sample of the swing, drawn from the pivot (the anchor) along the projected arm, bent while loaded, the
+// cupped leaf at its tip. Built once.
+function boughSprite(steps) {
+  const piv = project1(A.pivot), Dg = 150, c = Dg / 2, poses = {};
+  for (const t of steps) {
+    const Gd = grid(Dg, Dg), tip = project1(tipAt(t)), dx = tip.x - piv.x, dy = tip.y - piv.y, len = Math.hypot(dx, dy) || 1, bend = armBend(t) * .28 * len;
+    const ctl = [c + dx / 2 + (-dy / len) * bend * (dx < 0 ? -1 : 1), c + dy / 2 + (dx / len) * bend * (dx < 0 ? -1 : 1)], b = [c + dx, c + dy], w0 = 7;
+    quad(Gd, [c, c], ctl, b, "b", w0, Math.max(2, w0 * .5)); quad(Gd, [c - 1, c], [ctl[0] - 1, ctl[1]], [b[0] - 1, b[1]], "h", 2, 1);
+    blob(Gd, b[0], b[1] - 1, 7, 2.6, "l"); blob(Gd, b[0], b[1] - 2, 4.5, 1.2, "k"); // the cupped leaf and its hollow
+    poses[`a${R(t * 1000)}`] = [rows(Gd)];
+  }
+  poses.idle = poses[`a${R(steps[0] * 1000)}`];
+  return { sprite: { anchor: [c, c], poses, key: { b: "am1", h: "am2", l: "nr3", k: "fo1" }, stride: 999, idleFps: 1, speed: 999 }, at: piv };
+}
+const LOOSE_STEPS = sampleTimes(SLING_SCENE.looseMs / 1000), BEYOND_STEPS = sampleTimes(SLING_SCENE.beyondMs / 1000);
 
 // ------------------------------------------------------------------ the two paintings
 const leafBlob = (cx, cy, r, n = 10) => Array.from({ length: n }, (_, i) => { const a = i / n * Math.PI * 2, k = 1 + .18 * Math.sin(i * 2.7); return [R(cx + Math.cos(a) * r * k), R(cy + Math.sin(a) * r * .7 * k)]; });
@@ -63,9 +131,9 @@ function looseScene(P) {
     { kind: "glow", x: R(W * .8), y: R(H * .08), r: R(W * .8), squash: 1.2, tint: "lu1", amounts: [.1, .2, .3], into: ["sky0", "sky1", "sky2", "sky3", "sky4", "sky5", "sky6", "lu0", "lu1", "cl3", "cl4"], only: ["sky"], falloff: 1.4, dither: 1 },
     { id: "cloudsFar", kind: "clouds", area: [0, R(H * .1), W, R(H * .3)], scale: [48, 14], threshold: .52, ramp: ["cl1", "cl2", "cl3", "cl4"], rim: "lu3", light: [.4, -1], lit: .8, speed: 1, tile: W * 2, seed: 51, profile: [0, .5, 1] },
     { id: "canopy", kind: "mass", shapes: canopy, ramp: ["fo0", "fo1", "nr3", "fo2"], rim: "fo3", value: .5, texture: .45, texScale: [3, 3], lit: .5, light: [.4, -1], jag: 2, seed: 52 },
-    { id: "bough", kind: "actor", sprite: boughSprite(), path: [{ t: 0, x: 66, y: 252, pose: "bent" }, { t: .42, x: 66, y: 252, pose: "bent" }, { t: .46, x: 66, y: 252, pose: "loosed" }] },
-    { id: "wayfarer", kind: "actor", sprite: flungSprite(26), path: [{ t: 0, x: 90, y: 231, pose: "crouch" }, { t: .44, x: 90, y: 231, pose: "crouch" }, { t: .46, x: 100, y: 212, pose: "fly" }, { t: 1.4, x: 172, y: 56, pose: "fly" }] },
-    { kind: "particles", area: [60, 150, 90, 110], count: 14, drift: [40, -120], wobble: 4, bob: 3, ramp: ["fo2", "fo3", "nr3"], cycles: 1, spread: 3, seed: 53 },
+    ...(() => { const B = boughSprite(LOOSE_STEPS); return [{ id: "bough", kind: "actor", sprite: B.sprite, path: LOOSE_STEPS.map((t) => ({ t, x: R(B.at.x), y: R(B.at.y), pose: `a${R(t * 1000)}` })) }]; })(),
+    ...flungActors("wayfarer", A.sizes1, LOOSE_STEPS, (t) => { const q = project1(wayfarerAt(t)); return { x: q.x, y: q.y, px: A.F * A.fig / q.z, pose: t <= A.t.release ? "crouch" : spinPose(t) }; }),
+    { kind: "particles", area: [34, 170, 60, 70], count: 14, drift: [50, -130], wobble: 4, bob: 3, ramp: ["fo2", "fo3", "nr3"], cycles: 1, spread: 3, seed: 53 },
     { id: "near", kind: "mass", shapes: near, ramp: ["nr0", "nr1", "nr2"], value: .4, texture: .4, texScale: [3, 3], lit: .2, light: [.4, -1], jag: 2, seed: 54 },
   ] };
 }
@@ -74,12 +142,10 @@ function beyondScene(P) {
     { id: "sky", kind: "sky", stops: skyStops(H) },
     { kind: "glow", x: R(W * .85), y: R(H * .05), r: R(W * .9), squash: 1.2, tint: "lu1", amounts: [.08, .18, .28], into: ["sky0", "sky1", "sky2", "sky3", "sky4", "sky5", "sky6", "lu0", "lu1", "cl3", "cl4"], only: ["sky"], falloff: 1.4, dither: 1 },
     { id: "cloudsHigh", kind: "clouds", area: [0, R(H * .04), W, R(H * .3)], scale: [56, 16], threshold: .5, ramp: ["cl1", "cl2", "cl3", "cl4"], rim: "lu3", light: [.4, -1], lit: .8, speed: -8, tile: W * 2, seed: 61, profile: [0, .5, 1] },
-    // she streaks away from the camera toward the horizon in the cloud decks, shrinking: three figures, each shown for its stretch
-    { id: "flungNear", kind: "actor", sprite: flungSprite(56), path: [{ t: 0, x: 70, y: 330, pose: "fly" }, { t: .55, x: 88, y: 250, pose: "fly" }, { t: .56, x: 88, y: 250, pose: "hidden" }] },
-    { id: "flungMid", kind: "actor", sprite: flungSprite(30), path: [{ t: 0, x: 88, y: 250, pose: "hidden" }, { t: .55, x: 88, y: 250, pose: "hidden" }, { t: .56, x: 88, y: 246, pose: "fly" }, { t: 1.15, x: 100, y: 196, pose: "fly" }, { t: 1.16, x: 100, y: 196, pose: "hidden" }] },
-    { id: "flungFar", kind: "actor", sprite: flungSprite(14), path: [{ t: 0, x: 100, y: 196, pose: "hidden" }, { t: 1.15, x: 100, y: 196, pose: "hidden" }, { t: 1.16, x: 100, y: 194, pose: "fly" }, { t: 1.8, x: 108, y: 170, pose: "fly" }] },
+    // she recedes toward the horizon along the rest of the same parabola, the camera falling back behind her on the throw's line
+    ...flungActors("flung", A.sizes2, BEYOND_STEPS, (t) => { const q = project2(t); return { x: q.x, y: q.y, px: A.F * A.fig / q.z, pose: spinPose(shot2Time(t)) }; }),
     { kind: "particles", area: [0, R(H * .2), W, R(H * .6)], count: 10, drift: [-W, 0], wobble: 1, bob: 1, ramp: ["lu2", "lu3"], cycles: 3, spread: 2, seed: 62 },
-    { id: "cloudsLow", kind: "clouds", area: [0, R(H * .6), W, R(H * .4)], scale: [64, 20], threshold: .46, ramp: ["cl0", "cl1", "cl2", "cl3", "cl4"], rim: "lu2", light: [.4, -1], lit: .8, speed: -14, tile: W * 2, seed: 63, profile: [0, .55, 1] },
+    { id: "cloudsLow", kind: "clouds", area: [0, R(H * .7), W, R(H * .3)], scale: [64, 20], threshold: .46, ramp: ["cl0", "cl1", "cl2", "cl3", "cl4"], rim: "lu2", light: [.4, -1], lit: .8, speed: -14, tile: W * 2, seed: 63, profile: [0, .55, 1] },
   ] };
 }
 let SEQ = null;
