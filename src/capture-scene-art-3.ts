@@ -1103,8 +1103,8 @@ function triSculpt(k, { head = 0, phase = 0, walk = 0, jaw = 0, breath = 0 } = {
     R.e([top[0] + mass[3], top[1] + mass[4], z], [mass[0], mass[1], mass[2]], m, mass[5], sg);
     R.tube(P.map((q, i) => [q[0], q[1], rr[i] * Math.max(.85, T.deep), z + 1]), m, sg);
     const f2 = P[P.length - 1]; R.e([f2[0] + 2, -foot[1] * .9 - l * .3, z + 1], [foot[0], foot[1], foot[2]], m, 0, sg); };
-  const hind = (top, s, l, m, sg, z) => limb(top, s, l, m, sg, z, [[2.5 * T.leg, .5], [-1.5 * T.leg, .86], [1, 1]], [8, 6.4, 5, 5.2], [11 * T.deep, 14 * T.deep, 10, -1, 6, -.15], [7, 2.8, 5]);
-  const fore = (top, s, l, m, sg, z) => limb(top, s, l, m, sg, z, [[2, .5], [1, .86], [2.5, 1]], [7, 5.6, 4.6, 4.8], [9 * T.deep, 11 * T.deep, 9, 0, 5, .2], [6, 2.6, 4.5]);
+  const hind = (top, s, l, m, sg, z) => limb(top, s, l, m, sg, z, [[2.5 * T.leg, .5], [-1.5 * T.leg, .86], [1, 1]], [7, 5, 3.5, 3.8], [9.5 * T.deep, 12.5 * T.deep, 9, -1, 6, -.15], [6, 2.4, 4.4]);
+  const fore = (top, s, l, m, sg, z) => limb(top, s, l, m, sg, z, [[2, .5], [1, .86], [2.5, 1]], [6, 4.5, 3.5, 3.8], [8 * T.deep, 10 * T.deep, 8, 0, 5, .2], [5.4, 2.3, 4.2]);
   // the far pair first (their own sculpt group, behind and darker)
   hind([hip[0] + 9, hip[1] + 6, -12], sw(Math.PI), lf(Math.PI), "far", 2, -12); fore([sh[0] + 7, sh[1] + 6, -12], sw(0), lf(0), "far", 2, -12);
   // the trunk: high hips, the back falling to the shoulders, a deep barrel, the belly slung low
@@ -1148,6 +1148,11 @@ function triSculpt(k, { head = 0, phase = 0, walk = 0, jaw = 0, breath = 0 } = {
 export const SCULPT_DEBUG = {};
 const TRI4_PAL = f({ ink: "#140c14", t0: "#3a2420", t1: "#6e4424", t2: "#a8702c", t3: "#d8a436", t4: "#f4d258", be: "#f6e6a4", rm: "#fff0b8",
   f0: "#4a1c18", f1: "#8c3418", f2: "#cc6224", f3: "#ee9038", f4: "#f8b858", h0: "#4e4238", h1: "#8e806a", h2: "#d2c6a4", h3: "#f4ecd2", bk: "#2e1c14", ey: "#ffd24a" });
+// The Beast Hotel forms in the game's own colours (TRI_ART, Tim after pass 5: "they don't look at all like the version right next
+// to them"): even its shadow side stays a saturated ochre so the bright yellow hide and the orange frill read under backlight.
+const TRI_HIDE = f({ t0: "#5a3a0c", t1: "#9a6c12", t2: "#d39f1c", t3: "#f2cf35", t4: "#ffe680", be: "#fff0a0", rm: "#fff6c8",
+  f0: "#6e2c10", f1: "#a9501c", f2: "#e88a2c", f3: "#f6b83e", f4: "#ffd27a", h0: "#8a7448", h1: "#d8bf86", h2: "#f4ead0", h3: "#fff6dc", bk: "#3e2a0e" });
+const triLight = (rim, key, rimK) => backlight(rim, key, { keyK: .78, amb: .14, fill: .1, wrap: .3, gamma: 1.25, rimK, rough: .2 });
 for (const k of [0, 1, 2]) SCULPT_DEBUG[`tri${k}`] = { palette: TRI4_PAL, parts: (pose = {}) => triSculpt(k, pose, [96, 150], 1.6), paint: (pose = {}, light = backlight([.8, -.5], [.4, -.6, .6], { keyK: .7, amb: .08, rough: .2 })) => paintBody(triSculpt(k, pose, [96, 150], 1.6), { w: 220, h: 170, mats: TRI4_MATS, light, seed: 8410 }) };
 // ------------------------------------------------------------------ the pass 4 scene kit
 // Paint a creature's poses (a generator: it yields after each frame) into an image sprite anchored at its feet.
@@ -1170,7 +1175,7 @@ const rimGlow = (only, x, y, tint, into, amounts = [.35, .6], r = 200) => ({ kin
 // high and bellows; the wind combs the grass, cloud boils overhead, haze crawls through the valley below.
 const TRI_SKY = f({ s0: "#120c24", s1: "#2a1838", s2: "#5a2440", s3: "#9a3a3a", s4: "#d8663a", s5: "#f6a44a", su: "#fff0c0", c0: "#1e1428", c1: "#3a2034", c2: "#6a3038", c3: "#b4503a", r0: "#1a1018", r1: "#2c1c22", r2: "#4a2c2a", r3: "#7a4430", r4: "#b46a3a", g0: "#1a140e", g1: "#3a2a14", g2: "#7a5a24", g3: "#c49a40", fz0: "#3a2440", fz1: "#5a3448", fz2: "#8a4a4a" });
 function* tricBigScene(seq, calm) {
-  const W = 180, H = 320, light = backlight([.9, -.45], [.5, -.5, .45], { keyK: .42, amb: .03, rimK: 1.5, rough: .25 });
+  const W = 180, H = 320, light = triLight([.9, -.45], [.5, -.5, .45], 1.4);
   const make = (pose, o) => triSculpt(2, pose, o, .98);
   const poses = calm ? { bellow: [{ head: -.6, jaw: .7 }] } : { walk: walkPoses({ head: .06 }), stand: [{ head: -.05 }], lift: [{ head: -.45 }], bellow: [{ head: -.72, jaw: 1, breath: 1 }] };
   const tri = yield* sculptSprite(make, poses, { w: 176, h: 118, o: [80, 113], mats: TRI4_MATS, light, seed: 8410, fps: 7 });
@@ -1183,7 +1188,7 @@ function* tricBigScene(seq, calm) {
     [[[-4, 150], [3, 158], [5, 176], [9, 196], [7, 214], [12, 236], [10, 262], [18, 290], [-4, 330]], { ramp: ["ink", "ink", "r0", "r1", "r2"], cell: 5, stretch: [.6, 1.6], key: [.9, -.2, .4], value: 0, gain: .55, lip: "r3", lipW: 1, lipMin: .3, seed: 404 }]]);
   const K = calm ? keysOf([[0, 80, 219, "bellow"]]) : keysOf([[0, 6, 250, "walk"], [3.0, 80, 219], [3.1, null, null, "stand"], [3.6, null, null, "lift"], [4.1, null, null, "bellow"], [6.2, null, null, "lift"]]);
   const sc = {
-    id: "tricHeadland", w: W, h: H, period: 8, still: .3, seed: 8430, palette: { ...TRI_SKY, ...TRI4_PAL, tx: "#fff4dc" },
+    id: "tricHeadland", w: W, h: H, period: 8, still: .3, seed: 8430, palette: { ...TRI_SKY, ...TRI4_PAL, ...TRI_HIDE, tx: "#fff4dc" },
     layers: [
       { id: "sky", kind: "sky", stops: [[0, "s0"], [50, "s1"], [110, "s2"], [150, "s3"], [182, "s4"], [204, "s5"]] },
       { kind: "disc", x: 146, y: 198, r: 20, ramp: ["s5", "su"], texture: 0, light: [0, -1] },
@@ -1212,7 +1217,7 @@ SCULPT_DEBUG.tricBig = tricBigScene;
 const TRI_RIVER = f({ s0: "#141a30", s1: "#2a2a48", s2: "#5a3a5a", s3: "#a25a5a", s4: "#e8945a", s5: "#ffd08a", su: "#fff4d0", w0: "#0e1424", w1: "#1e2a40", w2: "#3e4a62", w3: "#8a7a80", w4: "#f0c08a",
   b0: "#0c1018", b1: "#182030", b2: "#2a3448", b3: "#4a5468", m0: "#3a3a58", m1: "#6a5a70", m2: "#a07a80" });
 function* tricYoungScene(seq, calm) {
-  const W = 180, H = 320, light = backlight([.95, -.2], [.4, -.6, .5], { keyK: .45, amb: .04, rimK: 2.4, rough: .2 });
+  const W = 180, H = 320, light = triLight([.95, -.2], [.4, -.6, .5], 2);
   const make = (pose, o) => triSculpt(1, pose, o, .96);
   const poses = calm ? { stand: [{ head: -.1 }] } : { walk: walkPoses({ head: .1 }), stand: [{ head: 0 }], tossL: [{ head: .25 }], tossR: [{ head: -.32, jaw: .4 }], up: [{ head: -.18 }] };
   const tri = yield* sculptSprite(make, poses, { w: 168, h: 126, o: [78, 122], mats: TRI4_MATS, light, seed: 8411, fps: 9 });
@@ -1222,7 +1227,7 @@ function* tricYoungScene(seq, calm) {
   const reeds = blank(W, H); [[-2, 330, 70, 21], [16, 334, 54, 23], [150, 336, 64, 25], [176, 330, 74, 27], [128, 344, 40, 29]].forEach(([x, y, sz, sd]) => paintFern(reeds, W, H, x, y, sz, ["ink", "ink", "b0", "b1"], sd)); yield;
   const K = calm ? keysOf([[0, 84, 276, "stand"]]) : keysOf([[0, -60, 282, "walk"], [2.6, 78, 276], [2.7, null, null, "stand"], [3.2, null, null, "tossL"], [3.55, null, null, "tossR"], [3.9, null, null, "tossL"], [4.2, null, null, "up"], [6.4, null, null, "stand"]]);
   const sc = {
-    id: "tricRiver", w: W, h: H, period: 6, still: .3, seed: 8431, palette: { ...TRI_RIVER, ...TRI4_PAL, ink: "#0a0a12", tx: "#fff4dc" },
+    id: "tricRiver", w: W, h: H, period: 6, still: .3, seed: 8431, palette: { ...TRI_RIVER, ...TRI4_PAL, ...TRI_HIDE, ink: "#0a0a12", tx: "#fff4dc" },
     layers: [
       { id: "sky", kind: "sky", stops: [[0, "s0"], [60, "s1"], [110, "s2"], [146, "s3"], [166, "s4"], [180, "s5"]] },
       { kind: "disc", x: 132, y: 172, r: 13, ramp: ["s5", "su"], texture: 0, light: [0, -1] },
@@ -1248,7 +1253,7 @@ const TRI_DAWN = f({ s0: "#1a2038", s1: "#3a3a58", s2: "#7a5a6a", s3: "#c08470",
   g0: "#0e140e", g1: "#1c2818", g2: "#34442a", g3: "#5a6a3a", b0: "#121418", b1: "#22262c", b2: "#3a3a40" });
 const SIL_MATS = (names, ramp, rim) => f(Object.fromEntries(names.map((n) => [n, { ramp, rim }])));
 function* tricBabyScene(seq, calm) {
-  const W = 180, H = 320, light = backlight([-.95, -.3], [-.4, -.6, .55], { keyK: .55, amb: .07, rimK: 1.25, rough: .2 });
+  const W = 180, H = 320, light = triLight([-.95, -.3], [-.4, -.6, .55], 1.2);
   const make = (pose, o) => triSculpt(0, pose, o, 1.05);
   const poses = calm ? { stand: [{ head: -.1 }] } : { walk: walkPoses({ head: .12 }), stand: [{ head: .05 }], sniff: [{ head: .3 }], call: [{ head: -.3, jaw: 1 }] };
   const baby = yield* sculptSprite(make, poses, { w: 140, h: 104, o: [56, 100], mats: TRI4_MATS, light, seed: 8412, fps: 8 });
@@ -1262,7 +1267,7 @@ function* tricBabyScene(seq, calm) {
   const K = calm ? keysOf([[0, 92, 276, "stand"]]) : keysOf([[0, 210, 278, "walk", { flip: true }], [2.8, 96, 276], [2.9, null, null, "stand", { flip: true }], [3.4, null, null, "sniff"], [4.1, null, null, "call"], [4.9, null, null, "stand"]]);
   const MK = calm ? keysOf([[0, 70, 218, "stand"]]) : keysOf([[0, 30, 218, "walk"], [7, 116, 217]]);
   const sc = {
-    id: "tricDawn", w: W, h: H, period: 8, still: .3, seed: 8432, palette: { ...TRI_DAWN, ...TRI4_PAL, ink: "#080a0c", tx: "#fff4dc" },
+    id: "tricDawn", w: W, h: H, period: 8, still: .3, seed: 8432, palette: { ...TRI_DAWN, ...TRI4_PAL, ...TRI_HIDE, ink: "#080a0c", tx: "#fff4dc" },
     layers: [
       { id: "sky", kind: "sky", stops: [[0, "s0"], [70, "s1"], [130, "s2"], [176, "s3"], [200, "s4"]] },
       { kind: "disc", x: 40, y: 198, r: 15, ramp: ["s4", "su"], texture: 0, light: [0, -1] },
