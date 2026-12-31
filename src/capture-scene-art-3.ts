@@ -1735,10 +1735,9 @@ function* ankyScene(seq, calm) {
   return sceneOf("ankylo", "The Ancient Ankylosaurus", sc, 7800, calm ? 2000 : 4800, calm, calm ? {} : { camera: { from: [0, 0], to: [0, 0], shake: 1, shakeAt: [3950, 4300] } });
 }
 // ------------------------------------------------------------------ the Sun Titan, sculpted
-// As the game draws it (sun-titan-render.ts): a great tawny lion, its mane a ruff of living flame, its face blazing like the sun,
-// a flame for the tuft of its tail. Built as a lion: deep chest and heavy shoulders, the waist drawn up, hard round haunches,
-// thick forelegs on broad paws, the hind legs bent at the hock. The mane is three layers of flame tongues licking back from
-// the face, deep red behind, orange, gold in front; `flick` shifts every tongue so the frames burn.
+// As the game draws it (sun-titan-render.ts): a great tawny lion with a small flame for the tuft of its tail; its head, as the
+// Close View draws it and as Tim asked after pass 5, is only a sphere of light (no mane, no flares). Built as a lion: deep
+// chest and heavy shoulders, the waist drawn up, hard round haunches, thick forelegs on broad paws, the hind legs bent at the hock.
 const SUN4_MATS = f({
   hide: { ramp: ["ink", "l0", "l1", "l2", "l3", "l4"], tex: "fur", texK: .5, bump: 1.4, rim: "fl3" },
   belly: { ramp: ["ink", "l0", "l1", "l3", "l4", "l4"], tex: "fur", texK: .4, bump: 1.2, rim: "fl3" },
@@ -1759,12 +1758,10 @@ function sunSculpt({ phase = 0, walk = 0, head = 0, jaw = 0, flick = 0, roar = 0
   limb(R, [hip[0] + 6, hipY + 5], hindJ, [8, 5.2, 3.8, 4.2], [11, 14, 9, -1, 4, -.2], [6, 2.6, 4.5, 2], g.sw(Math.PI), g.lf(Math.PI), "far", 2, -12);
   // the tail: low from the croup, curving down and up to its flame
   const tb = [hip[0] - 10, hipY - 6], ST = sweptTail(R, [[tb[0] + 2, tb[1] - 1], [tb[0] - 9, tb[1] + 9], [tb[0] - 19, tb[1] + 10 - flick], [tb[0] - 25, tb[1] + 3 - flick * 2], [tb[0] - 27, tb[1] - 5 - flick * 3]], 3.8, 1.6, [[0, "hide"]], -2, -3, 24);
-  // the flame tuft grows out of the tip along its line
-  const stt = ST.tan[ST.n], tf = [ST.pts[ST.n][0] + stt[0] * 3, ST.pts[ST.n][1] + stt[1] * 3], fa = Math.atan2(stt[1], stt[0]) + Math.PI / 2;
-  const sb = ST.pts[ST.n], ta2 = Math.atan2(stt[1], stt[0]); void tf; void fa;
-  for (let i = 0; i < 5; i++) { const ang = ta2 + (i - 2) * .38 + Math.sin(i * 2.3) * .1 - flick * .2, L2 = 11 + (2 - Math.abs(i - 2)) * 3, m1 = [sb[0] + Math.cos(ang) * L2 * .45, sb[1] + Math.sin(ang) * L2 * .45], end = [sb[0] + Math.cos(ang + .25) * L2, sb[1] + Math.sin(ang + .25) * L2];
-    R.c(sb, m1, ST.rad[ST.n], 3, i % 2 ? "mane0" : "mane1", 0, -1.5, -1); R.c(m1, end, 3, .3, i % 2 ? "mane0" : "mane1", 0, -1, -.5); }
-  R.c(sb, [sb[0] + stt[0] * 7, sb[1] + stt[1] * 7], 2.2, .9, "face", 0, 0, 0);
+  // a small flame tip out of the end of the tail, as the game draws it: one licking teardrop, a hot heart inside
+  const sb = ST.pts[ST.n], stt = ST.tan[ST.n], fl = [sb[0] + stt[0] * 3 - flick * 1.5, sb[1] - 11], fm = [sb[0] + stt[0] * 2, sb[1] - 3.5];
+  R.c(sb, fm, 3.4, 3.6, "mane1", 0, -2, -2); R.c(fm, fl, 3.6, .3, "mane1", 0, -2, -2); R.c([sb[0], sb[1] - 1], [fm[0], fm[1] - 1], 2.4, 2.4, "mane2", 0, -1, -1);
+  R.c([fm[0], fm[1] - 1], [fl[0] * .6 + fm[0] * .4, fl[1] * .6 + fm[1] * .4], 2.4, .4, "mane2", 0, -1, -1); R.c([sb[0], sb[1] - 1.5], [fm[0], fm[1] - 1], 1.2, .8, "core", 0, 0, 0);
   const by = g.bob * .7;
   R.e([hip[0], hipY - 5 + by, 0], [12, 11, 12], "hide", 0); R.e([0, -44 + by, 1], [24, 11.5, 12], "hide", 0); R.e([sh[0], shY - 5 + by, 2], [13.5, 13.5, 13], "hide", .1);
   R.e([sh[0] - 3, shY + 4 + by, 6], [12, 5.5, 10], "belly", .25);
@@ -1774,18 +1771,11 @@ function sunSculpt({ phase = 0, walk = 0, head = 0, jaw = 0, flick = 0, roar = 0
   const nk = [sh[0] + 6, shY - 12], a = head, Hd = (x, y) => turn([nk[0] + x, nk[1] + y], nk, a);
   R.c([sh[0] + 2, shY - 2], Hd(8, -6), 12, 9, "hide", 1, 4, 6);
   const hc = Hd(12, -8); const mz = Hd(20, -4), jw = turn(Hd(18, 1), Hd(12, -2), jaw * .5);
-  // the mane: tongues of flame round the face, licking out then back and up, longest over the crown and nape
-  const tongue = (ang, L, r0, z, m, i) => { const w = Math.sin(flick * 6.28 + i * 1.9) * .16, ox = Math.cos(ang + w), oy = Math.sin(ang + w), b = [hc[0] + ox * 6, hc[1] + oy * 6], up = .3 + roar * .05;
-    const m1 = [b[0] + ox * L * .42 - L * .06, b[1] + oy * L * .42 - L * .06], m2 = [m1[0] + ox * L * .28 - L * .08, m1[1] + oy * L * .22 - L * up * .4 + Math.sin(i + flick * 6.28) * 1.5], t2 = [m2[0] + ox * L * .14 - L * .06, m2[1] - L * up * .6];
-    R.c(b, m1, r0, r0 * .78, m, 0, z, z - 1); R.c(m1, m2, r0 * .78, r0 * .46, m, 0, z - 1, z - 2); R.c(m2, t2, r0 * .46, .3, m, 0, z - 2, z - 3); };
-  const amp = 1 + roar * .3, reach = (ang) => 1 + Math.max(0, -Math.cos(ang)) * .45 + Math.max(0, -Math.sin(ang)) * .25;
-  R.e([hc[0] - 5, hc[1] + 2, -6], [16 * amp, 17 * amp, 6], "mane0", a, 0); R.e([hc[0] - 2, hc[1] + 1, 0], [12.5 * amp, 13 * amp, 6], "mane1", a, 0); R.e([hc[0] - 4, hc[1] + 12, 2], [9, 9, 6], "mane1", a, 0);
-  for (let i = 0; i < 16; i++) { const ang = i / 16 * Math.PI * 2 + a; tongue(ang, 15 * reach(ang) * amp + (i % 3) * 3, 7, -4, "mane0", i); }
-  for (let i = 0; i < 13; i++) { const ang = (i + .5) / 13 * Math.PI * 2 + a; tongue(ang, 11 * reach(ang) * amp + (i % 2) * 3, 5.4, 2, "mane1", i + 20); }
-  for (let i = 0; i < 10; i++) { const ang = Math.PI * .55 + i / 9 * Math.PI * 1.25 + a; tongue(ang, 7 * reach(ang) * amp + (i % 2) * 2, 3.6, 7, "mane2", i + 40); }
-  // the face: no features, only blaze (Tim): a radiant core in a burning halo, the muzzle and jaw a lion's outline in the light
-  R.e([hc[0] + 1, hc[1], 9], [11, 10.5, 6], "face", a, 3); R.e([mz[0], mz[1], 10], [6, 4.6, 5], "face", a + .2, 3); R.e([jw[0], jw[1], 9], [5, 3, 4], "face", a + .3 + jaw * .5, 3);
-  R.e([hc[0] + 3, hc[1] + 1, 15], [7.5, 7.2, 4], "core", a, 0); R.e([hc[0] + 3.5, hc[1] + 1, 18], [4, 3.8, 2], "core", a, 0);
+  // the head is a sun (Tim, after pass 5, as the Close View draws it): one clean radiant orb of light where the head would be,
+  // no mane and no flares, a soft halo round it, brightest at its heart; roaring, it swells. `jaw` and `flick` only breathe it.
+  void mz; void jw; const ob = [hc[0] + 2, hc[1] - 1], orr = 12.5 * (1 + roar * .08 + Math.sin(flick * 6.28) * .015);
+  R.e([ob[0], ob[1], 16], [orr * 1.12, orr * 1.12, 3], "mane2", 0, 0); R.e([ob[0], ob[1], 20], [orr, orr, orr * .7], "face", 0, 3);
+  R.e([ob[0] + 1, ob[1], 27], [orr * .72, orr * .72, 4], "core", 0, 0); R.e([ob[0] + 1.5, ob[1] - .5, 31], [orr * .42, orr * .42, 2], "core", 0, 0);
   return R.P;
 }
 SCULPT_DEBUG.sun = { palette: f({ ink: "#120808", l0: "#3a1c10", l1: "#6e3a18", l2: "#a8642a", l3: "#d6943e", l4: "#f2c070", fl0: "#5a1008", fl1: "#a8240c", fl2: "#e05a14", fl3: "#f89a2a", fl4: "#ffd25a", fc: "#fff6d0" }),
@@ -1815,6 +1805,8 @@ function* sunTitanScene(seq, calm) {
       smokeOf(calm, "sandHaze", [0, 210, W, 40], { scale: [50, 8], ramp: ["d1", "d2", "d3"], threshold: .52, profile: [0, .5, 1], light: [0, -1], lit: .6, speed: [4, 0], seed: 606 }),
       { id: "titan", kind: "image", sprite: ln, keys: K, area: [0, 70, W, 170] },
       { kind: "glow", x: 128, y: 166, r: 84, squash: 1, tint: "fl3", amounts: [.2, .4, .6], into: ["l0", "l1", "l2", "l3", "l4", "fl0", "fl1", "fl2", "fl3", "fl4", "fc"], only: ["titan"], falloff: 1.1, ...rise },
+      // the soft halo of the sun-head against the sky once it stands on the crest
+      { kind: "glow", x: 137, y: 150, r: 30, squash: 1, tint: "fl4", amounts: [.25, .5, .75], into: ["s1", "s2", "s3", "s4", "c0", "c1", "c2", "st"], only: ["sky", "stars", "clouds"], falloff: 1.6, ...(calm ? {} : { rise: [2.8, 3.6] }) },
       crest,
       { kind: "glow", x: 96, y: 238, r: 90, squash: 1.8, tint: "fl3", amounts: [.15, .3, .45], into: ["d1", "d2", "d3", "d4", "d5"], only: ["crest"], falloff: 1.2, ...rise },
       smokeOf(calm, "spindrift", [0, 226, W, 30], { scale: [26, 6], ramp: ["d3", "d4", "d5"], threshold: .6, profile: [0, .5, 1], light: [0, -1], lit: .5, speed: [6, 0], seed: 607 }),
