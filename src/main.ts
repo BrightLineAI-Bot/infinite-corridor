@@ -86,7 +86,7 @@ import { linksKnown } from "./linked-dungeons.ts";
 import { ATLAS_PENTAGONS, knownPentagons, pentagonOnSection, pentagonAtlasText, pentagonCorners, pentagonAtlasRadius, gearCompare } from "./atlas-view.ts";
 // 2026-12-18 (an accurate Map key): every Atlas, world-view and dungeon-map mark is drawn by these shared drawers, which the Map key also uses.
 import { drawAtlasGlyph, drawDeathGlyph, drawLinkedPair, drawAtlasPentagonShape, ATLAS_PIN, ATLAS_PIN_COLORS, drawAtlasPin, drawAtlasEdgeArrow, drawSurveyorChain, ATLAS_FRAMES, drawSectionFrame, ATLAS_ZONE, ATLAS_DOTS, drawAtlasDot, drawWorldCrossing, drawRelayWaiting, drawRelayNode, RELAY_MARKS, DUNGEON_MAP_COLORS, drawDungeonMapMark, drawDungeonBossMark, drawDungeonDoorMark, drawDungeonArrival, DUNGEON_ARRIVAL_COLOR, drawYouMark, atlasLegendEntries } from "./atlas-view.ts";
-import { ATLAS_PAGES, pageOf, pageCentre, pageBounds, pageTitle, pageCompass, pageZoom, pageOpenZoom, atlasPageModel, modelPage, overviewOpen, overviewZoom, overviewScreen, overviewPageAt, octagonPath, pageOverviewImage, renderPageOverview, overviewClip, wayglassFinder, pageSummaryText, fitsWorldView, pageLandmarks, pageCells, drawOverviewTargets, pageOpenAt, knownBeastHomes, muralOpts, pageLabel, pageName, folioNumber, drawPageLabel, PAGE_MARKS, crownSlingCrown } from "./atlas-view.ts"; import { farRealmAt, FAR_DOMAINS, FAR_CIVS } from "./far-realms.ts"; // Atlas pages (2026-12-30)
+import { ATLAS_PAGES, ATLAS_TIERS, overviewFitCell, atlasAutoTier, tierSize, tierPage, pageOf, pageCentre, pageBounds, pageTitle, pageCompass, pageZoom, pageOpenZoom, atlasPageModel, modelPage, overviewOpen, overviewZoom, overviewScreen, overviewPageAt, octagonPath, pageOverviewImage, renderPageOverview, overviewClip, wayglassFinder, pageSummaryText, fitsWorldView, pageLandmarks, pageCells, drawOverviewTargets, pageOpenAt, knownBeastHomes, muralOpts, pageLabel, pageName, folioNumber, drawPageLabel, PAGE_MARKS, crownSlingCrown } from "./atlas-view.ts"; import { farRealmAt, FAR_DOMAINS, FAR_CIVS } from "./far-realms.ts"; // Atlas pages (2026-12-30)
 import { zoneSections, ATLAS_ZOOM, clampZoom, sectionPixels, worldView, wayglassAtTap, exploredSections, boundsOf, frame as frameSections, panStep, atlasPlaces, MAP_MARKS, mapMarkAt, toggleMapMark, dungeonWayfinding, dungeonNavigationDoors, MENU_HUB, menuBackStep, worldModeOf, renderDungeonWayfindingPanel, compassGuidance, compassQuest, seedHuntObjectives, objectiveKey, compassMenuModel, COMPASS_ARRIVAL, compassTargetArrived, compassArrivalState, compassArrivalReset, compassArrivalStep, COMPASS_RIBBON, RIBBON_CARDINALS, RIBBON_SLOTS, ribbonLayout, compassReadoutState, compassReadout, compassDistanceText, ribbonArc, nearbyPlaces, compassDiscovery, senseRadius } from "./atlas-view.ts";
 import { mouthTerritory, territoryCaption } from "./far-array.ts"; // MOUTH v4: the Atlas Territory overlay
 import { GLIMPSES, glimpseFor, witnessGlimpse } from "./glimpses.ts";
@@ -2318,7 +2318,7 @@ function drawAtlasWorld(w,h,cell,signals){
 // only when the explored pages, the cell size or the mural change. A tap opens a page at the zoom that fits it. The page bar
 // steps to the next page, back to your own, and opens the Wayglass finder (every Wayglass by page, nearest first). Nothing here
 // is saved: the view is runtime only, like the rest of mapView.
-let atlasOv=null,atlasPageCache={key:null,model:null},atlasOverviewCache=null,atlasMural=null,atlasMuralTried=false;
+let atlasOv=null,atlasPageCaches=[],atlasTier=0,atlasTierAuto={key:null,tier:0},atlasOverviewCache=null,atlasMural=null,atlasMuralTried=false;
 // The tattoo view (Ink, in the overview): the mural's black-on-white tattoo design of this journey; a per-device choice.
 const ATLAS_INK_KEY="corridor-atlas-ink";let atlasInk=(()=>{try{return localStorage.getItem(ATLAS_INK_KEY)==="1"}catch{return false}})();
 // The mural is drawn into the cached overview image, so it can afford its full detail (the device's play quality, "low" on a phone,
@@ -2343,19 +2343,24 @@ function atlasQuestPoints(){const out=[],add=(rx,ry,kind,label,color)=>{if(Numbe
 // else its land region outside the heartland, else "heartland". Only the section's own pinned versions are read.
 function atlasRegionOf(rx,ry,rec){if(rec?.farVersion){const f=farRealmAt(save.seed,rx,ry,rec.farVersion);if(f)return f.type}if(rec?.landscapeVersion>=4&&Math.hypot(rx+.5,ry+.5)>=REGIONS.heartland)return sectionRegion(save.seed,rx,ry,rec.landscapeVersion).type;return"heartland"}
 const atlasFarName=(id)=>FAR_DOMAINS[id]?{name:FAR_DOMAINS[id].name,domain:true}:FAR_CIVS[id]?{name:FAR_CIVS[id].name,domain:false}:null;
-function atlasPages(){const quests=atlasQuestPoints(),home=homeKey(save),beastHomes=knownBeastHomes(save),key=`${save.seed}:${Object.keys(save.explored||{}).length}:${Object.keys(save.checkpoints||{}).length}:${home}:${atlasColoured}:${(save.hometowns?.towns||[]).length}:${Object.keys(save.farQuests||{}).length}:${Object.keys(save.consequences?.dungeons||{}).length}:${beastHomes.join()}:${quests.map((q)=>`${q.kind}${q.rx},${q.ry}`).join(";")}`;if(atlasPageCache.key!==key)atlasPageCache={key,model:atlasPageModel(save,{home,quests,key,landmarks:pageLandmarks(save,{home,farName:atlasFarName}),regionOf:atlasRegionOf,beastHomes}),cells:null};return atlasPageCache.model}
+function atlasPages(tier=atlasTier){const quests=atlasQuestPoints(),home=homeKey(save),beastHomes=knownBeastHomes(save),key=`${save.seed}:${Object.keys(save.explored||{}).length}:${Object.keys(save.checkpoints||{}).length}:${home}:${atlasColoured}:${(save.hometowns?.towns||[]).length}:${Object.keys(save.farQuests||{}).length}:${Object.keys(save.consequences?.dungeons||{}).length}:${beastHomes.join()}:${quests.map((q)=>`${q.kind}${q.rx},${q.ry}`).join(";")}:t${tier}`;let atlasPageCache=atlasPageCaches[tier]||{key:null};if(atlasPageCache.key!==key)atlasPageCache={key,model:atlasPageModel(save,{home,quests,key,tier,landmarks:pageLandmarks(save,{home,farName:atlasFarName}),regionOf:atlasRegionOf,beastHomes}),cells:null};atlasPageCaches[tier]=atlasPageCache;return atlasPageCache.model}
 // The mural's cells (atlas-view.ts pageCells: { px, py, explored, kind, landmark, landmarkName, region }), built once per page model.
-function atlasPageCells(){const m=atlasPages();return atlasPageCache.cells||=pageCells(m)}
+function atlasPageCells(){const m=atlasPages();return atlasPageCaches[atlasTier].cells||=pageCells(m)}
 // The mural (src/atlas-mural.ts drawAtlasMural, built on its own branch) is drawn beneath the octagons when that module ships;
 // until then, or if it fails to load, the octagons stand alone. Asked for once, the first time the pages open.
 function loadAtlasMural(){if(atlasMuralTried)return;atlasMuralTried=true;import("./atlas-mural.ts").then((m)=>{if(typeof m?.drawAtlasMural!=="function")return;atlasMural=m.drawAtlasMural;atlasOverviewCache=null;updatePageBar();if(atlas.open&&mapView.overview)drawMap()}).catch(()=>{/* not shipped: plain octagons */})}
 const atlasViewSize=()=>[mapCanvas.clientWidth||600,mapCanvas.clientHeight||400];
-function enterAtlasPages(whole=false){if(mapMode==="dungeon")return;const[w,h]=atlasViewSize(),m=atlasPages();atlasOv=overviewOpen(m,w,h,pageOf(mapView.x,mapView.y));if(whole){atlasOv.cell=atlasOv.least;atlasOv.x=atlasOv.bx;atlasOv.y=atlasOv.by}/* World: the whole journey at once */mapView.overview=true;mapView.panX=mapView.panY=0;loadAtlasMural();updatePageBar();$("#mapDetail").textContent=`Pages: ${m.list.length} folio${m.list.length===1?"":"s"} explored, each ${ATLAS_PAGES.size} × ${ATLAS_PAGES.size} sections. Tap one to open it; − shows more, + larger.`;drawMap()}
+// The overview's page scale (atlas-view.ts ATLAS_TIERS): chosen when the pages open, the smallest at which the journey reads
+// (cells at least ATLAS_TIERS.minCell px); cached by the explored count and the view's size. − and + step it by hand.
+function atlasChooseTier(w,h){const key=`${save.seed}:${Object.keys(save.explored||{}).length}:${Math.round(w)}x${Math.round(h)}`;if(atlasTierAuto.key!==key)atlasTierAuto={key,tier:atlasAutoTier(save,w,h).tier};return atlasTierAuto.tier}
+// Step the overview a tier up (k = 1: larger pages) or down (k = −1), keeping the view where it is and the scale it shows.
+function atlasStepTier(k){const t=Math.max(0,Math.min(ATLAS_TIERS.max,atlasTier+k));if(t===atlasTier)return false;const f=ATLAS_TIERS.factor**(atlasTier-t),[w,h]=atlasViewSize(),ov=atlasOv;atlasTier=t;atlasOverviewCache=null;const m=atlasPages();atlasOv=overviewOpen(m,w,h,{px:0,py:0});atlasOv.x=ov.x*f;atlasOv.y=ov.y*f;atlasOv.cell=Math.max(atlasOv.least,Math.min(ATLAS_PAGES.cell.max,ov.cell/f));updatePageBar();drawMap();return true}
+function enterAtlasPages(whole=false){if(mapMode==="dungeon")return;const[w,h]=atlasViewSize();atlasTier=atlasChooseTier(w,h);atlasOverviewCache=null;const m=atlasPages();atlasOv=overviewOpen(m,w,h,pageOf(mapView.x,mapView.y,atlasTier));if(whole){atlasOv.cell=Math.max(atlasOv.least,Math.min(atlasOv.cell,overviewFitCell(m.bounds,w,h)));atlasOv.x=atlasOv.bx;atlasOv.y=atlasOv.by}/* World: the whole journey at once */mapView.overview=true;mapView.panX=mapView.panY=0;loadAtlasMural();updatePageBar();const word=ATLAS_TIERS.words[atlasTier].toLowerCase(),S=tierSize(atlasTier);$("#mapDetail").textContent=`Pages: ${m.list.length} ${word}${m.list.length===1?"":"s"} explored, each ${S} × ${S} sections. Tap one to open it; − shows more, + larger.`;drawMap()}
 // A page opened from the overview: on its first waypoint when it holds one (that section is then the selection, as a tap on it
 // would make it), else on its landmark's section, picking the lit Wayglass within reach of it (atlas-view.ts
 // PAGE_LANDMARKS.wayglassReach) for Travel the way the finder does (it never travels by itself), else at its centre. The page bar
 // and the finder's headings open at the centre ({onTarget:false}).
-function openAtlasPage(px,py,{onTarget=true}={}){const c=pageCentre(px,py),[w,h]=atlasViewSize(),p=modelPage(atlasPages(),px,py),at=onTarget?pageOpenAt(p,px,py):{...c,target:null,landmark:null,wayglass:null};mapView.overview=false;mapView.x=at.x;mapView.y=at.y;mapView.zoom=pageOpenZoom(w,h);mapView.panX=mapView.panY=0;mapView.chosen=false;updatePageBar();
+function openAtlasPage(px,py,{onTarget=true,tier=0}={}){const c=pageCentre(px,py,tier),[w,h]=atlasViewSize(),p=modelPage(atlasPages(tier),px,py),at=onTarget?pageOpenAt(p,px,py):{...c,target:null,landmark:null,wayglass:null};mapView.overview=false;mapView.x=at.x;mapView.y=at.y;mapView.zoom=pageOpenZoom(w,h,tier);mapView.panX=mapView.panY=0;mapView.chosen=false;updatePageBar();
   if(at.wayglass&&save.checkpoints?.[at.wayglass.key]){const sel=$("#mapWayglassSelect");if(![...sel.options].some((o)=>o.value===at.wayglass.key))refreshWayglassDestinations();sel.value=at.wayglass.key}
   const label=at.target?(at.target.label||"Waypoint"):at.landmark?(p.landmarkName||at.landmark):"";
   if((at.target||at.landmark)&&save.explored[`${at.x},${at.y}`]){mapView.chosen=true;showMapDetail(at.x,at.y,!at.wayglass);$("#mapDetail").textContent=`${label}${at.wayglass?` · ${at.wayglass.name} ${at.wayglass.far?`${at.wayglass.far} away`:"here"}, ready to travel`:""} · ${$("#mapDetail").textContent}`}
@@ -2371,16 +2376,16 @@ function updatePageBar(){const ov=!!mapView.overview,b=$("#mapPages");if(b){b.se
   const arrows=atlas.querySelector(".map-page-arrows");if(arrows)arrows.hidden=ov;
   for(const sel of["#mapLayers","#mapRelays","#mapPanToggle","#mapPlaces"]){const e=$(sel);if(e)e.hidden=ov}if(ov){const pan=$("#mapPan");if(pan&&!pan.hidden){pan.hidden=true;$("#mapPanToggle")?.setAttribute("aria-expanded","false");$("#mapPanToggle")?.classList.remove("on")}}}
 function drawAtlasOverview(w,h,d){
-  const m=atlasPages();if(!atlasOv)atlasOv=overviewOpen(m,w,h,pageOf(mapView.x,mapView.y));const ov=atlasOv;
-  const tattoo=atlasTattoo(),quality=atlasMuralQuality(),cells=atlasMural?atlasPageCells():null,yp=pageOf(game.rx,game.ry),marks=atlasMarks;
+  const m=atlasPages();if(!atlasOv)atlasOv=overviewOpen(m,w,h,pageOf(mapView.x,mapView.y,atlasTier));const ov=atlasOv;
+  const tattoo=atlasTattoo(),quality=atlasMuralQuality(),cells=atlasMural?atlasPageCells():null,yp=pageOf(game.rx,game.ry,atlasTier),marks=atlasMarks;
   if(tattoo){mctx.fillStyle="#ffffff";mctx.fillRect(0,0,w,h)}
   if(!atlasPinch||!atlasOverviewCache)atlasOverviewCache=pageOverviewImage(atlasOverviewCache,m,ov.cell,d,atlasCanvasOf,{mural:atlasMural,seed:save.seed,cells,tattoo,quality,marks}); // mid-pinch the last image is drawn scaled
-  const C=atlasOverviewCache,P=ATLAS_PAGES.colors,S=ATLAS_PAGES.size;
+  const C=atlasOverviewCache,P=ATLAS_PAGES.colors,S=tierSize(atlasTier);
   if(C){const k=ov.cell/C.cell,[x,y]=overviewScreen(ov,w,h,C.minX,C.minY,mapView.panX,mapView.panY);mctx.imageSmoothingEnabled=true;mctx.drawImage(C.canvas,x,y,C.width*k,C.height*k);mctx.imageSmoothingEnabled=false}
   else{const[ox,oy]=overviewScreen(ov,w,h,0,0,mapView.panX,mapView.panY);mctx.save();renderPageOverview(mctx,m,{cell:ov.cell,ox,oy,width:w,height:h,mural:atlasMural,seed:save.seed,cells,tattoo,quality,marks,clip:overviewClip(ov,w,h,mapView.panX,mapView.panY)});mctx.restore()} // large cells: only the few pages in view, drawn directly
   if(atlasMural){const[ox,oy]=overviewScreen(ov,w,h,0,0,mapView.panX,mapView.panY);try{atlasMural(mctx,0,0,w,h,cells,muralOpts(ov.cell,ox,oy,w,h,{layer:"motion",tattoo,quality,here:yp,seed:save.seed,background:false}))}catch(error){console.warn("Atlas mural failed",error)}} // its still motion layer: the Refuge's glow and your node
   { const [cx,cy]=overviewScreen(ov,w,h,yp.px,yp.py,mapView.panX,mapView.panY),[yx,yy]=overviewScreen(ov,w,h,game.rx/S,game.ry/S,mapView.panX,mapView.panY); // your page ringed, you where you stand in it
-    mctx.beginPath();octagonPath(mctx,cx,cy,ov.cell/2+1.5);mctx.strokeStyle=P.here;mctx.globalAlpha=marks?1:.75;mctx.lineWidth=marks?2:1.5;mctx.stroke();mctx.globalAlpha=1;if(marks&&ov.cell>=PAGE_MARKS.chosen&&ov.cell<PAGE_MARKS.label)drawPageLabel(mctx,yp.px,yp.py,cx,cy,ov.cell,ov.cell/2,tattoo?"#000000":P.here); /* your page's compass label, where the others are hidden */drawOverviewTargets(mctx,m,ov,w,h,mapView.panX,mapView.panY,yp,!marks);drawYouMark(mctx,yx,yy,"world") } // the waypoints' pages lit, however far
+    mctx.beginPath();octagonPath(mctx,cx,cy,ov.cell/2+1.5);mctx.strokeStyle=P.here;mctx.globalAlpha=marks?1:.75;mctx.lineWidth=marks?2:1.5;mctx.stroke();mctx.globalAlpha=1;if(marks&&ov.cell>=PAGE_MARKS.chosen&&ov.cell<PAGE_MARKS.label)drawPageLabel(mctx,yp.px,yp.py,cx,cy,ov.cell,ov.cell/2,tattoo?"#000000":P.here,atlasTier); /* your page's compass label, where the others are hidden */drawOverviewTargets(mctx,m,ov,w,h,mapView.panX,mapView.panY,yp,!marks);drawYouMark(mctx,yx,yy,"world") } // the waypoints' pages lit, however far
   if(marks){mctx.font="11px system-ui, sans-serif";mctx.textAlign="left";mctx.lineWidth=3;mctx.strokeStyle=tattoo?"#ffffff":"#091018";const head=`${m.list.length} pages · ${m.sections} sections`;mctx.strokeText(head,8,15);mctx.fillStyle=tattoo?"#000000":"#dce7e2";mctx.fillText(head,8,15)} // with Labels only; the how-to is in the text under the map
 }
 // In the page views: each page's edge, the page you are looking at outlined, and its folio, name and compass at the top right.
@@ -2392,7 +2397,7 @@ function drawAtlasPageGrid(w,h,cell){
     for(let px=x0;px<=x1+1;px++){const x=Math.round(sx(pageBounds(px,0).minX))+.5;mctx.moveTo(x,0);mctx.lineTo(x,h)}
     for(let py=y0;py<=y1+1;py++){const y=Math.round(sy(pageBounds(0,py).minY))+.5;mctx.moveTo(0,y);mctx.lineTo(w,y)}
     mctx.stroke();mctx.setLineDash([]);const b=pageBounds(here.px,here.py);mctx.strokeStyle=G.here;mctx.lineWidth=2;mctx.strokeRect(sx(b.minX),sy(b.minY),S*cell,S*cell)}
-  const p=modelPage(atlasPages(),here.px,here.py),line1=`${pageLabel(here.px,here.py)} · ${pageName(here.px,here.py)}`,line2=`Folio ${folioNumber(here.px,here.py)} · ${p?.n||0}/${S*S} explored${p?.wayglasses?` · ${p.wayglasses} Wayglass${p.wayglasses===1?"":"es"}`:""}`;
+  const p=modelPage(atlasPages(0),here.px,here.py),line1=`${pageLabel(here.px,here.py)} · ${pageName(here.px,here.py)}`,line2=`Folio ${folioNumber(here.px,here.py)} · ${p?.n||0}/${S*S} explored${p?.wayglasses?` · ${p.wayglasses} Wayglass${p.wayglasses===1?"":"es"}`:""}`;
   mctx.textAlign="right";mctx.lineWidth=3;mctx.strokeStyle="#091018";mctx.font="bold 12px system-ui, sans-serif";mctx.strokeText(line1,w-8,16);mctx.fillStyle="#f0d58a";mctx.fillText(line1,w-8,16);
   mctx.font="11px system-ui, sans-serif";mctx.strokeText(line2,w-8,30);mctx.fillStyle="#dce7e2";mctx.fillText(line2,w-8,30);mctx.restore();
 }
@@ -2978,13 +2983,13 @@ $("#mapCenter").onclick = () => {
 };
 $("#mapPlus").onclick = () => {
   if(mapMode==="dungeon")return;
-  if(mapView.overview){if(overviewZoom(atlasOv,ATLAS_ZOOM.step)==="page"){const p=atlasCentrePage();openAtlasPage(p.px,p.py)}else drawMap();return} // Atlas pages: back in, to the page at the centre
+  if(mapView.overview){if(overviewZoom(atlasOv,ATLAS_ZOOM.step)==="page"&&!atlasStepTier(-1)){const p=atlasCentrePage();openAtlasPage(p.px,p.py,{tier:atlasTier})}else drawMap();return} // Atlas pages: back in, a page scale down, then to the page at the centre
   mapView.zoom = clampZoom(mapView.zoom * ATLAS_ZOOM.step);
   drawMap();
 };
 $("#mapMinus").onclick = () => {
   if(mapMode==="dungeon")return;
-  if(mapView.overview){overviewZoom(atlasOv,1/ATLAS_ZOOM.step);drawMap();return} // Atlas pages: smaller folios, down to the whole journey
+  if(mapView.overview){if(atlasOv.cell<=atlasOv.least+1e-6&&atlasStepTier(1))return;overviewZoom(atlasOv,1/ATLAS_ZOOM.step);drawMap();return} // Atlas pages: smaller folios, down to the whole journey, then a page scale up
   if(mapView.zoom<=ATLAS_ZOOM.min){enterAtlasPages();return} // Atlas pages: one step past the widest world view
   mapView.zoom = clampZoom(mapView.zoom / ATLAS_ZOOM.step);
   drawMap();
@@ -3016,7 +3021,7 @@ $("#mapHome").onclick = () => {
   else { $("#mapDetail").textContent = game.message; drawMap(); }
 };
 // Atlas pages: the page bar (Pages, the four folio steps, My page) and the Wayglass finder.
-$("#mapPages").onclick=()=>{if(mapMode==="dungeon")return;if(wayglassFinderOpen())setWayglassFinder(false);if(mapView.overview){const p=atlasCentrePage();openAtlasPage(p.px,p.py)}else enterAtlasPages()};
+$("#mapPages").onclick=()=>{if(mapMode==="dungeon")return;if(wayglassFinderOpen())setWayglassFinder(false);if(mapView.overview){const p=atlasCentrePage();openAtlasPage(p.px,p.py,{tier:atlasTier})}else enterAtlasPages()};
 for(const[id,dx,dy]of[["mapPageW",-1,0],["mapPageN",0,-1],["mapPageS",0,1],["mapPageE",1,0]])$("#"+id).onclick=()=>{if(mapMode==="dungeon")return;if(wayglassFinderOpen())setWayglassFinder(false);if(mapView.overview){atlasOv.x+=dx;atlasOv.y+=dy;drawMap();return}const p=pageOf(mapView.x,mapView.y);openAtlasPage(p.px+dx,p.py+dy,{onTarget:false})};
 $("#mapMyPage").onclick=()=>{if(mapMode==="dungeon")return;if(wayglassFinderOpen())setWayglassFinder(false);const p=pageOf(game.rx,game.ry);openAtlasPage(p.px,p.py,{onTarget:false})};
 $("#mapFinder").onclick=()=>{if(mapMode==="dungeon")return;setWayglassFinder(!wayglassFinderOpen());if(!wayglassFinderOpen())drawMap()};
@@ -3054,7 +3059,7 @@ mapCanvas.onclick = (e) => {
     suppressMapClick = false;
     return;
   }
-  if (mapView.overview) { const r = mapCanvas.getBoundingClientRect(), p = overviewPageAt(atlasPages(), atlasOv, r.width, r.height, e.clientX - r.left, e.clientY - r.top); if (p) openAtlasPage(p.px, p.py); return; } // Atlas pages: a tapped folio opens
+  if (mapView.overview) { const r = mapCanvas.getBoundingClientRect(), p = overviewPageAt(atlasPages(), atlasOv, r.width, r.height, e.clientX - r.left, e.clientY - r.top); if (p) openAtlasPage(p.px, p.py, { tier: atlasTier }); return; } // Atlas pages: a tapped folio opens
   const r = mapCanvas.getBoundingClientRect(),
     cell = sectionPixels(mapView.zoom),
     fx = mapView.x + (e.clientX - r.left - r.width / 2) / cell, fy = mapView.y + (e.clientY - r.top - r.height / 2) / cell,
@@ -3075,7 +3080,7 @@ mapCanvas.onclick = (e) => {
 };
 let lastMapTap = null;
 mapCanvas.addEventListener("wheel", (e) => { if (mapMode === "dungeon") return; e.preventDefault();
-  if (mapView.overview) { if (overviewZoom(atlasOv, Math.exp(-e.deltaY * .0015)) === "page") { const p = atlasCentrePage(); openAtlasPage(p.px, p.py); } else drawMap(); return; } // Atlas pages
+  if (mapView.overview) { if (e.deltaY > 0 && atlasOv.cell <= atlasOv.least + 1e-6 && atlasStepTier(1)) return; if (overviewZoom(atlasOv, Math.exp(-e.deltaY * .0015)) === "page" && !atlasStepTier(-1)) { const p = atlasCentrePage(); openAtlasPage(p.px, p.py, { tier: atlasTier }); } else drawMap(); return; } // Atlas pages (and their scales)
   if (e.deltaY > 0 && mapView.zoom <= ATLAS_ZOOM.min) { enterAtlasPages(); return; }
   mapView.zoom = clampZoom(mapView.zoom * Math.exp(-e.deltaY * .0015)); drawMap(); }, { passive: false });
 // The World button and the Places list (release 205): the whole explored world, each region heard, and the towns,
@@ -3125,7 +3130,8 @@ mapCanvas.addEventListener("pointermove", (e) => {
     // centre; the pinch carries on from there (its start re-based), so one gesture crosses between them.
     if (mapView.overview && atlasPinch.distance > 0) {
       const want = atlasPinch.cell * distance / atlasPinch.distance;
-      if (want > ATLAS_PAGES.cell.max * 1.3) { const p = atlasCentrePage(); openAtlasPage(p.px, p.py); atlasPinch.zoom = mapView.zoom; atlasPinch.distance = distance; }
+      if (want > ATLAS_PAGES.cell.max * 1.3) { if (!atlasStepTier(-1)) { const p = atlasCentrePage(); openAtlasPage(p.px, p.py, { tier: atlasTier }); atlasPinch.zoom = mapView.zoom; } atlasPinch.cell = atlasOv?.cell || atlasPinch.cell; atlasPinch.distance = distance; }
+      else if (want < atlasOv.least / 1.3 && atlasStepTier(1)) { atlasPinch.cell = atlasOv.cell; atlasPinch.distance = distance; }
       else { atlasOv.cell = Math.max(atlasOv.least, Math.min(ATLAS_PAGES.cell.max, want)); drawMap(); }
       return;
     }

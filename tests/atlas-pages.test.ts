@@ -106,7 +106,7 @@ test('one zoom step past the widest world view opens the pages; + from their lar
   const b = m.bounds!; assert.ok((b.maxX - b.minX + 1) * ov.cell <= 427 && (b.maxY - b.minY + 1) * ov.cell <= 400, 'at its least the whole journey shows');
   let out = ''; for (let i = 0; i < 40 && out !== 'page'; i++) out = overviewZoom(ov, ATLAS_ZOOM.step);
   assert.equal(out, 'page'); assert.equal(ov.cell, ATLAS_PAGES.cell.max);
-  assert.match(MAIN.slice(MAIN.indexOf('$("#mapPlus").onclick'), MAIN.indexOf('$("#mapMinus").onclick')), /overviewZoom\(atlasOv,ATLAS_ZOOM\.step\)==="page"\)\{const p=atlasCentrePage\(\);openAtlasPage\(p\.px,p\.py\)\}/);
+  assert.match(MAIN.slice(MAIN.indexOf('$("#mapPlus").onclick'), MAIN.indexOf('$("#mapMinus").onclick')), /overviewZoom\(atlasOv,ATLAS_ZOOM\.step\)==="page"&&!atlasStepTier\(-1\)\)\{const p=atlasCentrePage\(\);openAtlasPage\(p\.px,p\.py,\{tier:atlasTier\}\)\}/);
 });
 
 test('a tap on a folio opens that page, framed whole', () => {
@@ -121,14 +121,14 @@ test('a tap on a folio opens that page, framed whole', () => {
   // openAtlasPage centres the page and zooms so it fits (its 15 sections across fit the smaller side of the map), or, when that
   // is just short of the detail view, at the detail view with at most a sixth of the page cropped.
   const open = lift(MAIN, 'openAtlasPage');
-  assert.match(open, /const c=pageCentre\(px,py\)[\s\S]*at=onTarget\?pageOpenAt\(p,px,py\):\{\.\.\.c,target:null,landmark:null,wayglass:null\};mapView\.overview=false;mapView\.x=at\.x;mapView\.y=at\.y;mapView\.zoom=pageOpenZoom\(w,h\);/);
+  assert.match(open, /const c=pageCentre\(px,py,tier\)[\s\S]*at=onTarget\?pageOpenAt\(p,px,py\):\{\.\.\.c,target:null,landmark:null,wayglass:null\};mapView\.overview=false;mapView\.x=at\.x;mapView\.y=at\.y;mapView\.zoom=pageOpenZoom\(w,h,tier\);/);
   for (const [W, H] of [[427, 330], [406, 318], [680, 520], [300, 160], [427, 250]]) {
     assert.ok(ATLAS_PAGES.size * sectionPixels(pageZoom(W, H)) <= Math.min(W, H));
     const z = pageOpenZoom(W, H), across = ATLAS_PAGES.size * sectionPixels(z);
     assert.ok(z === pageZoom(W, H) || (z === ATLAS_ZOOM.detail && across <= Math.min(W, H) / ATLAS_PAGES.detailSnap + 1), `${W} × ${H}`);
   }
   assert.equal(pageOpenZoom(406, 318), ATLAS_ZOOM.detail, "Tim's phone (a 406 × 318 map): the page opens in the detail view");
-  assert.match(MAIN, /if \(mapView\.overview\) \{ const r = mapCanvas\.getBoundingClientRect\(\), p = overviewPageAt\(atlasPages\(\), atlasOv, r\.width, r\.height, e\.clientX - r\.left, e\.clientY - r\.top\); if \(p\) openAtlasPage\(p\.px, p\.py\); return; \}/);
+  assert.match(MAIN, /if \(mapView\.overview\) \{ const r = mapCanvas\.getBoundingClientRect\(\), p = overviewPageAt\(atlasPages\(\), atlasOv, r\.width, r\.height, e\.clientX - r\.left, e\.clientY - r\.top\); if \(p\) openAtlasPage\(p\.px, p\.py, \{ tier: atlasTier \}\); return; \}/);
   // The page bar: arrows to the next page each way, My page, and Pages.
   for (const id of ['mapPages', 'mapPageW', 'mapPageN', 'mapPageS', 'mapPageE', 'mapMyPage', 'mapFinder', 'mapFinderPanel', 'mapFinderFilter', 'mapFinderList']) assert.match(HTML, new RegExp(`id="${id}"`));
   assert.match(MAIN, /const p=pageOf\(mapView\.x,mapView\.y\);openAtlasPage\(p\.px\+dx,p\.py\+dy,\{onTarget:false\}\)/);

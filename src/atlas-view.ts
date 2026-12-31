@@ -1364,12 +1364,28 @@ export const ATLAS_PAGES = Object.freeze({
     tail: Object.freeze(["Margin", "Leaf", "Verso", "Recto", "Quire", "Gloss", "Rubric", "Colophon", "Fold", "Gutter", "Catchword", "Palimpsest", "Signature", "Headpiece", "Blot", "Hand"]),
   }),
 });
+// Page scales (Tim, 2026-12-31: on a long journey "I'll never be able to see the mosaic"): the 15-section page is tier 0, and
+// each larger tier is exactly `factor` × `factor` of the one below, centred on the Refuge the same way (a page of S = 15·3^t
+// sections holds −(S−1)/2 … (S−1)/2 at index 0), so a tier's page holds whole pages of every smaller tier. The overview picks
+// the smallest tier at which the explored world fits with cells of at least `minCell` CSS px and at most `maxPages` pages
+// (atlasAutoTier); − past the whole journey steps up a tier, + past the largest cells steps down one, keeping the scale.
+export const ATLAS_TIERS = Object.freeze({
+  factor: 3, max: 3, minCell: 16, maxPages: 220,
+  words: Object.freeze(["Folio", "Quire", "Volume", "Codex"]),
+  first: Object.freeze(["the First Leaf", "the First Quire", "the First Volume", "the First Codex"]),
+  features: Object.freeze([null /* tier 0: PAGE_LANDMARKS.featureEvery, featureSpacing */, Object.freeze({ every: 6, spacing: 2 }), Object.freeze({ every: 5, spacing: 1 }), Object.freeze({ every: 4, spacing: 1 })]),
+});
+export const tierOf = (tier) => Math.max(0, Math.min(ATLAS_TIERS.max, Math.floor(Number(tier) || 0)));
+export const tierSize = (tier = 0) => ATLAS_PAGES.size * ATLAS_TIERS.factor ** tierOf(tier);   // sections a side
+export const tierSpan = (tier = 0) => ATLAS_TIERS.factor ** tierOf(tier);                       // base pages a side
 const PAGE_HALF = ATLAS_PAGES.size >> 1;
-export const pageCoord = (s) => Math.floor((Math.floor(Number(s) || 0) + PAGE_HALF) / ATLAS_PAGES.size); // page 0 holds −7…7
-export function pageOf(rx, ry) { return { px: pageCoord(rx), py: pageCoord(ry) }; }
+export const pageCoord = (s, tier = 0) => { const S = tierSize(tier); return Math.floor((Math.floor(Number(s) || 0) + (S - 1) / 2) / S); }; // page 0 holds −7…7 (tier 0)
+export function pageOf(rx, ry, tier = 0) { return { px: pageCoord(rx, tier), py: pageCoord(ry, tier) }; }
 export const pageKey = (px, py) => `${px},${py}`;
-export function pageBounds(px, py) { const S = ATLAS_PAGES.size, x = px * S - PAGE_HALF, y = py * S - PAGE_HALF; return { minX: x, minY: y, maxX: x + S - 1, maxY: y + S - 1 }; }
-export const pageCentre = (px, py) => ({ x: px * ATLAS_PAGES.size, y: py * ATLAS_PAGES.size });
+export function pageBounds(px, py, tier = 0) { const S = tierSize(tier), H = (S - 1) / 2, x = px * S - H, y = py * S - H; return { minX: x, minY: y, maxX: x + S - 1, maxY: y + S - 1 }; }
+export const pageCentre = (px, py, tier = 0) => ({ x: px * tierSize(tier), y: py * tierSize(tier) });
+// The page of tier `to` holding page (px, py) of tier `from` (to ≥ from), exact: the tiers nest.
+export function tierPage(px, py, from, to) { const k = tierSpan(to) / tierSpan(from), h = (k - 1) / 2; return { px: Math.floor((px + h) / k), py: Math.floor((py + h) / k) }; }
 // The folio number: a square spiral out from the Refuge's page (Folio 1), ring by ring, each ring clockwise from its north-west
 // corner. Every page has exactly one number and the numbers never change as the world grows.
 export function folioNumber(px, py) {
@@ -1384,25 +1400,27 @@ export function folioPage(n) {
   const r = Math.ceil((Math.sqrt(n) - 1) / 2), i = n - 1 - (2 * r - 1) ** 2, side = Math.floor(i / (2 * r)), t = i % (2 * r);
   return side === 0 ? { px: t - r, py: -r } : side === 1 ? { px: r, py: t - r } : side === 2 ? { px: r - t, py: r } : { px: -r, py: r - t };
 }
-export function pageName(px, py) {
-  if (!px && !py) return ATLAS_PAGES.names.first;
-  const N = ATLAS_PAGES.names, r = rng(`atlas-page|${px},${py}`);
+export function pageName(px, py, tier = 0) {
+  const t = tierOf(tier); if (!px && !py) return t ? ATLAS_TIERS.first[t] : ATLAS_PAGES.names.first;
+  const N = ATLAS_PAGES.names, r = rng(t ? `atlas-page|t${t}|${px},${py}` : `atlas-page|${px},${py}`);
   return `the ${N.lead[Math.floor(r() * N.lead.length)]} ${N.tail[Math.floor(r() * N.tail.length)]}`;
 }
 // Where a page lies from the Refuge's, in pages: "N2 E3", or "Home" for Folio 1.
-export function pageCompass(px, py) {
+// A larger tier's page reads in base pages from its centre ("N36 W35"), so the labels mean the same at every scale.
+export function pageCompass(px, py, tier = 0) {
+  const k = tierSpan(tier); px *= k; py *= k;
   const ns = py < 0 ? `N${-py}` : py > 0 ? `S${py}` : "", ew = px > 0 ? `E${px}` : px < 0 ? `W${-px}` : "";
   return ns || ew ? [ns, ew].filter(Boolean).join(" ") : "Home";
 }
-export const pageTitle = (px, py) => `${ATLAS_PAGES.word} ${folioNumber(px, py)} · ${pageName(px, py)}`;
+export const pageTitle = (px, py, tier = 0) => `${tierOf(tier) ? ATLAS_TIERS.words[tierOf(tier)] : ATLAS_PAGES.word} ${folioNumber(px, py)} · ${pageName(px, py, tier)}`;
 // The label a page shows on the overview (Tim, 2026-12-30: compass labels, not folio numbers): "N36 W35"; joined without the
 // space once it passes `PAGE_MARKS.tight` characters ("N120W87"), so far pages stay short. Home is "Home".
-export const pageLabel = (px, py) => { const c = pageCompass(px, py); return c.length > PAGE_MARKS.tight ? c.replace(" ", "") : c; };
+export const pageLabel = (px, py, tier = 0) => { const c = pageCompass(px, py, tier); return c.length > PAGE_MARKS.tight ? c.replace(" ", "") : c; };
 // The zoom that shows one page whole in a w × h view, with half a section of margin each side.
-export function pageZoom(w, h) { return clampZoom(Math.min(w, h) / (ATLAS_PAGES.size + 1) / ATLAS_ZOOM.base); }
+export function pageZoom(w, h, tier = 0) { return clampZoom(Math.min(w, h) / (tierSize(tier) + 1) / ATLAS_ZOOM.base); }
 // The zoom a page opens at: pageZoom, or the detail view's threshold when the page nearly fits it (a phone's map is about 320 px
 // tall, a page then 351 px: about half a section cropped top and bottom, for every section's sites and names).
-export function pageOpenZoom(w, h) { const z = pageZoom(w, h); return z < ATLAS_ZOOM.detail && z >= ATLAS_ZOOM.detail * ATLAS_PAGES.detailSnap ? ATLAS_ZOOM.detail : z; }
+export function pageOpenZoom(w, h, tier = 0) { const z = pageZoom(w, h, tier); return z < ATLAS_ZOOM.detail && z >= ATLAS_ZOOM.detail * ATLAS_PAGES.detailSnap ? ATLAS_ZOOM.detail : z; }
 
 const hexRgb = (c) => { const h = String(c || "").replace("#", ""), f = h.length === 3 ? h.replace(/./g, "$&$&") : h.slice(0, 6), n = parseInt(f, 16); return Number.isFinite(n) && f.length === 6 ? n : -1; };
 const blankPage = (px, py, fringe = false) => ({ px, py, key: pageKey(px, py), folio: folioNumber(px, py), n: 0, explored: 0, wayglasses: 0, unlit: 0, home: false, refuge: false, quests: 0, targets: null, landmark: null, landmarkName: null, landmarkSection: null, landmarkWayglass: null, important: null, features: null, regionAt: null, region: null, regionN: 0, regions: null, sampled: 0, fringe, far: false, color: null, r: 0, g: 0, b: 0, tinted: 0 });
@@ -1465,9 +1483,10 @@ export function pageLandmarks(save, { home = "0,0", farName = null } = {}) {
 // ones (those pages go to `farMap`, drawn lit over the mosaic but not part of it). `landmarks` (pageLandmarks) give each page its
 // first landmark; `regionOf(rx, ry, record)` names a section's region, sampled (at most `PAGE_LANDMARKS.regionSample` sections a
 // page) for the page's most common one. `key` names this build for the overview's image cache.
-export function atlasPageModel(save, { home = "0,0", quests = [], key = "", landmarks = null, regionOf = null, beastHomes = null } = {}) {
-  const pages = new Map(), fringeMap = new Map(), farMap = new Map(), S2 = ATLAS_PAGES.size * ATLAS_PAGES.size, lit = save?.checkpoints || {}, atlas = save?.atlas || {};
-  const at = (rx, ry) => { const px = pageCoord(rx), py = pageCoord(ry), k = pageKey(px, py); let p = pages.get(k); if (!p) pages.set(k, (p = blankPage(px, py))); return p; };
+export function atlasPageModel(save, { home = "0,0", quests = [], key = "", landmarks = null, regionOf = null, beastHomes = null, tier = 0 } = {}) {
+  const T = tierOf(tier), pc = (s) => pageCoord(s, T), blank = (px, py, fringe = false) => { const b = blankPage(px, py, fringe); b.tier = T; return b; };
+  const pages = new Map(), fringeMap = new Map(), farMap = new Map(), S2 = tierSize(T) * tierSize(T), lit = save?.checkpoints || {}, atlas = save?.atlas || {};
+  const at = (rx, ry) => { const px = pc(rx), py = pc(ry), k = pageKey(px, py); let p = pages.get(k); if (!p) pages.set(k, (p = blank(px, py))); return p; };
   let sections = 0;
   for (const k of Object.keys(save?.explored || {})) {
     if (!save.explored[k]) continue; const c = k.indexOf(","), rx = Number(k.slice(0, c)), ry = Number(k.slice(c + 1));
@@ -1479,14 +1498,14 @@ export function atlasPageModel(save, { home = "0,0", quests = [], key = "", land
     if (Array.isArray(rec?.sites)) for (const s of rec.sites) if (s?.kind === "checkpoint" && !lit[k]) { p.unlit++; break; }
     if (rx === 0 && ry === 0) p.refuge = true;
   }
-  for (const c of Object.values(lit)) if (Number.isInteger(c?.rx) && Number.isInteger(c?.ry)) { const p = pages.get(pageKey(pageCoord(c.rx), pageCoord(c.ry))); if (p) p.wayglasses++; }
-  { const [hx, hy] = String(home || "").split(",").map(Number); if (Number.isInteger(hx) && Number.isInteger(hy)) { const p = pages.get(pageKey(pageCoord(hx), pageCoord(hy))); if (p) p.home = true; } }
+  for (const c of Object.values(lit)) if (Number.isInteger(c?.rx) && Number.isInteger(c?.ry)) { const p = pages.get(pageKey(pc(c.rx), pc(c.ry))); if (p) p.wayglasses++; }
+  { const [hx, hy] = String(home || "").split(",").map(Number); if (Number.isInteger(hx) && Number.isInteger(hy)) { const p = pages.get(pageKey(pc(hx), pc(hy))); if (p) p.home = true; } }
   let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
   for (const p of pages.values()) {
     p.explored = Math.min(1, p.n / S2);
     if (p.tinted) { const r = Math.round(p.r / p.tinted), g = Math.round(p.g / p.tinted), b = Math.round(p.b / p.tinted); p.color = `rgb(${r},${g},${b})`; }
     if (p.px < minX) minX = p.px; if (p.px > maxX) maxX = p.px; if (p.py < minY) minY = p.py; if (p.py > maxY) maxY = p.py;
-    for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) { const k = pageKey(p.px + i, p.py + j); if ((i || j) && !pages.has(k) && !fringeMap.has(k)) fringeMap.set(k, blankPage(p.px + i, p.py + j, true)); }
+    for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) { const k = pageKey(p.px + i, p.py + j); if ((i || j) && !pages.has(k) && !fringeMap.has(k)) fringeMap.set(k, blank(p.px + i, p.py + j, true)); }
   }
   for (const p of pages.values()) if (p.regions) { let best = null, bn = 0; for (const [id, n] of Object.entries(p.regions)) if (n > bn) { bn = n; best = id; } p.region = best; p.regionN = bn; p.regions = null; }
   const homes = []; // a known beast's home: the explored page holding the most of its home ground (ties: the lower folio)
@@ -1494,24 +1513,24 @@ export function atlasPageModel(save, { home = "0,0", quests = [], key = "", land
   for (const p of pages.values()) if (p.regionAt) for (const [id, kind] of Object.entries(PAGE_LANDMARKS.regionFeatures)) { const at = p.regionAt[id]; if (at) homes.push({ kind, name: PAGE_LANDMARKS.names[kind] || kind, rx: at.rx, ry: at.ry }); } // a bayou: swamp ground walked
   const targets = [];
   for (const q of quests || []) if (Number.isInteger(q?.rx) && Number.isInteger(q?.ry)) {
-    const px = pageCoord(q.rx), py = pageCoord(q.ry), k = pageKey(px, py); let p = pages.get(k) || fringeMap.get(k) || farMap.get(k);
-    if (!p) { p = blankPage(px, py); p.far = true; farMap.set(k, p); }
+    const px = pc(q.rx), py = pc(q.ry), k = pageKey(px, py); let p = pages.get(k) || fringeMap.get(k) || farMap.get(k);
+    if (!p) { p = blank(px, py); p.far = true; farMap.set(k, p); }
     p.quests++; (p.targets ||= []).push({ rx: q.rx, ry: q.ry, kind: q.kind || "quest", label: q.label || "", color: q.color || null }); if (p.targets.length === 1) targets.push(p);
   }
   // The landmarks: an important place by rank; else a feature, its kind by a weighted hash of the page and its section the
   // lowest hash of that kind's sections on the page (so neither depends on the order the save lists them in).
   const F = PAGE_LANDMARKS.features;
   for (const l of [...(landmarks || []), ...homes]) {
-    if (!Number.isInteger(l?.rx) || !Number.isInteger(l?.ry)) continue; const p = pages.get(pageKey(pageCoord(l.rx), pageCoord(l.ry))); if (!p) continue;
+    if (!Number.isInteger(l?.rx) || !Number.isInteger(l?.ry)) continue; const p = pages.get(pageKey(pc(l.rx), pc(l.ry))); if (!p) continue;
     const r = landmarkRank(l.kind), h = unitHash(`page-mark|${l.kind}|${l.rx},${l.ry}`);
     if (r < 99) { if (!p.important || r < p.important.r || (r === p.important.r && h < p.important.h)) p.important = { r, h, kind: l.kind, name: l.name, rx: l.rx, ry: l.ry }; }
     else if (F[l.kind]) { const f = (p.features ||= {}), q = f[l.kind]; if (!q || h < q.h) f[l.kind] = { h, kind: l.kind, name: l.name, rx: l.rx, ry: l.ry }; }
   }
-  const litByPage = new Map(); for (const c of Object.values(lit)) if (Number.isInteger(c?.rx) && Number.isInteger(c?.ry)) { const k = pageKey(pageCoord(c.rx), pageCoord(c.ry)); let a = litByPage.get(k); if (!a) litByPage.set(k, (a = [])); a.push(c); }
+  const litByPage = new Map(); for (const c of Object.values(lit)) if (Number.isInteger(c?.rx) && Number.isInteger(c?.ry)) { const k = pageKey(pc(c.rx), pc(c.ry)); let a = litByPage.get(k); if (!a) litByPage.set(k, (a = [])); a.push(c); }
   // The sparse features: candidates in hash order, each kept if no landmark lies within the spacing, up to the count.
-  const L = PAGE_LANDMARKS, held = new Set(), picks = new Map(), near = (px, py) => { for (let j = -L.featureSpacing; j <= L.featureSpacing; j++) for (let i = -L.featureSpacing; i <= L.featureSpacing; i++) if (held.has(pageKey(px + i, py + j))) return true; return false; };
+  const L = PAGE_LANDMARKS, TF = T ? ATLAS_TIERS.features[T] : { every: L.featureEvery, spacing: L.featureSpacing }, held = new Set(), picks = new Map(), near = (px, py) => { for (let j = -TF.spacing; j <= TF.spacing; j++) for (let i = -TF.spacing; i <= TF.spacing; i++) if (held.has(pageKey(px + i, py + j))) return true; return false; };
   for (const p of pages.values()) if (p.important) { held.add(p.key); picks.set(p.key, p.important); }
-  const want = Math.round(pages.size / L.featureEvery), cands = [];
+  const want = Math.round(pages.size / TF.every), cands = [];
   for (const p of pages.values()) if (!p.important && p.features) cands.push({ p, h: unitHash(`page-sparse|${p.px},${p.py}`) });
   cands.sort((a, b) => a.h - b.h || a.p.folio - b.p.folio);
   let placed = 0;
@@ -1525,11 +1544,26 @@ export function atlasPageModel(save, { home = "0,0", quests = [], key = "", land
     p.important = null; p.features = null; p.regionAt = null; if (!pick) continue;
     p.landmark = pick.kind; p.landmarkName = pick.name; p.landmarkSection = { rx: pick.rx, ry: pick.ry };
     let best = null, bd = Infinity; const R = PAGE_LANDMARKS.wayglassReach; // the nearest lit Wayglass within reach, for Travel
-    for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) for (const c of litByPage.get(pageKey(pageCoord(pick.rx) + i, pageCoord(pick.ry) + j)) || []) { const d = Math.max(Math.abs(c.rx - pick.rx), Math.abs(c.ry - pick.ry)); if (d <= R && (d < bd || (d === bd && `${c.rx},${c.ry}` < `${best.rx},${best.ry}`))) { bd = d; best = c; } }
+    for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) for (const c of litByPage.get(pageKey(pc(pick.rx) + i, pc(pick.ry) + j)) || []) { const d = Math.max(Math.abs(c.rx - pick.rx), Math.abs(c.ry - pick.ry)); if (d <= R && (d < bd || (d === bd && `${c.rx},${c.ry}` < `${best.rx},${best.ry}`))) { bd = d; best = c; } }
     p.landmarkWayglass = best ? { key: `${best.rx},${best.ry}`, rx: best.rx, ry: best.ry, name: best.name || "Wayglass", far: bd } : null;
   }
   const list = [...pages.values()].sort((a, b) => a.folio - b.folio);
-  return { key: key || `${sections}:${list.length}:${Object.keys(lit).length}:${home}`, pages, fringeMap, farMap, list, fringe: [...fringeMap.values()], targets, bounds: list.length ? { minX, minY, maxX, maxY } : null, sections };
+  return { tier: T, key: key || `${sections}:${list.length}:${Object.keys(lit).length}:${home}${T ? `:t${T}` : ""}`, pages, fringeMap, farMap, list, fringe: [...fringeMap.values()], targets, bounds: list.length ? { minX, minY, maxX, maxY } : null, sections };
+}
+// The overview's tier for a w × h view: the smallest at which the explored world fits with cells of at least
+// `ATLAS_TIERS.minCell` px and holds at most `maxPages` pages; else the largest. One pass over the explored sections (each
+// counted on every tier's page, the tiers nesting), so its cost is that of the page model's own pass.
+export function atlasAutoTier(save, w, h) {
+  const T = ATLAS_TIERS, n = T.max + 1, seen = [], box = [];
+  for (let t = 0; t < n; t++) { seen.push(new Set()); box.push([Infinity, Infinity, -Infinity, -Infinity]); }
+  for (const k of Object.keys(save?.explored || {})) {
+    if (!save.explored[k]) continue; const c = k.indexOf(","), rx = Number(k.slice(0, c)), ry = Number(k.slice(c + 1)); if (c < 0 || !Number.isInteger(rx) || !Number.isInteger(ry)) continue;
+    for (let t = 0; t < n; t++) { const px = pageCoord(rx, t), py = pageCoord(ry, t), b = box[t]; seen[t].add(pageKey(px, py)); if (px < b[0]) b[0] = px; if (py < b[1]) b[1] = py; if (px > b[2]) b[2] = px; if (py > b[3]) b[3] = py; }
+  }
+  const out = [];
+  for (let t = 0; t < n; t++) { const b = box[t], cell = seen[t].size ? overviewFitCell({ minX: b[0], minY: b[1], maxX: b[2], maxY: b[3] }, w, h) : ATLAS_PAGES.cell.fitMax; out.push({ tier: t, cell, pages: seen[t].size }); }
+  const pick = out.find((o) => o.cell >= T.minCell && o.pages <= T.maxPages) || out[n - 1];
+  return { tier: pick.tier, cell: pick.cell, pages: pick.pages, tiers: out };
 }
 export const modelPage = (model, px, py) => model?.pages.get(pageKey(px, py)) || model?.fringeMap.get(pageKey(px, py)) || model?.farMap?.get(pageKey(px, py)) || null;
 // The cells handed to the mural (src/atlas-mural.ts drawAtlasMural, when it ships): explored pages first, then the fringe at 0.
@@ -1604,7 +1638,7 @@ export function drawPageCell(ctx, p, cx, cy, cell, muralOn = false, marks = true
   ctx.strokeStyle = C.arc; ctx.lineWidth = Math.max(1.5, cell * .045); ctx.beginPath(); ctx.arc(cx, cy, r * .8, -Math.PI / 2, -Math.PI / 2 + Math.max(.08, p.explored) * Math.PI * 2); ctx.stroke();
   const s = cell / 64, line = (text, y, px, bold = true) => { ctx.font = `${bold ? "bold " : ""}${Math.round(px)}px system-ui, sans-serif`; ctx.lineWidth = 3; ctx.strokeStyle = C.shade; ctx.strokeText(text, cx, y); ctx.fillStyle = C.text; ctx.fillText(text, cx, y); };
   ctx.textAlign = "center"; ctx.textBaseline = "middle";
-  if (cell >= PAGE_MARKS.label) line(pageLabel(p.px, p.py), cy - 4 * s, Math.max(9, 10 * s), false); // the compass label, small (the folio and name are in the summary and the finder)
+  if (cell >= PAGE_MARKS.label) line(pageLabel(p.px, p.py, p.tier), cy - 4 * s, Math.max(9, 10 * s), false); // the compass label, small (the folio and name are in the summary and the finder)
   // The marks along the bottom: Wayglasses (with their count), home or the Refuge, quests.
   const y = cy + r * .62, dot = Math.max(2.5, cell * .065); let x = cx - r * .5;
   if (p.wayglasses) { ctx.fillStyle = C.wayglass; ctx.beginPath(); ctx.arc(x, y, dot, 0, 7); ctx.fill(); ctx.strokeStyle = C.shade; ctx.lineWidth = 1; ctx.stroke(); if (cell >= Z.labels && p.wayglasses > 1) { ctx.font = `bold ${Math.max(9, Math.round(8 * s))}px system-ui, sans-serif`; ctx.textAlign = "left"; ctx.lineWidth = 3; ctx.strokeStyle = C.shade; ctx.strokeText(String(p.wayglasses), x + dot + 1, y); ctx.fillStyle = C.wayglass; ctx.fillText(String(p.wayglasses), x + dot + 1, y); ctx.textAlign = "center"; } }
@@ -1619,13 +1653,13 @@ export const PAGE_MARKS = Object.freeze({ arc: .93, alpha: .72, label: 64, chose
 function drawCellMarks(ctx, p, cx, cy, cell, r) {
   const Z = ATLAS_PAGES.cell, M = PAGE_MARKS;
   if (cell < Z.icons || cell < M.label) return;   // no explored arc, no Wayglass dot: the overview marks only places, each by its emblem
-  ctx.globalAlpha = M.alpha; drawPageLabel(ctx, p.px, p.py, cx, cy, cell, r);
+  ctx.globalAlpha = M.alpha; drawPageLabel(ctx, p.px, p.py, cx, cy, cell, r, undefined, p.tier);
   ctx.globalAlpha = 1; ctx.textBaseline = "alphabetic"; ctx.textAlign = "left";
 }
 // The compass label, small, centred low in the cell below the emblem's ring (never over it).
-export function drawPageLabel(ctx, px, py, cx, cy, cell, r = cell / 2, color = ATLAS_PAGES.colors.text) {
+export function drawPageLabel(ctx, px, py, cx, cy, cell, r = cell / 2, color = ATLAS_PAGES.colors.text, tier = 0) {
   const M = PAGE_MARKS, font = Math.round(Math.max(M.font[0], Math.min(M.font[1], cell * .13)));
-  ctx.font = `${font}px system-ui, sans-serif`; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillStyle = color; ctx.fillText(pageLabel(px, py), cx, cy + r * M.below - font * .6);
+  ctx.font = `${font}px system-ui, sans-serif`; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillStyle = color; ctx.fillText(pageLabel(px, py, tier), cx, cy + r * M.below - font * .6);
 }
 // The mosaic into `ctx`, page (px, py) centred at (ox + px × cell, oy + py × cell): the mural beneath (when given, over the
 // region 0, 0, width, height), the fringe, the gems where explored pages meet (the small squares of the tiling), then the
@@ -1698,8 +1732,8 @@ export function wayglassFinder(save, here = { rx: 0, ry: 0 }, filter = "") {
 }
 // One line about a page for the Atlas's detail text.
 export function pageSummaryText(p, px = p?.px, py = p?.py) {
-  const b = pageBounds(px, py), n = p?.n || 0, S2 = ATLAS_PAGES.size * ATLAS_PAGES.size, wg = p?.wayglasses || 0;
-  return `${pageTitle(px, py)} · ${pageCompass(px, py)} · ${n ? `${n} of ${S2} sections explored` : "not explored"}${wg ? ` · ${wg} Wayglass${wg === 1 ? "" : "es"}` : ""}${p?.unlit ? ` · ${p.unlit} not lit` : ""}${p?.refuge ? " · Ember Refuge" : ""}${p?.home && !p?.refuge ? " · home" : ""}${p?.quests ? ` · ${p.quests} quest mark${p.quests === 1 ? "" : "s"}` : ""} · sections ${b.minX} to ${b.maxX}, ${b.minY} to ${b.maxY}`;
+  const t = tierOf(p?.tier), b = pageBounds(px, py, t), n = p?.n || 0, S2 = tierSize(t) * tierSize(t), wg = p?.wayglasses || 0;
+  return `${pageTitle(px, py, t)} · ${pageCompass(px, py, t)} · ${n ? `${n} of ${S2} sections explored` : "not explored"}${wg ? ` · ${wg} Wayglass${wg === 1 ? "" : "es"}` : ""}${p?.unlit ? ` · ${p.unlit} not lit` : ""}${p?.refuge ? " · Ember Refuge" : ""}${p?.home && !p?.refuge ? " · home" : ""}${p?.quests ? ` · ${p.quests} quest mark${p.quests === 1 ? "" : "s"}` : ""} · sections ${b.minX} to ${b.maxX}, ${b.minY} to ${b.maxY}`;
 }
 // Whether the explored world fits the widest world view in a w × h map; when it does not, World opens the pages instead.
 export function fitsWorldView(bounds, w, h) { if (!bounds) return true; return Math.min(w / (bounds.maxX - bounds.minX + 3), h / (bounds.maxY - bounds.minY + 3)) / ATLAS_ZOOM.base >= ATLAS_ZOOM.min; }
@@ -1732,5 +1766,5 @@ export function drawOverviewTargets(ctx, model, ov, w, h, panX = 0, panY = 0, fr
 export function pageOpenAt(p, px = p?.px, py = p?.py) {
   const t = p?.targets?.[0]; if (t) return { x: t.rx, y: t.ry, target: t, landmark: null, wayglass: null };
   const l = p?.landmarkSection; if (l) return { x: l.rx, y: l.ry, target: null, landmark: p.landmark, wayglass: p.landmarkWayglass || null };
-  return { ...pageCentre(px, py), target: null, landmark: null, wayglass: null };
+  return { ...pageCentre(px, py, p?.tier), target: null, landmark: null, wayglass: null };
 }
