@@ -36,7 +36,7 @@ const quiet = (e) => { const r = sidelongRunOf(e); for (const id of SIDELONG_CHO
 
 // ------------------------------------------------------------------------------------------------ the catalogue
 test('the catalogue: last world-beast row at chance 0, ring 8+, Aperture 7, home the Blight Mire, never passing or called by a lair; a unique pack entry on the weeping brain; the hunt board can call it', () => {
-  assert.equal(WORLD_BEAST_IDS.filter((id) => !NEW_BEAST_KIN.includes(id) /* the new kin of POOL version 5 (2026-12-29) join after */).at(-1), SIDELONG_ID); assert.equal(WORLD_BEASTS.sidelong, SIDELONG_PROFILE); assert.equal(SIDELONG_PROFILE.chance, 0); assert.equal(SIDELONG_PROFILE.minDepth, 8);
+  assert.equal(WORLD_BEAST_IDS.filter((id) => !NEW_BEAST_KIN.includes(id) /* the new kin of POOL version 5 (2026-12-29) join after */ && id !== 'rendhorn' /* the Rendhorn (2026-12-31): listed after them, never a pool member */).at(-1), SIDELONG_ID); assert.equal(WORLD_BEASTS.sidelong, SIDELONG_PROFILE); assert.equal(SIDELONG_PROFILE.chance, 0); assert.equal(SIDELONG_PROFILE.minDepth, 8);
   assert.equal(BEAST_APERTURE.sidelong, SIDELONG_APERTURE); assert.equal(SIDELONG_APERTURE, 7); assert.ok(BEAST_HOMES[SIDELONG_PROFILE.home]); assert.equal(SIDELONG_PROFILE.home, 'mire');
   assert.ok(PASSING.not.includes(SIDELONG_ID)); assert.ok(WAYMARK_GUIDES.lairSkip.includes(SIDELONG_ID)); assert.ok(HUNTS.major.includes(SIDELONG_ID));
   const P = MONSTER_PACK.sidelong; assert.ok(P && P.unique && P.prototypeOnly && P.noEcho); assert.equal(P.brain, 'weeping'); assert.deepEqual(P.attacks, [...SIDELONG_MOVES]);

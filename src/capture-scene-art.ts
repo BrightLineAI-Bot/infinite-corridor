@@ -19,6 +19,7 @@ import { CAPTURE_SEQUENCE_BUILDERS_2 } from "./capture-scene-art-2.ts";
 import { CAPTURE_PAINTED, CAPTURE_UPGRADES as UPGRADES_3 } from "./capture-scene-art-3.ts";
 import { CAPTURE_UPGRADES_4 } from "./capture-scene-art-4.ts";
 import { CAPTURE_PAINTED_5 } from "./capture-scene-art-5.ts"; // pass 3: the Kitefather (a whole painted builder)
+import { CAPTURE_RENDHORN } from "./capture-scene-rendhorn.ts"; // the Rendhorn (2026-12-31)
 const CAPTURE_UPGRADES = Object.freeze({ ...UPGRADES_3, ...CAPTURE_UPGRADES_4 });
 import { CAPTURE_VIEW, bobY, showAt, showBetween, ell, almond, rock, keys, band, shift, wing, wingShapes, vol, plane, rockMass, NAME_STYLE, nameCaption, seqOf, triShapes, tone } from "./capture-scene-kit.ts";
 export { CAPTURE_VIEW };
@@ -1057,7 +1058,7 @@ const CAPTURE_SEQUENCE_BUILDERS_FLAT = f({
 const FLAT = CAPTURE_SEQUENCE_BUILDERS_FLAT;
 export const CAPTURE_SEQUENCE_STEPS = f({ ...Object.fromEntries(Object.keys(FLAT).map((id) => [id,
   CAPTURE_PAINTED[id] || (CAPTURE_UPGRADES[id] ? function* (calm) { return yield* CAPTURE_UPGRADES[id](FLAT[id](calm), calm); } : FLAT[id])])),
-  ...CAPTURE_PAINTED_5 }); // whole painted builders with no flat scene (capture-scene-art-5.ts)
+  ...CAPTURE_PAINTED_5, ...CAPTURE_RENDHORN }); // whole painted builders with no flat scene (capture-scene-art-5.ts; the Rendhorn's, capture-scene-rendhorn.ts)
 const runAll = (make) => (calm) => { const it = make(calm); if (!it || typeof it.next !== "function") return it; let r = it.next(); while (!r.done) r = it.next(); return r.value; };
 export const CAPTURE_SEQUENCE_BUILDERS = f(Object.fromEntries(Object.entries(CAPTURE_SEQUENCE_STEPS).map(([id, g]) => [id, runAll(g)])));
 // Built sequences, the last few kept (a painted scene holds its creature's frames: a few hundred kilobytes).

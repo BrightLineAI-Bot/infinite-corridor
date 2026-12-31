@@ -39,7 +39,7 @@ function fire(id, o: any = {}) {
 
 // ------------------------------------------------------------------------------------------------ the catalogue and the pool row
 test('the catalogue: last world-beast row at chance 0, ring 6+, Aperture 6, home the old keeps, never passing or called by a lair; a unique pack entry', () => {
-  assert.equal(WORLD_BEAST_IDS.filter((id) => !NEW_BEAST_KIN.includes(id) /* the new kin of POOL version 5 (2026-12-29) join after */).at(-6), BELFRY_ID, 'listed last but the five world bosses of POOL version 4 (2026-12-28), which joined after it'); const B = WORLD_BEASTS.belfry; assert.equal(B, BELFRY_PROFILE);
+  assert.equal(WORLD_BEAST_IDS.filter((id) => !NEW_BEAST_KIN.includes(id) /* the new kin of POOL version 5 (2026-12-29) join after */ && id !== 'rendhorn' /* the Rendhorn (2026-12-31): listed after them, never a pool member */).at(-6), BELFRY_ID, 'listed last but the five world bosses of POOL version 4 (2026-12-28), which joined after it'); const B = WORLD_BEASTS.belfry; assert.equal(B, BELFRY_PROFILE);
   assert.equal(B.chance, 0); assert.equal(B.minDepth, 6); assert.equal(B.home, 'keeps'); assert.equal(B.kind, BELFRY_KIND);
   assert.equal(BEAST_APERTURE.belfry, BELFRY_APERTURE); assert.equal(BELFRY_APERTURE, 6);
   assert.ok(PASSING.not.includes('belfry') && PLACEMENT.bigBeasts.includes('belfry') && WAYMARK_GUIDES.lairSkip.includes('belfry'));

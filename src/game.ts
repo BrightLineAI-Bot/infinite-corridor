@@ -251,6 +251,7 @@ import { lynxJoinTick, lynxJoinersTick, lynxRestore } from "./lumen-lynx-join.ts
 import { sidelongSwing, sidelongTick, sidelongGrabInput } from "./sidelong-hooks.ts"; // the Sidelong (2026-12-28): its hooks, thin, one line each
 import { kaijuGrabInput, kaijuQuake, titanTreadTick } from "./kaiju-hooks.ts"; // the Joka (2026-12-29): its hooks, thin, one line each
 import { kaijuKinTick, kaijuRestore } from "./kaiju-kin.ts"; // the Joka's side of the kin join (2026-12-29)
+import { rendhornGrabInput } from "./rendhorn-hooks.ts"; // the Rendhorn (2026-12-31): the Rend's hard mash, one line
 import { belfryGrabInput, belfryTick, belfryDodge, belfrySlain } from "./belfry-hooks.ts"; // the Wandering Belfry (2026-12-27): its hooks, thin, one line each
 import { BELFRY_GROVE, isBelfryGroveId, parseBelfryGroveId, generateBelfryGroveFloor, generateBelfryGroveAnnex, generateBelfryShrine } from "./belfry-grove.ts"; // the Hollow Grove inside the fallen Belfry (2026-12-27)
 import { restBelfryHulk, layBelfryHulks, groveShrineState, belfryGroveWays, belfryGroveCleared, belfryGroveAct, belfryGroveScale } from "./belfry-grove-hooks.ts"; // its hooks, one line each // the Wandering Belfry (2026-12-27): its hooks, thin, one line each
@@ -2029,6 +2030,11 @@ export function watcherReference(save, stats = {}, at = null) {
   return { hp: q.maxHp * beastHealthTier(ring), damage: q.damage * beastTorment(ring), ring };
 }
 setWatcherReference(watcherReference);
+// The Rendhorn (rendhorn.ts; Tim, 2026-12-31: "the same height ... of damage and health as the Questing Beast"): its world-beast row names
+// these rules, so its health and blows are the Questing Beast's own (tuneQuestingBeast), at any build; the regional ramp and Beast Torment
+// then apply to it as to the Questing Beast (regionalScale).
+setBeastHealth("questingBeast", (save, stats) => tuneQuestingBeast(createCombatant("questingBeast", 0, 0, true, []), save, stats).maxHp);
+setBeastDamage("questingBeast", (save, stats) => tuneQuestingBeast(createCombatant("questingBeast", 0, 0, true, []), save, stats).damage);
 // LISTENER_FIGHT v2: a sound for one of the Listener's (or its empowered Bailiffs') moves (battle-sfx.ts LISTENER_SOUNDS); main.ts empties the
 // queue every frame, sound or not, so it never grows past LISTENER_CUES_KEPT.
 export const LISTENER_CUES_KEPT = 8;
@@ -15298,7 +15304,7 @@ export class Game {
   // one cooling; else (none open yet) those of the lowest Aperture tier. Picked by the rite's seed and attempt.
   riteBeastChoice(R) {
     const s = this.save, [rx, ry] = R.key.split(",").map(Number), q = (id) => s.worldBeasts?.[id], not = riteBeastNot(R); // the list the rite began under
-    const roam = WORLD_BEAST_IDS.filter((id) => !not.includes(id) && beastRoamsAt(id, rx, ry) && !q(id)?.active);
+    const roam = WORLD_BEAST_IDS.filter((id) => id !== "rendhorn" /* the Rendhorn (2026-12-31): the Questing Beast's tier, never a rite's (as the Questing Beast), so every rite picks as it did */ && !not.includes(id) && beastRoamsAt(id, rx, ry) && !q(id)?.active);
     const open = roam.filter((id) => beastOpenFor(s, id) && Math.abs(rx) + Math.abs(ry) >= WORLD_BEASTS[id].minDepth);
     let low = Infinity; for (const id of roam) low = Math.min(low, BEAST_APERTURE[id] ?? 0);
     return riteBeastPick(s.seed, R.key, riteRecord(s, rx, ry).tries, [open.filter((id) => !(Number(q(id)?.cooldown) > 0)), open, roam.filter((id) => (BEAST_APERTURE[id] ?? 0) === low)], not);
@@ -16413,6 +16419,7 @@ export class Game {
     bruiserGrabInput(this, input, now); // the Foundry Bailiffs' Seize: mash to break free; swatted along the relay, presses do nothing (bruiser-hooks.ts)
     sidelongGrabInput(this, input, now); // the Sidelong's Two-Handed Grasp: mash attack or dodge to tear free (sidelong-hooks.ts)
     kaijuGrabInput(this, input, now); // the Joka's Grab and Throw: mash attack or dodge to tear free sooner, no prompt (kaiju-hooks.ts)
+    rendhornGrabInput(this, input, now); // the Rendhorn's Rend: a hard mash of attack or dodge to break the hand's hold (rendhorn-hooks.ts)
     belfryGrabInput(this, input, now); // the Wandering Belfry's Bell Chamber: mash attack or dodge to break out (belfry-hooks.ts)
     crabGrabInput(this, input, now); // the Land Crab's grabs: mash attack or dodge to slip free (land-crab-hooks.ts)
     cobraGrabInput(this, input, now); // the King Cobra's Swallow and Coil: mash attack or dodge to shorten the hold (king-cobra-hooks.ts)

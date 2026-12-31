@@ -37,7 +37,7 @@ const by = (w, id) => w.hurts.filter((h) => h.source === id);
 
 // ------------------------------------------------------------------------------------------------ the catalogue
 test('the catalogue: last world-beast row at chance 0, ring 8+, Aperture 8, home the Dune Sea, never passing or called by a lair; a unique pack entry; the hunt board can call it', () => {
-  assert.equal(WORLD_BEAST_IDS.filter((id) => !NEW_BEAST_KIN.includes(id) /* the new kin of POOL version 5 (2026-12-29) join after */).at(-5), GNOMON_ID); /* the first of the five world bosses of POOL version 4 (2026-12-28), listed last in joining order */ assert.equal(WORLD_BEASTS.gnomon, GNOMON_PROFILE); assert.equal(GNOMON_PROFILE.chance, 0); assert.equal(GNOMON_PROFILE.minDepth, 8);
+  assert.equal(WORLD_BEAST_IDS.filter((id) => !NEW_BEAST_KIN.includes(id) /* the new kin of POOL version 5 (2026-12-29) join after */ && id !== 'rendhorn' /* the Rendhorn (2026-12-31): listed after them, never a pool member */).at(-5), GNOMON_ID); /* the first of the five world bosses of POOL version 4 (2026-12-28), listed last in joining order */ assert.equal(WORLD_BEASTS.gnomon, GNOMON_PROFILE); assert.equal(GNOMON_PROFILE.chance, 0); assert.equal(GNOMON_PROFILE.minDepth, 8);
   assert.equal(BEAST_APERTURE.gnomon, GNOMON_APERTURE); assert.equal(GNOMON_APERTURE, 8); assert.ok(BEAST_HOMES[GNOMON_PROFILE.home]); assert.equal(GNOMON_PROFILE.home, 'dunes');
   assert.ok(PASSING.not.includes(GNOMON_ID)); assert.ok(WAYMARK_GUIDES.lairSkip.includes(GNOMON_ID)); assert.ok(PLACEMENT.bigBeasts.includes(GNOMON_ID)); assert.ok(HUNTS.major.includes(GNOMON_ID));
   const P = MONSTER_PACK.gnomon; assert.ok(P && P.unique && P.prototypeOnly && P.noEcho); assert.deepEqual(P.attacks, [...GNOMON_MOVES]);
