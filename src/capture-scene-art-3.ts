@@ -1715,6 +1715,11 @@ function* triCamScene(seq, calm) {
     [[[-4, 230], [60, 226], [120, 232], [184, 226], [184, 330], [-4, 330]], { ramp: ["g1", "g2", "g3", "g4"], cell: 6, stretch: [2, .5], key: [0, -.8, .5], value: .2, gain: .55, lip: null, seed: 472, fade: [226, 330, -.6] }]]);
   const ferns = blank(W, H); [[-4, 330, 90, 3], [30, 338, 60, 7], [150, 336, 80, 11], [184, 326, 70, 15], [110, 344, 44, 19]].forEach(([x, y, sz, sd]) => paintFern(ferns, W, H, x, y, sz, ["g2", "g3", "g4", "g5"], sd)); yield;
   const trees = blank(W, H); [[14, 236, 210, .03, 18, 0], [168, 232, 230, -.02, 20, 1], [52, 200, 120, 0, 10, 2], [128, 196, 110, .02, 9, 3]].forEach(([x, y, h2, lean, cr, i]) => paintTree(trees, W, H, [x, y, h2, lean, cr], { bark: i < 2 ? ["g1", "g2", "g3"] : ["g0", "g1"], leaf: i < 2 ? ["g1", "g2", "g3", "g4"] : ["g0", "g1", "g2"], key: [0, -.4, .9], seed: 490 + i })); yield;
+  // pass 5: the canopy hangs into the top of the frame, fronds and a bough close to the lens (painted as ferns, then hung)
+  const hang = blank(W, H); [[-6, 326, 150, 23], [40, 322, 110, 29], [100, 330, 120, 31], [176, 324, 160, 37], [150, 330, 80, 41]].forEach(([x, y, sz, sd]) => paintFern(hang, W, H, x, y, sz, ["g1", "g2", "g3", "g4"], sd));
+  const canopy = blank(W, H); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) canopy[y * W + x] = hang[(H - 1 - y) * W + x];
+  for (let x = 0; x < 120; x++) { const yb = 26 + x * .2 + Math.sin(x / 9) * 2, th = 7 - x * .04; for (let y = Math.floor(yb - th); y <= yb + th; y++) if (y >= 0) canopy[y * W + x] = y < yb - th * .4 ? "g3" : y > yb + th * .5 ? "g0" : "g1"; }
+  yield;
   // the lens's dark corners
   const vig = blank(W, H); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const u = (x + .5 - W / 2) / (W * .62), v = (y + .5 - H / 2) / (H * .6), d = u * u + v * v; if (d > 1 || (d > .9 && vnoise(x / 1.5, y / 1.5, 481) < (d - .9) * 10)) vig[y * W + x] = "ink"; } yield;
   const walker = (id, x0, x1, t0, t1, y) => ({ id, kind: "image", sprite: herd, keys: calm ? [{ t: 0, x: (x0 + x1) / 2, y, pose: "stand" }] : [{ t: 0, x: x0, y, pose: "walk" }, { t: t0, x: x0 }, { t: t1, x: x1 }], area: [0, 150, W, 100] });
@@ -1730,6 +1735,7 @@ function* triCamScene(seq, calm) {
       { id: "ferns", kind: "grass", line: [[-4, 262], [W + 4, 260]], depth: 50, count: 240, h: [6, 22], ramp: ["g2", "g3", "g4"], near: ["g1", "g2", "g3"], bias: 1.2, wind: { k: 2, wave: 60, amp: calm ? 0 : 2 }, seed: 475 },
       { id: "near", kind: "image", sprite: near, keys: nk, area: [0, 100, W, 220] },
       gridSprite("fernsNear", ferns, W, H),
+      gridSprite("canopy", canopy, W, H),
       { kind: "particles", area: [0, 0, W, H], count: calm ? 0 : 60, drift: [0, 0], wobble: 1, ramp: ["g3", "g5"], cycles: 6, spread: 4, seed: 476 },
       gridSprite("vignette", vig, W, H),
     ],
@@ -1801,8 +1807,10 @@ function stegoSculpt({ phase = 0, walk = 0, head = 0, tail = 0 } = {}, o = [0, 0
   // the plates: two staggered rows along the spine, tallest over the hips, small at the neck and down the tail
   const spine = [Hd(14, 0), [sh[0], shY - 12 + by], [0, -50 + by], [hip[0], hipY - 21 + by], [hip[0] - 18, hipY - 12], [hip[0] - 36, hipY - 4], [hip[0] - 50, hipY + 6]];
   for (const row of [0, 1]) for (let i = 0; i < 9; i++) {
-    const k = (i + row * .5) / 9, [x, y] = chainAt(spine, k), sz = Math.sin(Math.min(1, k * 1.2) * Math.PI) * .85 + .3, q = chainAt(spine, Math.min(1, k + .04)), ang = Math.atan2(q[1] - y, q[0] - x);
-    const nx = Math.sin(ang), ny = -Math.cos(ang), tx = Math.cos(ang), ty = Math.sin(ang), hgt = 21 * sz + 4, wid = 7 * sz + 2, lean = -.2;
+    // pass 5: no two plates alike: each its own height, breadth and rake, the rows offset unevenly
+    const jv = (a, b2) => { const v = Math.sin(a * 12.9898 + b2 * 78.233) * 43758.5453; return (v - Math.floor(v)) * 2 - 1; };
+    const k = (i + row * (.42 + jv(i, 3) * .1)) / 9, [x, y] = chainAt(spine, k), sz = (Math.sin(Math.min(1, k * 1.2) * Math.PI) * .85 + .3) * (1 + jv(i, row + 1) * .2), q = chainAt(spine, Math.min(1, k + .04)), ang = Math.atan2(q[1] - y, q[0] - x);
+    const nx = Math.sin(ang), ny = -Math.cos(ang), tx = Math.cos(ang), ty = Math.sin(ang), hgt = 21 * sz + 4, wid = (7 * sz + 2) * (1 + jv(i, row + 5) * .18), lean = -.2 + jv(i, row + 9) * .14;
     const base0 = [x + tx * wid * .9, y + ty * wid * .9 + 2], base1 = [x - tx * wid * .9, y - ty * wid * .9 + 2], apex = [x - nx * hgt + tx * hgt * lean, y + ny * hgt * -1 + ty * hgt * lean], sideA = [x - nx * hgt * .45 + tx * wid * 1.1, y - ny * hgt * .45 + ty * wid * 1.1], sideB = [x - nx * hgt * .5 - tx * wid * 1.1, y - ny * hgt * .5 - ty * wid * 1.1];
     R.mem([base0, sideA, apex, sideB, base1], row ? 12 : -6, row ? "plate" : "plateFar", { veins: [[x, y, apex[0], apex[1]]], veinW: .8, tilt: [row ? .25 : .1, -.25] });
   }
@@ -1982,14 +1990,14 @@ const STEGO_SCENE = f({ ink: "#060a12", b0: "#101c36", b1: "#1c3262", b2: "#2c50
   s0: "#0c1430", s1: "#1a2a50", s2: "#2e4876", s3: "#5a7aa4", s4: "#a4bcd4", s5: "#e8e4dc", su: "#fff6e4", w0: "#08101e", w1: "#142238", w2: "#2a4262", w3: "#6a88aa", w4: "#c4d8ea", f0: "#0a1220", f1: "#142036", f2: "#22324e", m0: "#3a5070", m1: "#6a84a2", m2: "#a8bcd0", tx: "#eef6ff" });
 function* stegoScene(seq, calm) {
   const W = 180, H = 320, light = backlight([.3, -.95], [.2, -.7, .5], { keyK: .5, amb: .06, rimK: 2.2, rough: .2 });
-  const st = yield* sculptSprite((pose, o) => stegoSculpt(pose, o, .95), calm ? { stand: [{ head: -.1 }] } : { walk: walkPoses({ tail: 0 }), stand: [{ head: -.05 }], lift: [{ head: -.3, tail: .4 }] }, { w: 180, h: 104, o: [96, 100], mats: STEGO4_MATS, light, seed: 8501, fps: 7 });
+  const st = yield* sculptSprite((pose, o) => stegoSculpt(pose, o, 1.25), calm ? { stand: [{ head: -.1 }] } : { walk: walkPoses({ tail: 0 }), stand: [{ head: -.05 }], lift: [{ head: -.3, tail: .4 }] }, { w: 236, h: 136, o: [126, 131], mats: STEGO4_MATS, light, seed: 8501, fps: 7 });
   const far = yield* rockLayer("far", W, H, [[[[-4, 196], [184, 196], [184, 214], [-4, 214]], { ramp: ["f0", "f1", "f2"], cell: 5, value: .2, gain: .3, seed: 501 }]]);
   const trees = yield* rockLayer("trees", W, H, [[treeline(204, 26, 214, 505, 5, [[10, 14, 30], [170, 16, 36]]), { ramp: ["f0", "f1", "f2"], cell: 3, stretch: [.5, 2.2], key: [.2, -.8, .4], value: .2, gain: .35, lip: "m0", lipW: 1, lipMin: .5, seed: 506 }]]);
   const bar = yield* rockLayer("bar", W, H, [[[[96, 266], [112, 256], [130, 250], [184, 246], [184, 270], [96, 270]], { ramp: ["ink", "f1", "f2", "m0", "m1"], cell: 4, stretch: [1.6, .7], key: [.2, -.9, .4], value: .1, gain: .6, lip: "m2", lipW: 1, lipMin: .4, seed: 502 }]]);
   const near = yield* rockLayer("near", W, H, [
     [[[-4, 290], [20, 284], [44, 292], [70, 300], [100, 306], [130, 300], [160, 292], [184, 286], [184, 330], [-4, 330]], { ramp: ["ink", "ink", "f0", "f1"], cell: 6, stretch: [1.5, .7], key: [.2, -.8, .5], value: 0, gain: .4, lip: "f2", lipW: 1, lipMin: .5, seed: 503 }],
     [[[-4, 200], [8, 214], [12, 240], [20, 266], [30, 290], [-4, 300]], { ramp: ["ink", "ink", "f0", "f1"], cell: 6, stretch: [.7, 1.5], key: [.6, -.6, .5], value: 0, gain: .4, lip: "f2", lipW: 1, lipMin: .5, seed: 504 }]]);
-  const K = calm ? keysOf([[0, 96, 272, "stand"]]) : keysOf([[0, -70, 276, "walk"], [4.4, 90, 272], [5.6, 122, 254], [5.7, null, null, "stand"], [6.1, null, null, "lift"]]);
+  const K = calm ? keysOf([[0, 100, 276, "stand"]]) : keysOf([[0, -90, 280, "walk"], [4.4, 90, 276], [5.6, 116, 262], [5.7, null, null, "stand"], [6.1, null, null, "lift"]]);
   const sc = { id: "stegoDawn", w: W, h: H, period: 8, still: .3, seed: 8510, palette: STEGO_SCENE,
     layers: [
       { id: "sky", kind: "sky", stops: [[0, "s0"], [60, "s1"], [120, "s2"], [160, "s3"], [186, "s4"], [198, "s5"]] },
