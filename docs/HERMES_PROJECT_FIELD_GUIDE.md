@@ -8,7 +8,7 @@ Operator decision 2026-10-11: Test Bot makes all code changes through approved c
 
 
 
-## Release 1565 — Capture scenes batch 2 (Deep bosses and Margin Wardens)
+## Release 1566 — Capture scenes batch 2 (Deep bosses and Margin Wardens)
 
 **CODE:**
 - `capture-scene-art-7.ts` adds five builders (`CAPTURE_PAINTED_7`, merged in capture-scene-art.ts): gravitantBell, knifeChoir, voidSentinel, vesperwing, mireApostle.
