@@ -940,12 +940,20 @@ function knight4Parts(stage, o = [75, 236], K = 2) {
   const B = kit(o, K), { c, e, box, face } = B;
   if (stage >= 3) { // the swarm behind him, a ragged cloak of black nanobots from his shoulders to the ground
     face([[-14, -72], [14, -72], [24, -40], [30, -6], [20, -2], [12, -8], [4, -2], [-6, -6], [-16, -2], [-26, -8], [-22, -40]], -10, "swarm", [0, .2]); }
-  for (const d of [-1, 1]) { box([d * 7.5, -1.6, 2], [5, 1.6, 4.4], "dark", 0, .9); box([d * 7, -10, 1], [3.8, 8, 3.6], "plate", d * -.03, 1.4); e([d * 7, -19.5, 4], [4, 3.2, 3.4], "steel");
-    box([d * 7, -29, 0], [4.4, 9, 3.8], "plate", d * .04, 1.4); }
+  // pass 5: legs of shaped plate, not boxes: pointed sabatons, greaves swelling at the calf with a ridge down the shin, a fluted
+  // knee cop, cuisses tapering into the hip
+  for (const d of [-1, 1]) { e([d * 7.5, -1.8, 3], [4.6, 1.8, 4.6], "dark"); c([d * 7.5, -1.8, 5], [d * 8, -1.4, 9], [1.4, .6], "dark");
+    c([d * 7, -3.5, 1], [d * 7, -11, 1.5], [2.9, 3.9], "plate"); c([d * 7, -11, 1.5], [d * 7, -17, 2], [3.9, 3.3], "plate"); c([d * 7, -4, 5], [d * 7, -16, 5.4], [.6, .6], "steel");
+    e([d * 7, -19.5, 4], [4, 3.2, 3.4], "steel"); c([d * 5.4, -20, 7], [d * 8.6, -20, 7], [.5, .5], "dark"); e([d * 9.8, -19.5, 3], [1.8, 2.6, 1.6], "plate");
+    c([d * 7, -22.5, 0], [d * 7.4, -37, 0], [4, 4.8], "plate"); c([d * 7, -24, 4.2], [d * 7.3, -35, 4.6], [.5, .5], "steel"); }
   if (stage < 1) return B.P;
   for (let k = 0; k < 3; k++) box([0, -36 - k * 3.4, 3 - k * .5], [12.5 - k * .6, 2.2, 5], "plate", 0, 1);
   box([0, -46, 6.4], [11.5, .7, .4], "seam", 0, .3);
-  box([0, -62, 2], [12.5, 11, 6], "plate", 0, 3.2); box([0, -52, 3], [11, 3, 6], "plate", 0, 1.6); box([0, -61, 8.4], [1.2, 11, .6], "steel", 0, .4); c([-1.6, -49, 10.4], [-1.6, -70, 10.4], [.45, .45], "seam"); c([1.6, -49, 10.4], [1.6, -70, 10.4], [.45, .45], "seam");
+  // pass 5: a sculpted cuirass, not a box: a rounded breastplate with a raised keel down its centre, two swelling pectoral
+  // plates lit on their curve, a gorget lip at the neck and a plackart over the belly
+  e([0, -62, 3], [12.5, 11.5, 7.5], "plate"); for (const d of [-1, 1]) e([d * 5.4, -64.5, 6], [6.2, 6.4, 5.2], "plate", d * .15);
+  c([0, -72, 10.6], [0, -53, 10.4], [1.4, 1.6], "plate"); e([0, -52.5, 6], [10.5, 3.6, 6], "plate"); c([-9, -73, 6], [9, -73, 6], [1.2, 1.2], "steel");
+  for (const d of [-1, 1]) c([d * 11, -68, 6], [d * 9, -56, 7], [.5, .5], "steel"); box([0, -61, 8.4], [1.2, 11, .6], "steel", 0, .4); c([-1.6, -49, 10.4], [-1.6, -70, 10.4], [.45, .45], "seam"); c([1.6, -49, 10.4], [1.6, -70, 10.4], [.45, .45], "seam");
   e([0, -75, 2], [7.5, 4, 6], "dark");
   if (stage < 2) return B.P;
   for (const d of [-1, 1]) { box([d * 15, -72, 3], [8, 4.4, 6], "plate", d * .32, 2.4); box([d * 16.5, -76, 2], [5, 2, 4], "steel", d * .3, .8); for (let k = 0; k < 3; k++) box([d * (17 + k), -67 + k * 3.4, 5 + k], [6.5 - k, 1.8, 4], "plate", d * (.36 + k * .12), 1);
