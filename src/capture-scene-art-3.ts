@@ -1252,9 +1252,21 @@ function* turtleUpgrade(seq, calm) {
   } });
 }
 // The worms: their segments as lit spheres (the engine's ball shapes) instead of flat rings, in drifting dust and nebula.
+// Pass 5 (Tim: "made of jointed segments"): a worm drawn as a chain of balls made continuous. Between each pair of neighbouring
+// balls whose keys share one timeline, two more are set at the thirds (positions, radii and alpha interpolated), so the beads
+// overlap into one smooth tube; the per-ball highlight then runs along the body as a single lit ridge.
+function smoothChain(shapes, isBody) {
+  const out = [];
+  for (let i = 0; i < shapes.length; i++) { const a = shapes[i], b = shapes[i + 1]; out.push(a);
+    if (!b || !isBody(a) || !isBody(b) || (a.keys || []).length !== (b.keys || []).length || (a.keys || []).some((k, j) => k.t !== b.keys[j].t)) continue;
+    for (const u of [1 / 3, 2 / 3]) { const mix = (p, q) => (p == null || q == null ? p ?? q : p + (q - p) * u);
+      out.push({ ...a, r: mix(a.r, b.r), x: mix(a.x, b.x), y: mix(a.y, b.y), stroke: null, keys: (a.keys || []).map((k, j) => { const k2 = b.keys[j], q = { t: k.t }; for (const f of ["x", "y", "alpha", "r", "scale"]) if (k[f] != null || k2[f] != null) q[f] = mix(k[f], k2[f]); return q; }) }); } }
+  return out;
+}
 function* tremorUpgrade(seq, calm) {
   return yield* upgrade(seq, { dunes: function* (sc) {
-    const worm = layerOf(sc, "worm"), shapes = worm.shapes.map((q) => q.shape === "circle" && (q.fill === "wm1" || q.fill === "wm2") ? { ...q, shape: "ball", ramp: q.fill === "wm1" ? ["wm0", "wm1", "wm2"] : ["wm0", "wm1", "wm2", "wm3"], light: [-.7, -.5] } : q);
+    const worm = layerOf(sc, "worm"), shapes0 = worm.shapes.map((q) => q.shape === "circle" && (q.fill === "wm1" || q.fill === "wm2") ? { ...q, shape: "ball", ramp: q.fill === "wm1" ? ["wm0", "wm1", "wm2"] : ["wm0", "wm1", "wm2", "wm3"], light: [-.7, -.5] } : q);
+    const shapes = smoothChain(shapes0, (q) => q.shape === "ball");
     const s2 = edit(sc, { replace: { worm: { ...worm, shapes } },
       after: { far: [smokeOf(calm, "haze", [0, 190, sc.w, 60], { scale: [50, 10], ramp: ["sk3", "sk4", "du3"], threshold: .5, profile: [0, .5, 1], light: [-.6, -1], lit: .6, speed: [1, 0] })],
         dunes: [smokeOf(calm, "sand", [0, 232, sc.w, 50], { scale: [30, 7], ramp: ["du2", "du3", "du4", "sd"], threshold: .56, profile: [0, .5, 1], light: [-.6, -1], lit: .6, speed: [4, 0], seed: 7 })] } });
@@ -1266,9 +1278,9 @@ function* tremorUpgrade(seq, calm) {
 }
 function* astralUpgrade(seq, calm) {
   return yield* upgrade(seq, { voidSc: function* (sc) {
-    const worm = layerOf(sc, "worm"), shapes = worm.shapes.map((q) => q.shape === "circle" && (q.fill === "wm1" || q.fill === "wm2") ? { ...q, shape: "ball", ramp: ["wm0", "wm1", "wm2", "ed"], light: [-.6, -.6] } : q);
+    const worm = layerOf(sc, "worm"), shapes = smoothChain(worm.shapes.map((q) => q.shape === "circle" && (q.fill === "wm1" || q.fill === "wm2") ? { ...q, shape: "ball", ramp: ["wm0", "wm1", "wm2", "ed"], light: [-.6, -.6] } : q), (q) => q.shape === "ball");
     return edit(sc, { replace: { worm: { ...worm, shapes } }, after: { sky: [
-      smokeOf(calm, "nebula", [0, 40, sc.w, 240], { scale: [70, 40], ramp: ["sk1", "sk2", "sk3", "st0"], threshold: .56, edge: .08, light: [.4, .6], lit: .5, value: .2, speed: [1, 0], warpSpeed: [-1, 1], fps: 8 }),
+      smokeOf(calm, "nebula", [0, 60, sc.w, 180], { scale: [70, 40], ramp: ["sk1", "sk2", "sk3", "st0"], threshold: .56, edge: .08, light: [.4, .6], lit: .5, value: .2, speed: [1, 0], warpSpeed: [-1, 1], fps: 6 }),
 ] } });
   } });
 }
