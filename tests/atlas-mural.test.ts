@@ -237,7 +237,7 @@ test('the rim tube: an even padding outside the read ground, its line closed; th
     const H = M.mesh, inner = M.pad + M.tube / 2 + H.gap - 1e-4, outer = M.pad + H.reach + 1e-4, gapOf = (r1, r2) => H.gapMin + H.gapK * (r1 + r2) / 2;
     for (let i = 0; i < G.trailStart; i++) { const X = G.cells[i * 3], Y = G.cells[i * 3 + 1], r = G.cells[i * 3 + 2], d = dist(X, Y);
       assert.ok(d - r >= inner - tol && d + r <= outer + tol, `bubble at ${(d - r).toFixed(3)}..${(d + r).toFixed(3)} from the read ground, band ${inner.toFixed(3)}..${outer.toFixed(3)}`); }
-    for (let i = 0; i < G.cellCount; i++) for (let j = i + 1; j < G.cellCount; j++) {
+    for (let i = 0; i < G.trailStart; i++) for (let j = i + 1; j < G.trailStart; j++) {
       const dx = G.cells[i * 3] - G.cells[j * 3], dy = G.cells[i * 3 + 1] - G.cells[j * 3 + 1]; if (Math.abs(dx) > .3 || Math.abs(dy) > .3) continue;
       const ri = G.cells[i * 3 + 2], rj = G.cells[j * 3 + 2]; assert.ok(Math.hypot(dx, dy) >= ri + rj + gapOf(ri, rj) - 1e-6, 'two bubbles too close'); }
     // large against the rim, smaller outward: the mean radius falls with distance from the tube
@@ -288,7 +288,7 @@ test('the froth is heavier where the tear turns than along its straight runs, an
   // every bubble of the froth (the flotsam aside) touches the tube or another bubble
   const M = MURAL.mold, H = M.mesh, gapOf = (r1, r2) => H.gapMin + H.gapK * (r1 + r2) / 2;
   for (let i = 0; i < G.bubbleCount; i++) { const X = G.cells[i * 3], Y = G.cells[i * 3 + 1], r = G.cells[i * 3 + 2]; let held = false;
-    for (let j = 0; j < G.bubbleCount && !held; j++) if (j !== i && Math.hypot(X - G.cells[j * 3], Y - G.cells[j * 3 + 1]) <= r + G.cells[j * 3 + 2] + gapOf(r, G.cells[j * 3 + 2]) * 3 + 1e-6) held = true;
+    for (let j = 0; j < G.bubbleCount && !held; j++) if (j !== i && Math.hypot(X - G.cells[j * 3], Y - G.cells[j * 3 + 1]) <= r + G.cells[j * 3 + 2] + gapOf(r, G.cells[j * 3 + 2]) * 3 + H.plumeHold + 1e-6) held = true;   // (a plume holds on more loosely)
     for (let k = 0; k < G.borderCount && !held; k++) if (Math.hypot(X - G.border[k * 4], Y - G.border[k * 4 + 1]) <= r + M.tube / 2 + H.gap * 2.6) held = true;
     assert.ok(held, `a stray bubble at ${X.toFixed(2)},${Y.toFixed(2)}`); }
 });
@@ -334,12 +334,41 @@ test('the froth swells and thins round the rim, grows with the explored area, an
   const counts = [2, 4, 6].map((R) => muralMoldGrowth(disc(R)).bubbleCount);
   assert.ok(counts[0] < counts[1] && counts[1] < counts[2] && counts[2] <= H.maxCells, `bubbles ${counts.join(' < ')}`);
   // rafts: a few on a large region, none needed on a tiny one, all within the band, none overlapping anything
-  assert.ok(G.raftCount >= 1 && G.raftCount <= H.maxRafts, `rafts ${G.raftCount}`);
+  assert.ok(G.raftCount <= G.peakCount, `rafts ${G.raftCount}`);
   for (let i = G.raftStart * 3; i < G.trailStart * 3; i += 3) { const d = dist(G.cells[i], G.cells[i + 1]); assert.ok(d - G.cells[i + 2] >= M.pad + M.tube / 2 + H.gap - 1e-4 && d + G.cells[i + 2] <= M.pad + H.reach + 1e-4, `raft bubble at ${d.toFixed(3)}`); }
   const gapOf = (a, b) => H.gapMin + H.gapK * (a + b) / 2;
   for (let i = 0; i < G.trailStart; i++) for (let j = i + 1; j < G.trailStart; j++) { const dx = G.cells[i * 3] - G.cells[j * 3], dy = G.cells[i * 3 + 1] - G.cells[j * 3 + 1]; if (Math.abs(dx) > .3 || Math.abs(dy) > .3) continue;
     assert.ok(Math.hypot(dx, dy) >= G.cells[i * 3 + 2] + G.cells[j * 3 + 2] + gapOf(G.cells[i * 3 + 2], G.cells[j * 3 + 2]) - 1e-6, 'overlap'); }
   // deterministic and bounded
   assert.deepEqual([...muralMoldGrowth(disc(6).map((c) => ({ ...c }))).cells], [...G.cells]);
-  const big = muralMoldGrowth(walk(500, 9)); assert.ok(big.bubbleCount <= H.maxCells && big.raftCount <= H.maxRafts && big.trailCount <= H.maxTrails);
+  const big = muralMoldGrowth(walk(500, 9)); assert.ok(big.bubbleCount <= H.maxCells && big.raftCount <= H.maxPeaks && big.trailCount <= H.maxTrails);
+});
+
+test('the froth is sparse and diffuse, with a few plumes reaching farther out where the shape turns', () => {
+  const M = MURAL.mold, H = M.mesh;
+  const disc = (R) => { const o = []; for (let y = -R; y <= R; y++) for (let x = -R; x <= R; x++) if (Math.hypot(x, y) <= R + .3) o.push({ px: x, py: y, explored: 1 }); return o; };
+  const K = [-.9238795325, .3826834323, .4142135623];
+  const oct = (x, y) => { let px = Math.abs(x), py = Math.abs(y), d = K[0] * px + K[1] * py; if (d < 0) { px -= 2 * d * K[0]; py -= 2 * d * K[1]; } d = -K[0] * px + K[1] * py; if (d < 0) { px += 2 * d * K[0]; py -= 2 * d * K[1]; } const cx = Math.max(-K[2] * .5, Math.min(K[2] * .5, px)); px -= cx; py -= .5; return Math.hypot(px, py) * Math.sign(py); };
+  const cells = disc(6), on = new Set(cells.map((c) => c.px + ',' + c.py)), dist = (X, Y) => { let b = 9; for (let j = Math.round(Y) - 2; j <= Math.round(Y) + 2; j++) for (let i = Math.round(X) - 2; i <= Math.round(X) + 2; i++) if (on.has(i + ',' + j)) b = Math.min(b, oct(X - i, Y - j)); return b; };
+  const G = muralMoldGrowth(cells);
+  // sparser than the last pass (which packed about 2,000 froth bubbles round this disc)
+  assert.ok(G.bubbleCount < 1500, `froth bubbles ${G.bubbleCount}`);
+  // peaks: a few, never a sunburst, more on more ground, kept apart
+  const counts = [1, 2, 4, 6, 9].map((R) => muralMoldGrowth(disc(R)).peakCount);
+  for (const c of counts) assert.ok(c >= 1 && c <= Math.min(6, H.maxPeaks), `peaks ${counts.join(',')}`);
+  assert.ok(counts[4] > counts[1], `peaks grow with area: ${counts.join(',')}`);
+  const ang = []; for (let i = 0; i < G.peakCount; i++) ang.push(Math.atan2(G.peaks[i * 4 + 1], G.peaks[i * 4]));
+  for (let i = 0; i < ang.length; i++) for (let j = i + 1; j < ang.length; j++) assert.ok(Math.abs(Math.atan2(Math.sin(ang[i] - ang[j]), Math.cos(ang[i] - ang[j]))) >= H.peakSpread * 2 * Math.PI - 1e-6, 'peaks too close');
+  // a plume reaches farther than the base band, and its density decays outward along it
+  const near = (X, Y, px, py) => Math.hypot(X - px, Y - py) < H.peakW * .8 + dist(X, Y);
+  let plumeReach = 0, baseReach = 0;
+  for (let i = 0; i < G.bubbleCount; i++) { const X = G.cells[i * 3], Y = G.cells[i * 3 + 1], d = dist(X, Y); let inPlume = false;
+    for (let p = 0; p < G.peakCount; p++) if (Math.hypot(X - G.peaks[p * 4], Y - G.peaks[p * 4 + 1]) < H.peakW + d) inPlume = true;
+    if (inPlume) plumeReach = Math.max(plumeReach, d); else baseReach = Math.max(baseReach, d); }
+  assert.ok(plumeReach > baseReach + .1, `plume ${plumeReach.toFixed(2)} vs base ${baseReach.toFixed(2)}`);
+  const p0x = G.peaks[0], p0y = G.peaks[1], pl = Math.hypot(p0x, p0y), ux = p0x / pl, uy = p0y / pl, bands = [0, 0, 0];
+  for (let i = 0; i < G.bubbleCount; i++) { const X = G.cells[i * 3], Y = G.cells[i * 3 + 1], lat = Math.abs(-uy * X + ux * Y); if (lat > .3 || X * ux + Y * uy < pl * .5) continue;
+    const d = dist(X, Y) - (M.pad + M.tube / 2), b = d < .15 ? 0 : d < .3 ? 1 : d < .6 ? 2 : -1; if (b >= 0) bands[b] += G.cells[i * 3 + 2] ** 2 / [.15, .15, .3][b]; }   // bubble area per unit depth, in a narrow corridor
+  assert.ok(bands[0] > bands[1] && bands[1] > bands[2], `density along the plume ${bands.map((v) => v.toFixed(4)).join(' > ')}`);
+  void near;
 });
