@@ -4,7 +4,7 @@
 // the paused game (the Scene Theatre's overlay and its pixel player). A tap after a moment skips it; either way it is marked seen and
 // the game resumes. Sent to the background, it stops and stays queued, to play again whole. Reduced Motion or Safe Mode: the calm
 // sequence, drawn one still a shot. The player runs on its own animation frames and stops with the scene: nothing outlives it.
-import { CAPTURE_SCENE, CAPTURE_SCENES, sweepCaptureScenes, nextCaptureScene, finishCaptureScene } from "./capture-scenes.ts";
+import { CAPTURE_SCENE, CAPTURE_SCENES, sweepCaptureScenes, nextCaptureScene, finishCaptureScene, captureFelling, captureSlainNotice } from "./capture-scenes.ts";
 import { captureSequence, prepareCaptureSequence } from "./capture-scene-art.ts";
 import { createScenePlayer } from "./pixel-scene.ts";
 import { fitCanvas } from "./pixel-story.ts";
@@ -13,7 +13,8 @@ import { fitCanvas } from "./pixel-story.ts";
 export const CAPTURE_RUN = Object.freeze({ id: "captureScene", skipAfter: 400, hint: "Tap to skip", prepMs: 5 });
 
 // deps: { save: () => the save, ready: () => true when play is calm (nothing else on screen, alive, unpaused), reduced: () => Reduced
-// Motion or Safe Mode, pause(), resume(), persist(), doc? (the document) }.
+// Motion or Safe Mode, pause(), resume(), persist(), doc? (the document), slain?(notice) (a felling's scene was just queued: show
+// its ARCH FIEND SLAIN banner now; the scene loads behind it), reopen?(id) (a felling's scene has ended: open the viewport again) }.
 export function createCaptureSceneRunner(deps) {
   const doc = deps.doc || globalThis.document;
   let sweepAt = 0, calmSince = -1, run = null, prep = null;
@@ -23,6 +24,7 @@ export function createCaptureSceneRunner(deps) {
     if (r.replay) { r.replay(); return; } // a replay from the Bestiary writes nothing
     if (done) finishCaptureScene(deps.save(), r.id);
     deps.persist(); deps.resume();
+    if (done && captureFelling(r.id)) deps.reopen?.(r.id); // back to the game with the viewport opening (not after a catch, forge or hatch)
   }
   function start(id, replay = null) {
     const calm = !!deps.reduced(), seq = captureSequence(id, { calm }), R = CAPTURE_SCENES[id];
@@ -52,7 +54,8 @@ export function createCaptureSceneRunner(deps) {
     frame(now) {
       if (run) return true;
       const save = deps.save(); if (!save) return false;
-      if (now >= sweepAt) { sweepAt = now + CAPTURE_SCENE.sweepEvery * 1000; if (sweepCaptureScenes(save) > 0) deps.persist(); }
+      if (now >= sweepAt) { sweepAt = now + CAPTURE_SCENE.sweepEvery * 1000; const had = save.captureScenes?.queue?.slice() || [];
+        if (sweepCaptureScenes(save) > 0) { deps.persist(); for (const q of save.captureScenes.queue) if (!had.includes(q)) { const n = captureSlainNotice(q); if (n) deps.slain?.(n); } } }
       const id = nextCaptureScene(save);
       if (!id || !deps.ready()) { calmSince = -1; return false; }
       if (calmSince < 0) calmSince = now;

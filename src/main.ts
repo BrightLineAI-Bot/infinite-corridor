@@ -20,7 +20,7 @@ import { BUILD, activeBuildKind } from "./building.ts";
 import { TRICERATOPS_CONTROLS } from "./beast-mounts.ts";
 import { forgeControlOf } from "./forge-mounts.ts"; // the Boss Forge's mounts (2026-12-29): their slot icons while riding // release 748: the stable
 import { stageOf, tierCap, apertureCeiling, listenerKills, STAGES } from "./stages.ts";
-import { drawRangedEffects as drawCombatEffects, VIEWPORT_CLOSED, VIEWPORT_QUIET_INPUT, viewportClosedTick, viewportClosedStage, viewportNoiseFrames, drawViewportClosed } from "./combat-visuals.ts";
+import { drawRangedEffects as drawCombatEffects, VIEWPORT_CLOSED, VIEWPORT_QUIET_INPUT, viewportClosedTick, viewportClosedStage, viewportReopenStage, viewportNoiseFrames, drawViewportClosed } from "./combat-visuals.ts";
 import { screenToWorld, drawWaymarkIcon, rendererDiagnostics } from "./renderer.ts";
 import { standardAimTap } from "./renderer.ts"; // the aimed Rift Step and Shadow Clone tap, read on the surfaces as drawn (AIM_SURFACE)
 import { shownInDungeon } from "./renderer.ts"; // the controller's standard-view target cycle skips foes a labyrinth's fog hides (input.ts PAD_STANDARD)
@@ -1883,7 +1883,9 @@ function playGlimpse(id,{replay=false,after=null}={}){
 let theatreRun=null;
 // Capture scenes (Tim, 2026-12-31; capture-scene-run.ts): played full-screen over the paused game when play is calm after a creature's
 // first catch, a forged mount, the Triceratops's growth or a first felling; skippable, seen once (save.captureScenes).
+let captureReopen=null; // a felling's scene has ended: the viewport opens again over the game (combat-visuals.ts viewportReopenStage)
 const captureScenes=createCaptureSceneRunner({save:()=>save,reduced:()=>!!(settings.reduceMotion||settings.safeMode),pause:()=>pauseForOverlay(),resume:()=>resume(),persist:()=>persistSoon(),
+  slain:(n)=>{game.defeatNotice=n;},reopen:()=>{viewportPrepare();captureReopen={t:0};},
   ready:()=>!game.paused&&!glimpseRun&&!theatreRun&&!sceneRuntime.active&&!save.scenes?.pending&&!viewportSeq&&!game.fallen&&game.player?.hp>0&&!document.hidden&&!compassMenuOpen});
 // Its replay from the Bestiary (presentation only): the menus close for it, and the Journal opens again where it was when it ends.
 function playCaptureReplay(id,back){if(theatreRun||glimpseRun||sceneRuntime.active||captureScenes.running)return;for(const d of [pausePanel,atlas,panel,journal,optionsPanel])if(d.open)d.close();pauseForOverlay();if(!captureScenes.replay(id,()=>openJournal(back||"world:bestiary")))openJournal(back||"world:bestiary")}
@@ -2841,6 +2843,7 @@ function viewportFrame(dt, now) {
     return viewportSeq ? viewportClosedStage(viewportSeq, viewportReduced()) : null;
   } catch (error) { console.warn("Viewport Closed sequence ended early", error); if (viewportSeq) viewportEnd(); return null; }
 }
+function captureReopenFrame(dt){if(!captureReopen||viewportSeq)return captureReopen=null;captureReopen.t+=Math.max(0,Math.min(.25,dt));const st=viewportReopenStage(captureReopen.t,viewportReduced());if(st.phase==="done"){captureReopen=null;return null;}return st;}
 function frame(now) {
   try {
   probeInterval = now - last;
@@ -2875,7 +2878,7 @@ function frame(now) {
   if (probe.running) { const refused = dodgeAsked ? probeDodge.after(game.player, now, !input.state.dodge) : null, dodged = probeDodge.end(game.player, now); if (refused) probe.event("dodge", refused); if (dodged) probe.event("dodge", dodged); }
   closeViewLookGuard(game); // Look mode ends with a new area, death or leaving Close View (the pause menu, Pack, Map and Journal end it as they open)
   if (game.paused) return;
-  const viewportStage = viewportFrame(probeInterval / 1000, now);
+  const viewportStage = viewportFrame(probeInterval / 1000, now) || captureReopenFrame(probeInterval / 1000);
   warmCompassSignals();
   warmSpillTerrain();
   warmCrossingTerrain();

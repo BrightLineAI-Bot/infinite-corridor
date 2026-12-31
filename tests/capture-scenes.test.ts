@@ -188,7 +188,7 @@ function harness(save, { ready = true, reduced = false } = {}) {
   const doc = fakeDoc(), log = [], frames = [], savedR = globalThis.requestAnimationFrame, savedC = globalThis.cancelAnimationFrame;
   globalThis.requestAnimationFrame = (f) => { frames.push(f); return frames.length; }; globalThis.cancelAnimationFrame = () => {};
   const flags = { ready, reduced };
-  const runner = createCaptureSceneRunner({ doc, save: () => save, ready: () => flags.ready, reduced: () => flags.reduced, pause: () => log.push('pause'), resume: () => log.push('resume'), persist: () => log.push('persist') });
+  const runner = createCaptureSceneRunner({ doc, save: () => save, ready: () => flags.ready, reduced: () => flags.reduced, pause: () => log.push('pause'), resume: () => log.push('resume'), persist: () => log.push('persist'), slain: (n) => log.push(`slain:${n.title}:${n.detail}`), reopen: (id) => log.push(`reopen:${id}`) });
   const done = () => { globalThis.requestAnimationFrame = savedR; globalThis.cancelAnimationFrame = savedC; delete globalThis.OffscreenCanvas; };
   return { doc, log, frames, runner, flags, done };
 }
@@ -350,4 +350,30 @@ test('table version 4, the Corridor hunters: each plays once on its fifth fellin
   u.codex.kills.gloomvast = 5; assert.equal(sweepCaptureScenes(u), 1, 'the Gloomvast on its own fifth felling, later');
   // its module is built and cached offline
   assert.ok(src('scripts/build.mjs').includes("'capture-scene-art-6'")); assert.ok(src('sw.js').includes('./src/capture-scene-art-6.js')); assert.ok(src('proving-ground/sw.js').includes('../src/capture-scene-art-6.js'));
+});
+
+test('a felling\'s scene (Tim, option two): the ARCH FIEND SLAIN banner on the felling, the scene loads behind it and plays once, then the viewport opens again; catch scenes keep their flow; calm mode fades', async () => {
+  const { captureSlainNotice, CAPTURE_SLAIN } = rules;
+  const { viewportReopenStage, viewportReopenTotal } = await import('../src/combat-visuals.ts');
+  assert.equal(captureSlainNotice('doomChaser'), null, 'a catch: no banner');
+  assert.deepEqual(captureSlainNotice('gateRevenant'), { title: 'ARCH FIEND SLAIN', detail: 'THE GATE REVENANT', kind: CAPTURE_SLAIN.kind });
+  const s = save0(); stableMount(s, 'doomChaser'); s.codex = { ...s.codex, kills: { gateRevenant: 4 } };
+  const H = harness(s);
+  try {
+    assert.equal(H.runner.frame(0), false); assert.ok(!H.log.some((l) => l.startsWith('slain')), 'a catch shows no banner');
+    s.codex.kills.gateRevenant = 5; // the triggering felling
+    H.runner.frame(600); assert.deepEqual(H.log.filter((l) => l.startsWith('slain')), ['slain:ARCH FIEND SLAIN:THE GATE REVENANT'], 'the banner at once, before the scene');
+    H.runner.frame(1200); assert.equal(H.runner.playing, null, 'the scene waits (loading) behind the banner');
+    let t = 1200; while (!H.runner.running && t < 20000) { t += 100; H.runner.frame(t); }
+    assert.equal(H.runner.playing, 'doomChaser'); H.runner.skip(); assert.ok(!H.log.some((l) => l.startsWith('reopen')), 'no re-opening after a catch');
+    while (!H.runner.running && t < 40000) { t += 100; H.runner.frame(t); }
+    assert.equal(H.runner.playing, 'gateRevenant'); H.runner.skip();
+    assert.deepEqual(H.log.filter((l) => l.startsWith('reopen')), ['reopen:gateRevenant'], 'the viewport opens again after the felling\'s scene');
+    assert.ok(captureSceneSeen(s, 'gateRevenant')); s.codex.kills.gateRevenant = 6; H.runner.frame(t + 1000); assert.equal(H.log.filter((l) => l.startsWith('slain')).length, 1, 'once');
+  } finally { H.done(); }
+  // the re-opening: black, then the picture widening from a line as the static thins; calm: a plain fade, no slit, no static
+  const a = viewportReopenStage(.05), b = viewportReopenStage(.2), c = viewportReopenStage(viewportReopenTotal() + .01);
+  assert.equal(a.black, 1); assert.ok(b.black < 1 && b.black > 0 && b.slit < 1 && b.noise > 0 && b.world); assert.equal(c.phase, 'done');
+  const q = viewportReopenStage(.4, true); assert.ok(q.black > 0 && q.black < 1); assert.equal(q.slit, 1); assert.equal(q.noise, 0);
+  const main = src('src/main.ts'); assert.match(main, /slain:\(n\)=>\{game\.defeatNotice=n;\}/); assert.match(main, /reopen:\(\)=>\{viewportPrepare\(\);captureReopen=\{t:0\};\}/); assert.match(main, /viewportFrame\(probeInterval \/ 1000, now\) \|\| captureReopenFrame\(/);
 });
