@@ -32,6 +32,8 @@ Every attack is a row in a data table. The numbers are data, not literals in the
 
 ## 2. The warning system (`src/beast-tells.ts`)
 
+**Start with `docs/unreal-handoff-warnings.md`** (owned by the web-game session; it arrives with web release 1570). It covers the no-timing-changes rule, the Rendhorn-only `minWindup`, where everything lives (`beast-tells.ts`, `beast-tells-draw.ts`, `tells-minor.ts`, the moves files, `ATTACK_MODULES`, `enemy-patterns.ts`), the rule that the tell is the hit, what isn't migrated yet, and how to add a beast. The summary below is mine.
+
 The comment at the top of `src/beast-tells.ts` is the contract a port copies. It covers:
 
 - **The record:** `freshTell`, pooled and never allocated per frame.
