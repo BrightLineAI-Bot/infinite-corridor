@@ -31,7 +31,7 @@
 // (boss-skins.ts BOSS_MATERIALS.giltLeaf), its journal page (ERRATA_PAGE) and its Echo, Erratum (ERRATUM, ERRATUM_ECHO). The swarm is
 // page-swarm.ts (the reusable morph-target swarm), the runtime errata-moves.ts, the game hooks errata-hooks.ts, the art errata-render.ts
 // and close-view-beast-errata.ts.
-import { BEAST_TELL_KINDS } from "./beast-tells.js?v=r1571-0d14eaace995";
+import { BEAST_TELL_KINDS } from "./beast-tells.js?v=r1573-a97b8b318b36";
 
 export const ERRATA_KIND = "errata";
 export const ERRATA_ID = "errata"; // its world-beast id (WORLD_BEASTS key), its pack kind and its Echo's id

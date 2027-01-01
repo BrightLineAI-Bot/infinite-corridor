@@ -8,9 +8,9 @@
 // degrees), the Strip's swept arc and its hand where it starts and stops, the Edge Roll's footprints, the Crown's cage, the Theorem's
 // grid and each of its lines until it fires; then the lines firing and the bursts where faces land. Fold's faces (its Echo) too (drawFoldFaces).
 // Drawing only; nothing here feeds back into the game. Scratch records only: no allocation per frame (colour strings precomputed).
-import { UNFOLDER, UNFOLDER_NETS, isUnfolder } from "./unfolder.js?v=r1571-0d14eaace995";
-import { drawBeastTells } from "./beast-tells-draw.js?v=r1571-0d14eaace995";
-import { createUnfolderPose, unfolderPose, faceCorner } from "./unfolder-rig.js?v=r1571-0d14eaace995";
+import { UNFOLDER, UNFOLDER_NETS, isUnfolder } from "./unfolder.js?v=r1573-a97b8b318b36";
+import { drawBeastTells } from "./beast-tells-draw.js?v=r1573-a97b8b318b36";
+import { createUnfolderPose, unfolderPose, faceCorner } from "./unfolder-rig.js?v=r1573-a97b8b318b36";
 
 const TAU = Math.PI * 2, F = UNFOLDER.face, H = F / 2;
 // An original palette: pale limestone outside, warm ochre stone inside, gold in the seams, a white-gold core.

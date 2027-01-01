@@ -21,14 +21,14 @@
 // SAVE (additive at schema 14; ensureCrownSling from freshSave and migrateSave; unknown fields kept):
 //   save.crownSling = { v: 1, launches, log: [{ from: [rx, ry], to: [rx, ry], aim, steps, cost, tree, region?, crown? }] (the last `log`) }.
 // The plan is runtime only (game.crownSlingPlan). No generator change: the sling object is laid at load, after everything else.
-import { watcherFellings } from "./stages.js?v=r1571-0d14eaace995";
-import { sectionRegion, DEEP_WATER, LETHAL_KINDS, reachableFrom, LANDSCAPE_VERSION } from "./landscape.js?v=r1571-0d14eaace995";
-import { worldBeastsHeld } from "./world-beasts.js?v=r1571-0d14eaace995";
-import { siteSections } from "./watcher-gate.js?v=r1571-0d14eaace995";
-import { ridingMount } from "./beast-mounts.js?v=r1571-0d14eaace995";
-import { aboard } from "./boats.js?v=r1571-0d14eaace995";
-import { striderRiding } from "./strider-rig.js?v=r1571-0d14eaace995";
-import { rendCallMoved } from "./rendhorn-call.js?v=r1571-0d14eaace995"; // the Shatterstar's Rendhorn is slung with her (Tim, 2027-01-01)
+import { watcherFellings } from "./stages.js?v=r1573-a97b8b318b36";
+import { sectionRegion, DEEP_WATER, LETHAL_KINDS, reachableFrom, LANDSCAPE_VERSION } from "./landscape.js?v=r1573-a97b8b318b36";
+import { worldBeastsHeld } from "./world-beasts.js?v=r1573-a97b8b318b36";
+import { siteSections } from "./watcher-gate.js?v=r1573-a97b8b318b36";
+import { ridingMount } from "./beast-mounts.js?v=r1573-a97b8b318b36";
+import { aboard } from "./boats.js?v=r1573-a97b8b318b36";
+import { striderRiding } from "./strider-rig.js?v=r1573-a97b8b318b36";
+import { rendCallMoved } from "./rendhorn-call.js?v=r1573-a97b8b318b36"; // the Shatterstar's Rendhorn is slung with her (Tim, 2027-01-01)
 
 const f = Object.freeze;
 export const CROWN_SLING = f({

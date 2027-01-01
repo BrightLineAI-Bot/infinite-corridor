@@ -11,11 +11,11 @@
 // (lanes, rings, the Arc Link's lines, the Lodestone's cone), the relay's catch spots (amber), rounds in flight, grenades in the air
 // with their landing ring and fuse, bursts; and the sentry. Reads only the pose contract; nothing allocated per frame beyond canvas
 // calls (scratch at module scope).
-import { BRUISER, BRUISERS, BRUISER_EMPOWERED, isBruiser, isBruiserTurret } from "./bruisers.js?v=r1571-0d14eaace995";
-import { drawBeastTells } from "./beast-tells-draw.js?v=r1571-0d14eaace995";
-import { bruHeading, empBall } from "./bruiser-moves.js?v=r1571-0d14eaace995";
-import { bruiserJoints, bruPosture, BRU_BODY, BRU_JOINTS, SPINDLE_POINTS } from "./bruiser-rig.js?v=r1571-0d14eaace995";
-import { boardOf } from "./bruiser-squad.js?v=r1571-0d14eaace995";
+import { BRUISER, BRUISERS, BRUISER_EMPOWERED, isBruiser, isBruiserTurret } from "./bruisers.js?v=r1573-a97b8b318b36";
+import { drawBeastTells } from "./beast-tells-draw.js?v=r1573-a97b8b318b36";
+import { bruHeading, empBall } from "./bruiser-moves.js?v=r1573-a97b8b318b36";
+import { bruiserJoints, bruPosture, BRU_BODY, BRU_JOINTS, SPINDLE_POINTS } from "./bruiser-rig.js?v=r1573-a97b8b318b36";
+import { boardOf } from "./bruiser-squad.js?v=r1573-a97b8b318b36";
 
 const TAU = Math.PI * 2;
 export const BRUISER_ART = Object.freeze({

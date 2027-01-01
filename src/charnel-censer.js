@@ -20,13 +20,13 @@
 // Bounded: the Incense records and the smoke puffs are fixed pools made once (game.censer); nothing allocates per frame. Saved for
 // exact resume at playerRuntime.charnelCenser (savedCenser / restoreCenser, additive at schema 14): the Drop's mark clock and the
 // Incense on foes in this area (by foe id). Puffs are presentation and end on a reload.
-import { CENSER_ITEM, isCharnelCenser } from './items.js?v=r1571-0d14eaace995';
-import { remainsSowMark, remainsBurstAll, remainsCrackAll, remainsLances, remainsInReach, remainsBurstCrackAll, remainsRise } from './remains.js?v=r1571-0d14eaace995';
-import { ladderPerfect, windowOf, perfectMessage, PERFECT_BONUS } from './charge-ring.js?v=r1571-0d14eaace995';
-import { unharmablePerson } from './townsfolk.js?v=r1571-0d14eaace995';
-import { swingIndicator } from './melee-swing.js?v=r1571-0d14eaace995';
-import { golemTryForm, golemDetonate, golemSmoke, golemInReach, golemAuraMul, golemIncenseBonus, golemAttackMul, CORPSE_GOLEM } from './corpse-golem.js?v=r1571-0d14eaace995'; // the Flesh Giant (Charnel Colossus): formed by the Slam, detonated by the Lances, smoked into Wraith form
-import { tickCenserRig, censerEnd, typedRecord } from './charnel-censer-rig.js?v=r1571-0d14eaace995'; // presentation: the chain and the motion both views draw
+import { CENSER_ITEM, isCharnelCenser } from './items.js?v=r1573-a97b8b318b36';
+import { remainsSowMark, remainsBurstAll, remainsCrackAll, remainsLances, remainsInReach, remainsBurstCrackAll, remainsRise } from './remains.js?v=r1573-a97b8b318b36';
+import { ladderPerfect, windowOf, perfectMessage, PERFECT_BONUS } from './charge-ring.js?v=r1573-a97b8b318b36';
+import { unharmablePerson } from './townsfolk.js?v=r1573-a97b8b318b36';
+import { swingIndicator } from './melee-swing.js?v=r1573-a97b8b318b36';
+import { golemTryForm, golemDetonate, golemSmoke, golemInReach, golemAuraMul, golemIncenseBonus, golemAttackMul, CORPSE_GOLEM } from './corpse-golem.js?v=r1573-a97b8b318b36'; // the Flesh Giant (Charnel Colossus): formed by the Slam, detonated by the Lances, smoked into Wraith form
+import { tickCenserRig, censerEnd, typedRecord } from './charnel-censer-rig.js?v=r1573-a97b8b318b36'; // presentation: the chain and the motion both views draw
 
 const f = Object.freeze;
 export const CHARNEL_CENSER = f({
@@ -45,7 +45,7 @@ export const CHARNEL_CENSER = f({
   spin: f({ tick: .25, share: .65, stacks: 1, ring: f({ from: 1.2, to: 2.4, grow: 1.5 }), cone: f({ degrees: 100, length: 2.6, share: .75 }), move: .6, walk: .5, stun: .04, whileCharging: true }),
   // THE LADDER (weapon-arts.ts hands the charge here as it does Extinction's and Mage Master's: `presses` landed presses arm it, the hold
   // charges past `grace`; let go before `bands.small` SMALL, before `bands.full` MEDIUM, after it FULL; the full releases itself at `auto`;
-  // the perfect window is charge-ring.js?v=r1571-0d14eaace995's at the full band). `breath`: Gathered Breath's span and its longest stretch (as the staff's).
+  // the perfect window is charge-ring.js?v=r1573-a97b8b318b36's at the full band). `breath`: Gathered Breath's span and its longest stretch (as the staff's).
   ladder: f({
     presses: 3, grace: .2, bands: f({ small: .6, full: 2 }), auto: 2.8, breath: f({ span: 2, longCap: 1.6 }),
     small: f({ name: 'Charnel Burst', reach: 4.5, cooldown: 3 }), // each heap bursts at remains.ts REMAINS.burst (full 1.2, husk .6), × Incense; fizzles (charge kept) with no heap
@@ -94,7 +94,7 @@ function record(K, e) { const id = String(e.id); for (const q of K.incense) if (
 // The Incense stacks on foe `e` (0 when none).
 export function incenseOn(game, e) { const K = game?.censer; if (!K || !e) return 0; const q = record(K, e); return q && q.left > 0 ? q.stacks : 0; }
 export const foeSmoked = (game, e) => incenseOn(game, e) > 0;
-// Her corpse damage on `e`: × (1 + perStack × stacks). Only remains.js?v=r1571-0d14eaace995's corpse blows read it, never the chain.
+// Her corpse damage on `e`: × (1 + perStack × stacks). Only remains.js?v=r1573-a97b8b318b36's corpse blows read it, never the chain.
 export const corpseScale = (game, e) => (1 + C.incense.perStack * Math.min(C.incense.max, incenseOn(game, e))) * (requiemOn(game) ? C.requiem.corpse : 1) * golemAuraMul(game); // and Requiem's, and the Flesh Giant's bond (corpse-golem.ts)
 // Lays `n` stacks on `e` (capped; refreshes the time). The pool is fixed: a full pool replaces the record nearest its end.
 export function addIncense(game, e, n = 1) {

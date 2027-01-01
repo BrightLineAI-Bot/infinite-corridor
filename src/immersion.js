@@ -23,9 +23,9 @@
 // highest level bought (permanent); `level`, the one set (0 to unlocked, changed freely at any Shrine of Immersion).
 // Foes scaled under a level carry `immersionRing` (the ring they were scaled at); a saved foe restored under another level is
 // rescaled once by the ratio (game.ts retuneImmersion). Foes saved before Immersion keep what they had.
-import { regionalThreat, regionalThreatAtRing } from "./world.js?v=r1571-0d14eaace995";
-import { FAR_REALMS } from "./far-realms.js?v=r1571-0d14eaace995";
-import { hashSeed } from "./random.js?v=r1571-0d14eaace995";
+import { regionalThreat, regionalThreatAtRing } from "./world.js?v=r1573-a97b8b318b36";
+import { FAR_REALMS } from "./far-realms.js?v=r1573-a97b8b318b36";
+import { hashSeed } from "./random.js?v=r1573-a97b8b318b36";
 
 export const IMMERSION = Object.freeze({
   step: 100, // rings of threat a level (Immersion 4 at ring 600 fights as ring 1000)

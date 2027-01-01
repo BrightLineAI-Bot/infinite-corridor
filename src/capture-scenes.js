@@ -23,7 +23,7 @@
 // is already behind it (a creature caught before the scene existed), has that row marked seen, never played, so an old journey
 // loading a new build is never shown a backlog of scenes. A journey from before the record existed is reconciled the same way.
 // Pure data and rules; no DOM.
-import { HATCHLING } from "./hatchling.js?v=r1571-0d14eaace995";
+import { HATCHLING } from "./hatchling.js?v=r1573-a97b8b318b36";
 
 const f = Object.freeze;
 

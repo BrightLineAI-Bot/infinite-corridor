@@ -7,13 +7,13 @@
 // gnashJaw, gnashMane, gnashSplay, gnashWeave, gnashRear) through the standard view's own pose table (GNASH_POSES), crossfading with the
 // shared blendActs; nothing here reads attack timing or changes the game. Its quills in flight and its rocks stand up as cards
 // (drawGnashCloseFx). No per-frame closures or allocation: scratch at module scope; hypot2 in frame code.
-import { GNASH_ART, GNASH_POSES } from "./gnashmane-render.js?v=r1571-0d14eaace995";
-import { gnashRockAt } from "./gnashmane.js?v=r1571-0d14eaace995";
-import { hypot2 } from "./close-view-mesh.js?v=r1571-0d14eaace995";
+import { GNASH_ART, GNASH_POSES } from "./gnashmane-render.js?v=r1573-a97b8b318b36";
+import { gnashRockAt } from "./gnashmane.js?v=r1573-a97b8b318b36";
+import { hypot2 } from "./close-view-mesh.js?v=r1573-a97b8b318b36";
 import {
   blendActs, ACT_BLEND, defineSkeleton, createPose, resetPose, setEuler, setOffset, resolveBone, boneLocalToWorld, writeSkin, poseAnimalLeg,
   createGait, stepGait, meshBuilder, clamp01, smooth, kick, wobble, TIER_DETAIL,
-} from "./close-view-beast-rig.js?v=r1571-0d14eaace995";
+} from "./close-view-beast-rig.js?v=r1573-a97b8b318b36";
 
 const hex = (s) => parseInt(s.slice(1), 16);
 export const GNASH_RIG = Object.freeze({

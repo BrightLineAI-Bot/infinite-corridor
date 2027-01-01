@@ -25,8 +25,8 @@
 // monster-pack.ts ATTACK_MODULES), its art's sizes and colours (REND_VIEW, REND_ART) and its words. The runtime is rendhorn-moves.ts, the
 // game's hooks rendhorn-hooks.ts, the Standard View art rendhorn-render.ts (Close View shows the same drawing on its card, as the
 // Watcher's Swordsman does) and its capture scene capture-scene-rendhorn.ts.
-import { BEAST_TELL_KINDS } from "./beast-tells.js?v=r1571-0d14eaace995";
-import { QUESTING_BEAST, QB_SEA } from "./questing-tables.js?v=r1571-0d14eaace995"; // a leaf module (questing-beast.ts imports world-beasts.ts, which imports this one)
+import { BEAST_TELL_KINDS } from "./beast-tells.js?v=r1573-a97b8b318b36";
+import { QUESTING_BEAST, QB_SEA } from "./questing-tables.js?v=r1573-a97b8b318b36"; // a leaf module (questing-beast.ts imports world-beasts.ts, which imports this one)
 
 export const REND_ID = "rendhorn"; // its world-beast id (WORLD_BEASTS key) and its pack kind: stable forever (saves hold it)
 export const REND_KIND = REND_ID;
@@ -173,7 +173,7 @@ export const REND_ART = Object.freeze({
 export const REND_LORE = Object.freeze({
   met: "A brute that walks on goat's legs under a pair of torn wings, horns swept out like a held breath, a blade of black iron dragging behind it that is taller than it is. Where it has been, the air is cut, and the cuts take a long time to close.",
   deeper: "It does not chase. It opens the air in front of it and reaches through, and what it reaches for is already in its hand. Hunters who lived say the hand was cold, and the fist that came after it was not.",
-  deepest: "The old romances never say what the Questing Beast was before it was hunted, only that it was hunted forever. Read far enough and the hunt runs backwards: here is what it was before it learned to run, the shape that did the hunting before the hunt was turned round. The Corridor kept both pages.",
+  deepest: "The Questing Beast and the Rendhorn are two pages of one book, and the Corridor has kept them both. Neither page says whether it took up violence or was taken by it; only that it has never set it down.", // the last line (Tim 2027-01-01, chosen)
 });
 export const REND_EPITHET = "The Hand Through the Wound";
 

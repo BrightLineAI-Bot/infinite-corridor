@@ -11,7 +11,7 @@
 //   is stopped when its note ends and its nodes disconnected when it has. One noise buffer and one reverb impulse are
 //   built once, never per note.
 // - Muted means nothing is scheduled at all. It never reads or writes game state.
-import { SONGS, STINGERS, WINDS, stepToSemi, chordSemis, pc, MODES } from "./soundtrack-songs.js?v=r1571-0d14eaace995";
+import { SONGS, STINGERS, WINDS, stepToSemi, chordSemis, pc, MODES } from "./soundtrack-songs.js?v=r1573-a97b8b318b36";
 
 export const SOUNDTRACK = {
   lookahead: .12, interval: 25,

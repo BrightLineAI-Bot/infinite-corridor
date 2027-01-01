@@ -27,7 +27,7 @@
 // monster-pack.ts ATTACK_MODULES), LYNX_WEIGHTS, LYNX_CAPS (bounded pools), LYNX_VIEW (its art's sizes) and its Echo, Starquill
 // (STARQUILL, STARQUILL_ECHO). The runtime is lumen-lynx-moves.ts, the hooks lumen-lynx-hooks.ts, the Standard View art
 // lumen-lynx-render.ts and the Close View body close-view-beast-lynx.ts. No Math.random anywhere: every choice is hashed.
-import { BEAST_TELL_KINDS } from "./beast-tells.js?v=r1571-0d14eaace995"; // its tell pool's size (beast tells stage 2)
+import { BEAST_TELL_KINDS } from "./beast-tells.js?v=r1573-a97b8b318b36"; // its tell pool's size (beast tells stage 2)
 
 export const LYNX_KIND = "lumenLynx";
 export const LYNX_ID = "lumenLynx"; // its world-beast id (WORLD_BEASTS key), its pack kind and its Echo's id

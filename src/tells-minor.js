@@ -11,7 +11,7 @@
 // The severity: `minor` for an ordinary monster, a boss's `blow`, a big blow (ATTACK_MODULES `big`) `heavy` (the caller says which).
 //
 // Pure and self-contained: imports only the contract; nothing is saved; the scratch pool is made once and reused every frame.
-import { tellPool, layTell, clearTells, BEAST_TELL_KINDS } from "./beast-tells.js?v=r1571-0d14eaace995";
+import { tellPool, layTell, clearTells, BEAST_TELL_KINDS } from "./beast-tells.js?v=r1573-a97b8b318b36";
 
 export const MINOR_TELLS = Object.freeze({ cap: BEAST_TELL_KINDS.pack.cap, oy: BEAST_TELL_KINDS.pack.oy });
 const SCRATCH = tellPool(MINOR_TELLS.cap);

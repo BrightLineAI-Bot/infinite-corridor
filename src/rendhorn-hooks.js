@@ -10,14 +10,14 @@
 //                                        more than BEAST_SHIFT.skipBlow of its max health that carries it across asks no roll (Tim, 2027-01-01).
 //   beastShiftFrame(e, w)                each frame of a shifting beast (game.ts, the foes' loop): the rise, the ring, then it acts.
 // Its fall needs no hook of its own: the bounty and the Sigil are the world beasts'.
-import { isRendhorn, BEAST_SHIFT, REND_ID, REND_KIND, REND_PROFILE, beastShiftRollKey, beastShiftForms } from "./rendhorn.js?v=r1571-0d14eaace995";
+import { isRendhorn, BEAST_SHIFT, REND_ID, REND_KIND, REND_PROFILE, beastShiftRollKey, beastShiftForms } from "./rendhorn.js?v=r1573-a97b8b318b36";
 export { beastShiftForms };
-import { QUESTING_BEAST } from "./questing-tables.js?v=r1571-0d14eaace995";
-import { beastUnlocked } from "./world-beasts.js?v=r1571-0d14eaace995";
-import { hashSeed } from "./random.js?v=r1571-0d14eaace995";
-import { ensureTells, layTell, tickTells, clearTells } from "./beast-tells.js?v=r1571-0d14eaace995";
-import { sweepFoeFx, resetPackRuntime } from "./monster-pack.js?v=r1571-0d14eaace995";
-import { rendhornPoseDefaults, clearRendhornPools } from "./rendhorn-moves.js?v=r1571-0d14eaace995";
+import { QUESTING_BEAST } from "./questing-tables.js?v=r1573-a97b8b318b36";
+import { beastUnlocked } from "./world-beasts.js?v=r1573-a97b8b318b36";
+import { hashSeed } from "./random.js?v=r1573-a97b8b318b36";
+import { ensureTells, layTell, tickTells, clearTells } from "./beast-tells.js?v=r1573-a97b8b318b36";
+import { sweepFoeFx, resetPackRuntime } from "./monster-pack.js?v=r1573-a97b8b318b36";
+import { rendhornPoseDefaults, clearRendhornPools } from "./rendhorn-moves.js?v=r1573-a97b8b318b36";
 
 export const liveRendhorn = (game) => { for (const e of game?.enemies || []) if (isRendhorn(e) && !e.dead && e.hp > 0) return e; return null; };
 function holder(game, id) { for (const e of game?.enemies || []) if (isRendhorn(e) && e.id === id && !e.dead && e.rhRun?.hold?.on) return e; return null; }

@@ -3,66 +3,66 @@
 // pages) and World (openWorld, openJournal, the Chronicle, Regions, Lore with the Reciter's Tome and how-to pages, the Map key, the
 // Bestiary and a creature's page, with CODEX and the lore tables they draw on). The pure helpers are in atlas-view.ts
 // (QUEST_PAGE, WORLD_PAGE, BESTIARY). questPointed, questPoint and questTrackedOther stay in main.ts with the compass's guidance.
-import { surveyorComplete, SURVEYOR, SURVEYOR_NOTES } from "./surveyor.js?v=r1571-0d14eaace995";
-import { DAMAGE_REDUCTION } from "./stages.js?v=r1571-0d14eaace995"; // the resistance curve's soft cap and cap, shown as they are
-import { ensureMarginalia, MARGINALIA } from "./marginalia.js?v=r1571-0d14eaace995";
-import { drawPentagonSigilIcon, drawWaymarkIcon, drawCreatureFigure } from "./renderer.js?v=r1571-0d14eaace995";
-import { closeViewLookSet } from "./close-view.js?v=r1571-0d14eaace995";
-import { syncCharacterStats } from "./game.js?v=r1571-0d14eaace995";
-import { VISCERA_GUIDE, visceraGuide } from "./skylands.js?v=r1571-0d14eaace995";
-import { RELIC_LEADS, relicKindsFound, hunterProgress, RELIC_HUNTER, guideOf, RELIC_HUNT, LEAD_VIEW, leadView, setLeadView } from "./relic-hunter.js?v=r1571-0d14eaace995";
-import { regionWords, regionStatus } from "./region-leads.js?v=r1571-0d14eaace995";
-import { relicPickList, pickRelicHunt, relicHuntNow, relicCatalogue } from "./relic-hunter-run.js?v=r1571-0d14eaace995"; // 2026-12-21: the relic hunt picker; 2026-12-23: the hunt in one place
-import { calcineLeads } from "./calcine.js?v=r1571-0d14eaace995";
-import { rescueGuidance, HATCHLING } from "./hatchling.js?v=r1571-0d14eaace995";
-import { CREATURE_TRAITS } from "./combat.js?v=r1571-0d14eaace995";
-import { PACK_KINDS, MONSTER_PACK, ATTACK_MODULES, MOVEMENT_MODES, BRAINS, isPackKind } from "./monster-pack.js?v=r1571-0d14eaace995";
-import { scaledGearNames } from "./items.js?v=r1571-0d14eaace995";
-import { ROOF_KINDS, ROOF_DWELLERS } from "./roof-dwellers.js?v=r1571-0d14eaace995";
-import { farQuestInfo } from "./far-realms.js?v=r1571-0d14eaace995";
-import { drawPackFigure } from "./monster-render.js?v=r1571-0d14eaace995";
-import { hashSeed } from "./random.js?v=r1571-0d14eaace995";
-import { ensureReciters, libraryBooks, setReciterMode, resetReciter } from "./travelers.js?v=r1571-0d14eaace995";
-import { compendium, howToPage } from "./progression.js?v=r1571-0d14eaace995";
-import { milestonesUnderWay } from "./world-routes.js?v=r1571-0d14eaace995";
-import { THREAD_REWARDS, SEEDED_IDS, carrierOf, threadReward, storyWithheld, QUESTS } from "./quests.js?v=r1571-0d14eaace995";
-import { deedsKnown } from "./hidden-deeds.js?v=r1571-0d14eaace995";
-import { questLeads } from "./quest-places.js?v=r1571-0d14eaace995";
-import { rumourLeads } from "./leads.js?v=r1571-0d14eaace995";
-import { ARCANA_UNLOCKS, arcanaHas, READING_ORDER, inArcanaHome, READINGS, ensureLore, bookProgress, readingKnown } from "./lore.js?v=r1571-0d14eaace995";
-import { MAP_KEY, MAP_KEY_GROUPS, MAP_KEY_ICON, drawMapKeyIcon } from "./atlas-view.js?v=r1571-0d14eaace995"; // World → Map key (2026-12-18)
-import { QUEST_PAGE, questKind, questWhere, questGroups, questTabsShown, questTabPick, questTracked, WORLD_PAGE, worldTabPick, questModeOf, worldModeOf, journalSection, atlasPlaces, ATLAS_ZOOM, bestiaryRow, portraitCrop, BESTIARY, bestiaryCategories, bestiaryCounts, bestiaryKeeps, bestiaryGroups, bestiaryLine, bestiaryKillLine, MENU_SEEN, menuNew, questSeenKey, storySeenKey } from "./atlas-view.js?v=r1571-0d14eaace995";
-import { GLIMPSE_ORDER, glimpseAllowed, witnessedGlimpses, GLIMPSES } from "./glimpses.js?v=r1571-0d14eaace995";
-import { RESEARCH, bestiaryLoreTiers, bestiaryPlainLine, bestiaryMoves, bestiaryNature, bestiaryDeep, researchGreat, researchKills, researchRank, researchNext } from "./bestiary-lore.js?v=r1571-0d14eaace995"; // the Bestiary's lore and research ranks
-import { paintRule } from "./glimpse-render.js?v=r1571-0d14eaace995";
-import { CAPTURE_SCENES, captureScenesOf, seenCaptureScenes } from "./capture-scenes.js?v=r1571-0d14eaace995"; // the capture scenes seen: replayed from the Bestiary
-import { HUNTS, activeHunt, huntBoardOpen, huntDetail, huntGate, huntPin, huntName, huntable } from "./hunts.js?v=r1571-0d14eaace995"; // the hunt board: its lead on the Quests page, and posting from a creature's page
-import { eldersHeard, elderProgress, ruleRows } from "./elders.js?v=r1571-0d14eaace995";
-import { trioTomeBook } from "./infinite-trio.js?v=r1571-0d14eaace995"; // the Infinite Trio (2026-12-29)
-import { questingBeastHoldNote } from "./questing-beast.js?v=r1571-0d14eaace995";
-import { ensureFarArray, relaysUntilReturn, piecesToUnlock, relaysUntilMove, LISTENER_CYCLE, piecesNeeded, BOONS, relayLean, listenerForm, listenerCycle, LISTENER_RETURN, chooseBoon, chooseEnding } from "./far-array.js?v=r1571-0d14eaace995";
-import { sceneDefinition, replayableScenes } from "./scenes.js?v=r1571-0d14eaace995";
-import { chooseWatcherBoon } from "./watcher-fight.js?v=r1571-0d14eaace995"; import { watcherBoonLine } from "./watcher-depth.js?v=r1571-0d14eaace995";
-import { watcherTabShown, WATCHER_ARC, watcherKeyOwed, watcherKeyStatus, uncutKey, watcherEntries, watcherScenesWitnessed, watcherBeatsOwed, watcherBeat, watcherWatermarked } from "./watcher-arc.js?v=r1571-0d14eaace995";
-import { watcherLead } from "./watcher-gate.js?v=r1571-0d14eaace995";
-import { storyMenuTitle, witnessedTheatreEntries } from "./pixel-story.js?v=r1571-0d14eaace995";
-import { compassChoiceIs } from "./types.js?v=r1571-0d14eaace995";
-import { inscriptionsRead, PENTAGON_LORE } from "./pentagon.js?v=r1571-0d14eaace995";
-import { ECHOES } from "./echoes.js?v=r1571-0d14eaace995";
-import { crownTomeBook } from "./crown-finale.js?v=r1571-0d14eaace995";
-import { ensureLattice, latticeCountLine, latticeOpen, latticeWhy } from "./transit-lattice.js?v=r1571-0d14eaace995";
-import { journalOnce, chronicleLines, journalDisplayEntries } from "./interactions.js?v=r1571-0d14eaace995";
-import { retiredJournalEntry } from "./townsfolk.js?v=r1571-0d14eaace995";
-import { bellsRung, BELLS, BELL_GLIMPSES, BELL_FINAL } from "./bells.js?v=r1571-0d14eaace995";
-import { pagesFound, TORN_PAGES, PAGE_TEXT, PAGES_FINAL, PAGE_EYELID } from "./torn-pages.js?v=r1571-0d14eaace995";
-import { THREADS, threadFound, arcanaUnlockFrom, THREAD_ORDER, arcanaProgress, threadsStarted } from "./threads.js?v=r1571-0d14eaace995";
-import { trailLeads } from "./thread-trails.js?v=r1571-0d14eaace995";
-import { secondNext, SECOND_WAYFARER, secondFound, secondBegun, SECOND_FOOTPRINTS, secondTraceText, SECOND_SIGHTINGS, SECOND_ENDING } from "./second-wayfarer.js?v=r1571-0d14eaace995";
-import { ilseMet, ILSE_MEETINGS } from "./ilse.js?v=r1571-0d14eaace995";
-import { provingGroundAccess } from "./proving-ground-handoff.js?v=r1571-0d14eaace995";
-import { yardOffer, TRAINING_YARD, yardSetup, yardRequest } from "./training-yard.js?v=r1571-0d14eaace995";
-import { tabRowHints, menuTabs, rememberMenuTab, markSection, fillSectionHead, SPIDER_NAME, MATERIAL_WORDS, infoFold, newMark, seenNow, listSearch, jumpChips } from "./menu-shell.js?v=r1571-0d14eaace995";
-// main.js?v=r1571-0d14eaace995's own names, and the other menus', bound once by main.ts (bindMenus), before any panel can open. They are
+import { surveyorComplete, SURVEYOR, SURVEYOR_NOTES } from "./surveyor.js?v=r1573-a97b8b318b36";
+import { DAMAGE_REDUCTION } from "./stages.js?v=r1573-a97b8b318b36"; // the resistance curve's soft cap and cap, shown as they are
+import { ensureMarginalia, MARGINALIA } from "./marginalia.js?v=r1573-a97b8b318b36";
+import { drawPentagonSigilIcon, drawWaymarkIcon, drawCreatureFigure } from "./renderer.js?v=r1573-a97b8b318b36";
+import { closeViewLookSet } from "./close-view.js?v=r1573-a97b8b318b36";
+import { syncCharacterStats } from "./game.js?v=r1573-a97b8b318b36";
+import { VISCERA_GUIDE, visceraGuide } from "./skylands.js?v=r1573-a97b8b318b36";
+import { RELIC_LEADS, relicKindsFound, hunterProgress, RELIC_HUNTER, guideOf, RELIC_HUNT, LEAD_VIEW, leadView, setLeadView } from "./relic-hunter.js?v=r1573-a97b8b318b36";
+import { regionWords, regionStatus } from "./region-leads.js?v=r1573-a97b8b318b36";
+import { relicPickList, pickRelicHunt, relicHuntNow, relicCatalogue } from "./relic-hunter-run.js?v=r1573-a97b8b318b36"; // 2026-12-21: the relic hunt picker; 2026-12-23: the hunt in one place
+import { calcineLeads } from "./calcine.js?v=r1573-a97b8b318b36";
+import { rescueGuidance, HATCHLING } from "./hatchling.js?v=r1573-a97b8b318b36";
+import { CREATURE_TRAITS } from "./combat.js?v=r1573-a97b8b318b36";
+import { PACK_KINDS, MONSTER_PACK, ATTACK_MODULES, MOVEMENT_MODES, BRAINS, isPackKind } from "./monster-pack.js?v=r1573-a97b8b318b36";
+import { scaledGearNames } from "./items.js?v=r1573-a97b8b318b36";
+import { ROOF_KINDS, ROOF_DWELLERS } from "./roof-dwellers.js?v=r1573-a97b8b318b36";
+import { farQuestInfo } from "./far-realms.js?v=r1573-a97b8b318b36";
+import { drawPackFigure } from "./monster-render.js?v=r1573-a97b8b318b36";
+import { hashSeed } from "./random.js?v=r1573-a97b8b318b36";
+import { ensureReciters, libraryBooks, setReciterMode, resetReciter } from "./travelers.js?v=r1573-a97b8b318b36";
+import { compendium, howToPage } from "./progression.js?v=r1573-a97b8b318b36";
+import { milestonesUnderWay } from "./world-routes.js?v=r1573-a97b8b318b36";
+import { THREAD_REWARDS, SEEDED_IDS, carrierOf, threadReward, storyWithheld, QUESTS } from "./quests.js?v=r1573-a97b8b318b36";
+import { deedsKnown } from "./hidden-deeds.js?v=r1573-a97b8b318b36";
+import { questLeads } from "./quest-places.js?v=r1573-a97b8b318b36";
+import { rumourLeads } from "./leads.js?v=r1573-a97b8b318b36";
+import { ARCANA_UNLOCKS, arcanaHas, READING_ORDER, inArcanaHome, READINGS, ensureLore, bookProgress, readingKnown } from "./lore.js?v=r1573-a97b8b318b36";
+import { MAP_KEY, MAP_KEY_GROUPS, MAP_KEY_ICON, drawMapKeyIcon } from "./atlas-view.js?v=r1573-a97b8b318b36"; // World → Map key (2026-12-18)
+import { QUEST_PAGE, questKind, questWhere, questGroups, questTabsShown, questTabPick, questTracked, WORLD_PAGE, worldTabPick, questModeOf, worldModeOf, journalSection, atlasPlaces, ATLAS_ZOOM, bestiaryRow, portraitCrop, BESTIARY, bestiaryCategories, bestiaryCounts, bestiaryKeeps, bestiaryGroups, bestiaryLine, bestiaryKillLine, MENU_SEEN, menuNew, questSeenKey, storySeenKey } from "./atlas-view.js?v=r1573-a97b8b318b36";
+import { GLIMPSE_ORDER, glimpseAllowed, witnessedGlimpses, GLIMPSES } from "./glimpses.js?v=r1573-a97b8b318b36";
+import { RESEARCH, bestiaryLoreTiers, bestiaryPlainLine, bestiaryMoves, bestiaryNature, bestiaryDeep, researchGreat, researchKills, researchRank, researchNext } from "./bestiary-lore.js?v=r1573-a97b8b318b36"; // the Bestiary's lore and research ranks
+import { paintRule } from "./glimpse-render.js?v=r1573-a97b8b318b36";
+import { CAPTURE_SCENES, captureScenesOf, seenCaptureScenes } from "./capture-scenes.js?v=r1573-a97b8b318b36"; // the capture scenes seen: replayed from the Bestiary
+import { HUNTS, activeHunt, huntBoardOpen, huntDetail, huntGate, huntPin, huntName, huntable } from "./hunts.js?v=r1573-a97b8b318b36"; // the hunt board: its lead on the Quests page, and posting from a creature's page
+import { eldersHeard, elderProgress, ruleRows } from "./elders.js?v=r1573-a97b8b318b36";
+import { trioTomeBook } from "./infinite-trio.js?v=r1573-a97b8b318b36"; // the Infinite Trio (2026-12-29)
+import { questingBeastHoldNote } from "./questing-beast.js?v=r1573-a97b8b318b36";
+import { ensureFarArray, relaysUntilReturn, piecesToUnlock, relaysUntilMove, LISTENER_CYCLE, piecesNeeded, BOONS, relayLean, listenerForm, listenerCycle, LISTENER_RETURN, chooseBoon, chooseEnding } from "./far-array.js?v=r1573-a97b8b318b36";
+import { sceneDefinition, replayableScenes } from "./scenes.js?v=r1573-a97b8b318b36";
+import { chooseWatcherBoon } from "./watcher-fight.js?v=r1573-a97b8b318b36"; import { watcherBoonLine } from "./watcher-depth.js?v=r1573-a97b8b318b36";
+import { watcherTabShown, WATCHER_ARC, watcherKeyOwed, watcherKeyStatus, uncutKey, watcherEntries, watcherScenesWitnessed, watcherBeatsOwed, watcherBeat, watcherWatermarked } from "./watcher-arc.js?v=r1573-a97b8b318b36";
+import { watcherLead } from "./watcher-gate.js?v=r1573-a97b8b318b36";
+import { storyMenuTitle, witnessedTheatreEntries } from "./pixel-story.js?v=r1573-a97b8b318b36";
+import { compassChoiceIs } from "./types.js?v=r1573-a97b8b318b36";
+import { inscriptionsRead, PENTAGON_LORE } from "./pentagon.js?v=r1573-a97b8b318b36";
+import { ECHOES } from "./echoes.js?v=r1573-a97b8b318b36";
+import { crownTomeBook } from "./crown-finale.js?v=r1573-a97b8b318b36";
+import { ensureLattice, latticeCountLine, latticeOpen, latticeWhy } from "./transit-lattice.js?v=r1573-a97b8b318b36";
+import { journalOnce, chronicleLines, journalDisplayEntries } from "./interactions.js?v=r1573-a97b8b318b36";
+import { retiredJournalEntry } from "./townsfolk.js?v=r1573-a97b8b318b36";
+import { bellsRung, BELLS, BELL_GLIMPSES, BELL_FINAL } from "./bells.js?v=r1573-a97b8b318b36";
+import { pagesFound, TORN_PAGES, PAGE_TEXT, PAGES_FINAL, PAGE_EYELID } from "./torn-pages.js?v=r1573-a97b8b318b36";
+import { THREADS, threadFound, arcanaUnlockFrom, THREAD_ORDER, arcanaProgress, threadsStarted } from "./threads.js?v=r1573-a97b8b318b36";
+import { trailLeads } from "./thread-trails.js?v=r1573-a97b8b318b36";
+import { secondNext, SECOND_WAYFARER, secondFound, secondBegun, SECOND_FOOTPRINTS, secondTraceText, SECOND_SIGHTINGS, SECOND_ENDING } from "./second-wayfarer.js?v=r1573-a97b8b318b36";
+import { ilseMet, ILSE_MEETINGS } from "./ilse.js?v=r1573-a97b8b318b36";
+import { provingGroundAccess } from "./proving-ground-handoff.js?v=r1573-a97b8b318b36";
+import { yardOffer, TRAINING_YARD, yardSetup, yardRequest } from "./training-yard.js?v=r1573-a97b8b318b36";
+import { tabRowHints, menuTabs, rememberMenuTab, markSection, fillSectionHead, SPIDER_NAME, MATERIAL_WORDS, infoFold, newMark, seenNow, listSearch, jumpChips } from "./menu-shell.js?v=r1573-a97b8b318b36";
+// main.js?v=r1573-a97b8b318b36's own names, and the other menus', bound once by main.ts (bindMenus), before any panel can open. They are
 // constants and functions; the few values that change after load are read through `live` (main.ts).
 let uiButton, ctl, save, game, journal, settings, $, pausePanel, atlas, mapView, rememberGuidance, chooseGuidance,
   objectiveList, questPointed, questPoint, questTrackedOther, persist, pauseForOverlay, live, noteError, playGlimpse,
@@ -404,7 +404,7 @@ function renderSecondArc(out){
 // not yet found is never named, only counted in its group's dots. Each known one opens to its hint, how-to and where it came from.
 function renderTaught(out){
   const c=compendium(save),line=(cls,text)=>{const p=document.createElement("p");p.className=cls;p.textContent=text;return p};
-  out.append(Object.assign(uiButton("← The Reciter's Tome",()=>openJournal("tome")),{className:"menu-back"})); // menus phase 7: a way back closes (main.js?v=r1571-0d14eaace995's cue)
+  out.append(Object.assign(uiButton("← The Reciter's Tome",()=>openJournal("tome")),{className:"menu-back"})); // menus phase 7: a way back closes (main.js?v=r1573-a97b8b318b36's cue)
   const h=document.createElement("h3");h.textContent=c.title;out.append(h);
   const find=listSearch("taught",out,{rows:".arcana-card > details",groups:".arcana-card",label:"Search what the Corridor taught you",placeholder:"Search abilities",none:"Nothing you know goes by those words."}),jumps=[];out.append(find); // menus phase 7: a search, and a jump to each group
   const pace=line("options-note compendium-pace","");const b=document.createElement("strong");b.textContent="Pace. ";pace.append(b,c.paceText);out.append(pace);if(c.mode)out.append(line("options-note",`Progression: ${c.mode.name}. Switch it in Options → Journeys.`));
@@ -828,7 +828,7 @@ function renderCreaturePage(out,id){
   if(FIELD_PAINTED.has(id)){const b=uiButton("Full painting",()=>openCreatureViewer(id,r.name,ELITE_PORTRAITS[id]||CREATURE_PORTRAITS[id],!!ELITE_PORTRAITS[id]));b.className="creature-full";page.append(b)}
   page.append(plain);
   { const seen=captureScenesOf(kind).filter((k)=>save.captureScenes?.seen?.includes(k)); if(seen.length){const sh=document.createElement("h4"),box=document.createElement("section");sh.textContent="Scenes";box.className="creature-scenes settings-grid";box.append(sh);for(const k of seen)box.append(uiButton(CAPTURE_SCENES[k].title,()=>playCaptureReplay(k,`world:bestiary:${id}`)));page.append(box)} } // capture scenes seen for this beast, to watch again
-  const extra={met:ROOF_KINDS.includes(id)?[ROOF_DWELLERS.codex]:[],deeper:PENTAGON_LORE.vent[id]?[PENTAGON_LORE.vent[id]]:[]},tiers=bestiaryLoreTiers(kind,rank,bestiaryDeep(save),extra);
+  const extra={met:ROOF_KINDS.includes(id)?[ROOF_DWELLERS.codex]:[],deeper:PENTAGON_LORE.vent[id]?[PENTAGON_LORE.vent[id]]:[],gated:save},tiers=bestiaryLoreTiers(kind,rank,bestiaryDeep(save),extra);
   if(tiers.length){const lh=document.createElement("h4"),box=document.createElement("section");lh.textContent="Lore";box.className="creature-lore";box.append(lh);for(const t of tiers){const p=document.createElement("p");p.className=t.text?`lore-tier lore-${t.tier}`:"lore-tier lore-locked options-note";p.textContent=t.text||t.hint;box.append(p)}page.append(box)}
   const moves=pack?bestiaryMoves(save,id,rank):[];
   if(moves.length){const mh=document.createElement("h4"),ul=document.createElement("ul");mh.textContent="Moves";ul.className="creature-moves";for(const m of moves){const li=document.createElement("li"),n=document.createElement("strong");if(m.unseen){li.className="move-unseen";n.textContent=RESEARCH.hints.unseen;li.append(n);ul.append(li);continue}n.textContent=m.name;li.append(n);if(m.text)li.append(` · ${m.text}`);if(m.detail){const d=document.createElement("small");d.className="move-detail";d.textContent=m.detail;li.append(d)}ul.append(li)}page.append(mh,ul)}

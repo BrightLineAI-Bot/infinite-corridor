@@ -19,13 +19,13 @@
 // layers; under Reduced Motion and Safe Mode (`calm`) every shot holds one still (wings spread, the furrow cut, the fist out), no shake.
 // Bounded: the backdrops painted once and shared, each body painting within PAINT.maxArea and its own build step (a generator that
 // yields after each painting); deterministic (constants and the engine's value noise only).
-import { PAINT, bodyActor, paintMasses, blank, gridSprite } from "./capture-scene-paint.js?v=r1571-0d14eaace995";
-import * as PAINTER from "./capture-scene-paint.js?v=r1571-0d14eaace995";
-import { smokeOf } from "./capture-scene-art-3.js?v=r1571-0d14eaace995";
-import { seqOf, nameCaption, showAt } from "./capture-scene-kit.js?v=r1571-0d14eaace995";
-import { vnoise } from "./pixel-scene.js?v=r1571-0d14eaace995";
-import { REND_NAME, REND_VIEW } from "./rendhorn.js?v=r1571-0d14eaace995";
-import { REND_LOOK } from "./rendhorn-render.js?v=r1571-0d14eaace995";
+import { PAINT, bodyActor, paintMasses, blank, gridSprite } from "./capture-scene-paint.js?v=r1573-a97b8b318b36";
+import * as PAINTER from "./capture-scene-paint.js?v=r1573-a97b8b318b36";
+import { smokeOf } from "./capture-scene-art-3.js?v=r1573-a97b8b318b36";
+import { seqOf, nameCaption, showAt } from "./capture-scene-kit.js?v=r1573-a97b8b318b36";
+import { vnoise } from "./pixel-scene.js?v=r1573-a97b8b318b36";
+import { REND_NAME, REND_VIEW } from "./rendhorn.js?v=r1573-a97b8b318b36";
+import { REND_LOOK } from "./rendhorn-render.js?v=r1573-a97b8b318b36";
 
 const f = Object.freeze;
 // This module's own per-pixel passes, in the painter's work count where the painter keeps one (the build budget).

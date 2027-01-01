@@ -24,9 +24,9 @@
 // cooldown, seen, bus: null | { id, gx, gy, hx, hy, left, sec, wp, wait, legs, mapped, plan, gems, yaw, at }, stain: null | {...} }.
 // `gx`/`gy` are world coordinates in tiles (section rx covers gx in [rx*32, rx*32+32)), of the point under the cab's front axle.
 // Pure: no DOM, no game import. Numbers live in the tables below.
-import { hashSeed } from "./random.js?v=r1571-0d14eaace995";
-import { hypot2 } from "./close-view-mesh.js?v=r1571-0d14eaace995";
-import { ensureBloodstorm } from "./bloodstorm.js?v=r1571-0d14eaace995"; // the Bloodstorm's owned and on flags live on save.bloodBus.storm // Math.hypot boxes its arguments (phone-perf-audit)
+import { hashSeed } from "./random.js?v=r1573-a97b8b318b36";
+import { hypot2 } from "./close-view-mesh.js?v=r1573-a97b8b318b36";
+import { ensureBloodstorm } from "./bloodstorm.js?v=r1573-a97b8b318b36"; // the Bloodstorm's owned and on flags live on save.bloodBus.storm // Math.hypot boxes its arguments (phone-perf-audit)
 
 const f = Object.freeze;
 export const SECTION = 32;

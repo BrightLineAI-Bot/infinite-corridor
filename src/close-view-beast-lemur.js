@@ -7,10 +7,10 @@
 // pale seam at the join; a lent pair is hidden on its owner (its bones shrunk away) and drawn by the wearer; a pair in the air is laid by
 // the rig on its owner along its flight. Meshes are built once per (coat, borrowed coat, tier) and cached; a frame writes only the
 // bones. No allocation per frame.
-import { LEMUR_LOOKS } from "./lemurs.js?v=r1571-0d14eaace995";
-import { lemurHeading } from "./lemur-moves.js?v=r1571-0d14eaace995";
-import { lemurJoints, lemurShows, lemurFlyLocal, lemurSpearLocal, lemurPieceScale, LEM_BODY, LEM_JOINTS, LEM_GROUPS } from "./lemur-rig.js?v=r1571-0d14eaace995";
-import { defineSkeleton, createPose, resetPose, setWorldAxes, resolveBone, writeSkin, meshBuilder, clamp01, TIER_DETAIL } from "./close-view-beast-rig.js?v=r1571-0d14eaace995";
+import { LEMUR_LOOKS } from "./lemurs.js?v=r1573-a97b8b318b36";
+import { lemurHeading } from "./lemur-moves.js?v=r1573-a97b8b318b36";
+import { lemurJoints, lemurShows, lemurFlyLocal, lemurSpearLocal, lemurPieceScale, LEM_BODY, LEM_JOINTS, LEM_GROUPS } from "./lemur-rig.js?v=r1573-a97b8b318b36";
+import { defineSkeleton, createPose, resetPose, setWorldAxes, resolveBone, writeSkin, meshBuilder, clamp01, TIER_DETAIL } from "./close-view-beast-rig.js?v=r1573-a97b8b318b36";
 
 const hex = (s) => parseInt(s.slice(1), 16);
 const B0 = LEM_BODY;

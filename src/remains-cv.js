@@ -5,7 +5,7 @@
 // order under a per-tier triangle budget (as rampart-staff-cv.ts does), and the writer into Close View's model stream. The Charnel
 // Censer's own effects (charnel-censer-cv.ts) add theirs to the same pool after these (remainsCvPut). Nothing here allocates per frame.
 // Reduced motion holds every spin still and uses fewer slots.
-import { REMAINS as R, REMAINS_KINDS as KIND } from './remains.js?v=r1571-0d14eaace995';
+import { REMAINS as R, REMAINS_KINDS as KIND } from './remains.js?v=r1573-a97b8b318b36';
 
 const f = Object.freeze;
 const hexRgb = (h) => { const n = parseInt(String(h).slice(1), 16); return [(n >> 16 & 255) / 255, (n >> 8 & 255) / 255, (n & 255) / 255]; };

@@ -7,10 +7,10 @@
 // over it). Killed mid-scene (the page unloaded), it was never marked seen and is still queued: it plays again, whole, at the next
 // calm moment. Reduced Motion or Safe Mode: the calm sequence, drawn one still a shot. The player runs on its own animation frames
 // and stops with the scene: nothing outlives it.
-import { CAPTURE_SCENE, CAPTURE_SCENES, sweepCaptureScenes, nextCaptureScene, finishCaptureScene, captureFelling, SCENE_PACE, CAPTURE_RECALL, capturePlaceSeen, nextPacedScene, captureRecalled, capturePacePlayed } from "./capture-scenes.js?v=r1571-0d14eaace995";
-import { captureSequence, prepareCaptureSequence } from "./capture-scene-art.js?v=r1571-0d14eaace995";
-import { createScenePlayer } from "./pixel-scene.js?v=r1571-0d14eaace995";
-import { fitCanvas } from "./pixel-story.js?v=r1571-0d14eaace995";
+import { CAPTURE_SCENE, CAPTURE_SCENES, sweepCaptureScenes, nextCaptureScene, finishCaptureScene, captureFelling, SCENE_PACE, CAPTURE_RECALL, capturePlaceSeen, nextPacedScene, captureRecalled, capturePacePlayed } from "./capture-scenes.js?v=r1573-a97b8b318b36";
+import { captureSequence, prepareCaptureSequence } from "./capture-scene-art.js?v=r1573-a97b8b318b36";
+import { createScenePlayer } from "./pixel-scene.js?v=r1573-a97b8b318b36";
+import { fitCanvas } from "./pixel-story.js?v=r1573-a97b8b318b36";
 
 // `prepMs`: how long a frame may spend painting the next scene while play is calm (painted scenes build in steps).
 // `buildOver`: s the wait may run on past its end while the scene is still painting, a slice a frame (so a slow phone never stalls

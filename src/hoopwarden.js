@@ -35,8 +35,8 @@
 // e.hoopSpokesOut (spokes away from the wheel), e.hoopFx (the pools; its clock), e.hoopFx.rings (its three inner rings: `which` 0 the
 // upright ring, 1 the tilted, 2 the core; `state` "seat" on the body (drifting apart by `u` in a windup), "fly" or "lash" away from it;
 // `x, y` where it is, `roll` how far it has rolled, `ang` a lashed ring's bearing from the hub).
-import { hashSeed } from "./random.js?v=r1571-0d14eaace995";
-import { crocGround, LESSER_BEASTS } from "./croc-burrow.js?v=r1571-0d14eaace995";
+import { hashSeed } from "./random.js?v=r1573-a97b8b318b36";
+import { crocGround, LESSER_BEASTS } from "./croc-burrow.js?v=r1573-a97b8b318b36";
 
 const TAU = Math.PI * 2;
 export const HOOP_KIND = "hoopwarden";
@@ -210,7 +210,7 @@ export function resetHoopRuntime(e) {
 }
 
 // ---------------------------------------------------------------- its power
-// `v`: its base { hp, damage } (HOOP.vitals); `ring`: its ground's ring (HOOP.early); game.js?v=r1571-0d14eaace995's regional scaling takes it from there.
+// `v`: its base { hp, damage } (HOOP.vitals); `ring`: its ground's ring (HOOP.early); game.js?v=r1573-a97b8b318b36's regional scaling takes it from there.
 export const hoopEarly = (ring) => 1 + (HOOP.early.hp - 1) * Math.max(0, 1 - Math.max(0, Number(ring) || 0) / HOOP.early.until);
 export function tuneHoop(c, v = HOOP.vitals, ring = HOOP.early.until) {
   const P = HOOP.profile, hp = Math.max(1, Math.round((Number(v?.hp) || 1) * hoopEarly(ring))), damage = Math.max(1, Math.round(Number(v?.damage) || 1));

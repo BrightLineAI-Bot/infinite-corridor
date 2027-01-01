@@ -46,9 +46,9 @@
 //    hand, his marks, lava and orbs are not kept (as the hunted Rendhorn's: resetRendhornRuntime).
 // 7. REDUCED MOTION or safe mode: he fades in where he lands and fades out where he stands, no flight, no shake; his drawing holds still
 //    (rendhorn-render.ts `quiet`).
-import { REND_KIND, REND_ID, REND_NAME, REND, isRendhorn, beastShiftForms } from "./rendhorn.js?v=r1571-0d14eaace995";
-import { rendhornFrame, rendhornPools, rendhornPoseDefaults, resetRendhornRuntime, rendhornRunOf, clearRendhornPools } from "./rendhorn-moves.js?v=r1571-0d14eaace995";
-import { hashSeed } from "./random.js?v=r1571-0d14eaace995";
+import { REND_KIND, REND_ID, REND_NAME, REND, isRendhorn, beastShiftForms } from "./rendhorn.js?v=r1573-a97b8b318b36";
+import { rendhornFrame, rendhornPools, rendhornPoseDefaults, resetRendhornRuntime, rendhornRunOf, clearRendhornPools } from "./rendhorn-moves.js?v=r1573-a97b8b318b36";
+import { hashSeed } from "./random.js?v=r1573-a97b8b318b36";
 
 // ---------------------------------------------------------------- the numbers (every one here, for tuning after a phone try)
 export const REND_CALL = Object.freeze({

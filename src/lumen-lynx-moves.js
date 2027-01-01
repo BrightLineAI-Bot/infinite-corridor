@@ -18,9 +18,9 @@
 // sight in the sky), e.lnxFaceA (a world angle), e.lnxGait (tiles walked, for the stride), e.lnxBeam (0 none, 1 the Twin Gaze, 2 Lumen
 // Breath), e.lnxBeamA / e.lnxBeamB (its beams' world angles), e.lnxBeamOn (0..1 aiming, firing), e.lnxBeamX / e.lnxBeamY (where they
 // start). The images, quills, meteors, marks, bursts and streak are e.lnxFx's.
-import { hashSeed } from "./random.js?v=r1571-0d14eaace995";
-import { ensureTells, layTell, tickTells, clearTells } from "./beast-tells.js?v=r1571-0d14eaace995";
-import { LYNX, LYNX_ATTACKS, LYNX_CAPS, LYNX_WEIGHTS, LYNX_CHOSEN, isLynx } from "./lumen-lynx.js?v=r1571-0d14eaace995";
+import { hashSeed } from "./random.js?v=r1573-a97b8b318b36";
+import { ensureTells, layTell, tickTells, clearTells } from "./beast-tells.js?v=r1573-a97b8b318b36";
+import { LYNX, LYNX_ATTACKS, LYNX_CAPS, LYNX_WEIGHTS, LYNX_CHOSEN, isLynx } from "./lumen-lynx.js?v=r1573-a97b8b318b36";
 
 const TAU = Math.PI * 2, U = LYNX, A_ = (id) => LYNX_ATTACKS[id];
 const hyp = (x, y) => Math.sqrt(x * x + y * y);
@@ -93,7 +93,7 @@ function toward(e, w, tx, ty, speed, dt) { const dx = tx - e.x, dy = ty - e.y, d
 function runLength(w, x, y, a, len) { if (!w.open) return len; const c = Math.cos(a), s = Math.sin(a); for (let u = .5; u <= len; u += .5) { const px = x + c * u, py = y + s * u, lo = U.move.inset; if (px < lo || py < lo || px > SZ.W - 1 - lo || py > SZ.H - 1 - lo || !w.open(px, py)) return Math.max(0, u - .5); } return len; }
 
 // ---------------------------------------------------------------- every frame
-// True when its frame is spent (always, but for a retreat with somewhere to go: then monster-pack.js?v=r1571-0d14eaace995's fleeStep carries it home).
+// True when its frame is spent (always, but for a retreat with somewhere to go: then monster-pack.js?v=r1573-a97b8b318b36's fleeStep carries it home).
 export function lynxFrame(e, s, w) {
   const dt = Number(w.dt) || 0; if (!(dt > 0)) return true;
   const Fx = lynxPools(e), r = lynxRunOf(e), p = w.player; SZ.W = Number(w.width) || 32; SZ.H = Number(w.height) || SZ.W; Fx.clock += dt;
@@ -296,7 +296,7 @@ function tickPools(e, r, Fx, w, T, dt) {
       if (!e.dead && T?.hp > 0 && Fx.metHits < B.meteorHits && hyp(T.x - m.x, T.y - m.y) <= B.meteorRadius) { Fx.metHits++; hurt(e, w, "lnxMeteor"); } }
     if (m.fell && m.t >= m.total + .35) m.on = false; }
 }
-// Its death sweep (also for monster-pack.js?v=r1571-0d14eaace995's death frame, when a fallen foe's effects are swept): every pool emptied, no move, beams off,
+// Its death sweep (also for monster-pack.js?v=r1573-a97b8b318b36's death frame, when a fallen foe's effects are swept): every pool emptied, no move, beams off,
 // on the ground and seen. Idempotent; allocates nothing.
 export function lynxDeathSweep(e) { if (!e) return e; const r = e.lnxRun; if (r) { r.move = null; r.phase = null; if (r.dash) r.dash.on = false; } clearLynxPools(e);
   e.lnxBeam = 0; e.lnxBeamOn = 0; e.lnxHide = 0; e.lnxAir = 0; e.lnxDrill = 0; e.lnxGlow = 0; e.lnxMouth = 0; e.lnxEyes = 0; e.lnxMove = null; e.untargetable = false; return e; }

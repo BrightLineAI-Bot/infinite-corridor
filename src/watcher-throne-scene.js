@@ -41,7 +41,7 @@
 // yields small (a row of rock, a few rows of shading, one face of a block), its scratch field pooled; a step paints at most the frame
 // (144 x 256 indices), a 36 x 64 noise grid and the bounded pools, and allocates nothing.
 // Deterministic (hashed value noise; no Math.random); the same time paints the same frame.
-import { vnoise } from "./pixel-scene.js?v=r1571-0d14eaace995";
+import { vnoise } from "./pixel-scene.js?v=r1573-a97b8b318b36";
 
 const f = Object.freeze;
 export const THRONE_VIEW = f({ w: 144, h: 256 });

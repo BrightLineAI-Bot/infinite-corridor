@@ -12,10 +12,10 @@
 // wind, the swords and fuses, the clockwork, the bursts, and her Umbra as five pips round her feet. In Close View's floor capture
 // (opts.capture) the stones, the blade and the clockwork are the 3D ones, so only their footprints are painted. Drawing only; nothing
 // here feeds back into the game. Colour strings are precomputed; no allocation per frame.
-import { drawBeastTells } from "./beast-tells-draw.js?v=r1571-0d14eaace995";
-import { GNOMON, UMBRA, HOUR_STONE, HOUR_KINDS, HOURS, HOUR_STRIKES, hourStoneBonus, isGnomon } from "./gnomon.js?v=r1571-0d14eaace995";
-import { createGnomonPose, gnomonPose, GNOMON_FORM } from "./gnomon-rig.js?v=r1571-0d14eaace995";
-import { gnomonPoseDefaults, midnightHole } from "./gnomon-moves.js?v=r1571-0d14eaace995";
+import { drawBeastTells } from "./beast-tells-draw.js?v=r1573-a97b8b318b36";
+import { GNOMON, UMBRA, HOUR_STONE, HOUR_KINDS, HOURS, HOUR_STRIKES, hourStoneBonus, isGnomon } from "./gnomon.js?v=r1573-a97b8b318b36";
+import { createGnomonPose, gnomonPose, GNOMON_FORM } from "./gnomon-rig.js?v=r1573-a97b8b318b36";
+import { gnomonPoseDefaults, midnightHole } from "./gnomon-moves.js?v=r1573-a97b8b318b36";
 
 const TAU = Math.PI * 2, U = GNOMON, F = GNOMON_FORM, HS = HOUR_STRIKES;
 // An original palette: basalt and soot for the blade, gold for its seam and the arm, sun-gold and white for the captive sun, sandstone

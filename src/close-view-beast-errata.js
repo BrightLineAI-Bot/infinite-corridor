@@ -1,4 +1,4 @@
-// The Errata in Close View: the same swarm as its Standard View art (page-swarm.js?v=r1571-0d14eaace995's cards, aimed by errata-moves.ts), on the shared
+// The Errata in Close View: the same swarm as its Standard View art (page-swarm.js?v=r1573-a97b8b318b36's cards, aimed by errata-moves.ts), on the shared
 // beast rig (close-view-beast-rig.ts), so the views agree. No new GPU path: 40 bones, the beast slot's most. Bone 0 is the True Page
 // (gilt, its light emissive channel 1); each of the other 39 rides one card of the pool (every third: ERRATA_CV.lead) and carries a small
 // sheaf of flat two-sided pages round it (`sheaf` by tier: 5 on full, 3 on balanced, 1 on low, so 195, 117 or 39 pages and the True
@@ -6,10 +6,10 @@
 // per frame. The AAA pass (2026-12-28): sheaves on the line from the camera to her, or near the camera, are drawn small (ERRATA_CV.lens),
 // the Reading Face's eyes, brows and mouth carry gilt and ink sheets while it is held (ERRATA_CV.features), and the swarm is admitted
 // while the True Page's card is out of view (close-view-beasts.ts `offscreen`).
-import { ERRATA, ERRATA_SWARM } from "./errata.js?v=r1571-0d14eaace995";
-import { errataSwarm } from "./errata-moves.js?v=r1571-0d14eaace995";
-import { ERRATA_ART } from "./errata-render.js?v=r1571-0d14eaace995";
-import { defineSkeleton, createPose, resetPose, setWorldAxes, resolveBone, writeSkin, meshBuilder, clamp01, TIER_DETAIL } from "./close-view-beast-rig.js?v=r1571-0d14eaace995";
+import { ERRATA, ERRATA_SWARM } from "./errata.js?v=r1573-a97b8b318b36";
+import { errataSwarm } from "./errata-moves.js?v=r1573-a97b8b318b36";
+import { ERRATA_ART } from "./errata-render.js?v=r1573-a97b8b318b36";
+import { defineSkeleton, createPose, resetPose, setWorldAxes, resolveBone, writeSkin, meshBuilder, clamp01, TIER_DETAIL } from "./close-view-beast-rig.js?v=r1573-a97b8b318b36";
 
 const wrapA = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 const hex = (s) => parseInt(s.slice(1), 16), A = ERRATA_ART;

@@ -7,8 +7,8 @@
 // a move winds up), follow-through (the arm carried past), cloth moving with the body and the wind of the blade. Its marks (world
 // space): every telegraph and what it set loose. Flat fills and strokes, nothing cached, nothing allocated but the paths; still
 // under reduced motion (no sway, no trails' flicker). No Math.hypot.
-import { DANGER } from "./monster-pack.js?v=r1571-0d14eaace995";
-import { WATCHER_SWORD, streakPoint, streakBurstAt, rubbleAngle } from "./watcher-sword.js?v=r1571-0d14eaace995";
+import { DANGER } from "./monster-pack.js?v=r1573-a97b8b318b36";
+import { WATCHER_SWORD, streakPoint, streakBurstAt, rubbleAngle } from "./watcher-sword.js?v=r1573-a97b8b318b36";
 
 const TAU = Math.PI * 2, S = WATCHER_SWORD;
 export const SWORD_INK = Object.freeze({ skin: "#9d93ad", skinDark: "#6c6380", sinew: "#4f4762", cloth: "#d9cfb6", clothDark: "#a89a7c", clothEdge: "#7a6d55",

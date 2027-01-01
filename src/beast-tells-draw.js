@@ -1,14 +1,14 @@
 // Beast tells, drawn (2027-01-01, stage 2: split out of beast-tells.ts). The one drawing path for every warning of where a blow will land:
 // a world beast's pool of tells (drawBeastTells), one tell on its own (drawTell: the ordinary monsters' and the pack bosses' warnings,
 // tells-minor.ts), and the paint of a projectile's shot lane (shotLanePaint: the renderer's lanes ahead of a legacy shooter's volley, in
-// the same palette and by the same progress rule). THE LOOK is beast-tells.js?v=r1571-0d14eaace995's (its header): a damage tell is the game's one warning
+// the same palette and by the same progress rule). THE LOOK is beast-tells.js?v=r1573-a97b8b318b36's (its header): a damage tell is the game's one warning
 // pink, its fill strengthens at `strongAt` of its lead and its edge goes hot at `hotAt`, a second fill grows from its root to its whole
 // shape as it lands; a heavy blow's edge is wider and doubled; a minor one (an ordinary monster's) a little thinner; a pull or push is
 // pale waves; a zone a dashed edge only. Reduced motion (`quiet`): nothing moves with the clock; the growth toward impact stays.
 //
 // Also drawWarnAt: one warning circle given in pixels (the hazards of owners that draw in pixels).
 // Imports only the contract (beast-tells.ts). Nothing here allocates per frame: the shot lane paints are made once, at load.
-import { BEAST_TELLS, BEAST_TELL_KINDS, tellProgress, freshTell } from "./beast-tells.js?v=r1571-0d14eaace995";
+import { BEAST_TELLS, BEAST_TELL_KINDS, tellProgress, freshTell } from "./beast-tells.js?v=r1573-a97b8b318b36";
 
 const TAU = Math.PI * 2;
 const evenodd = (q) => q.shape === "ring" || q.shape === "band" || (q.shape === "sector" && q.r0 > 0) ? "evenodd" : "nonzero";
