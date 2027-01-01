@@ -13,7 +13,7 @@
 // door-mouth, the flail's band), the rings rolling out, the falling and fallen stones (its cover blocks), the choir's bolts and the
 // dust where things land. Drawing only; nothing here feeds back into the game.
 // Scratch records only: no allocation per frame (colour strings precomputed; weathering placed by a fixed hash of the slot and side).
-import { drawBeastTells } from "./beast-tells.ts";
+import { drawBeastTells } from "./beast-tells-draw.ts";
 import { BELFRY, isBelfry } from "./belfry.ts";
 import { createBelfryPose, belfryPose, BEL_SLOTS, BEL_STRIDE, BEL_MAT, BELFRY_FORM, doorAt } from "./belfry-rig.ts";
 import { belfryPoseDefaults } from "./belfry-moves.ts";

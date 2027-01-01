@@ -9,7 +9,7 @@
 // grid and each of its lines until it fires; then the lines firing and the bursts where faces land. Fold's faces (its Echo) too (drawFoldFaces).
 // Drawing only; nothing here feeds back into the game. Scratch records only: no allocation per frame (colour strings precomputed).
 import { UNFOLDER, UNFOLDER_NETS, isUnfolder } from "./unfolder.ts";
-import { drawBeastTells } from "./beast-tells.ts";
+import { drawBeastTells } from "./beast-tells-draw.ts";
 import { createUnfolderPose, unfolderPose, faceCorner } from "./unfolder-rig.ts";
 
 const TAU = Math.PI * 2, F = UNFOLDER.face, H = F / 2;

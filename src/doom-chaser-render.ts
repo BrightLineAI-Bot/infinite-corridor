@@ -1,6 +1,7 @@
 // The Doom Chaser's body and effects (release 710). Drawing only: nothing here changes combat state.
 // q: the shared pack paint context { k, b, u, s, t, flip, e } (monster-render.ts paintPackMonster). An original black dragon wearing
 // the shared dragon body (crimson-dragon-render.ts drawDragonBody) in burnt-glass black, violet fire showing through its cracks.
+import { drawWarnAt } from "./beast-tells-draw.ts"; // beast tells stage 2: its spots' warnings in the one look
 import { drawDragonBody } from "./crimson-dragon-render.ts";
 import { DANGER } from "./monster-pack.ts";
 
@@ -19,7 +20,10 @@ function darkFlame(ctx, x, y, h, w, now, seed = 0, reduce = false) {
   for (let i = 0; i < 3; i++) { const sx = x + (i - 1) * w * .45, fh = h * (.7 + .3 * Math.sin((reduce ? 0 : now / 85) + seed + i * 1.7));
     ctx.fillStyle = i === 1 ? "rgba(10,4,18,.95)" : "rgba(140,70,255,.8)"; ctx.beginPath(); ctx.moveTo(sx - w * .3, y); ctx.quadraticCurveTo(sx - w * .1, y - fh * .6, sx, y - fh); ctx.quadraticCurveTo(sx + w * .1, y - fh * .6, sx + w * .3, y); ctx.closePath(); ctx.fill(); }
 }
-function warn(ctx, x, y, r, progress) { ctx.fillStyle = DANGER.fill; ctx.strokeStyle = DANGER.edge; ctx.lineWidth = 1.5; ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.ellipse(x, y, r, r * .6, 0, 0, TAU); ctx.fill(); ctx.stroke(); ctx.setLineDash([]); ctx.fillStyle = DANGER.fillStrong; ctx.beginPath(); ctx.ellipse(x, y, r * progress, r * .6 * progress, 0, 0, TAU); ctx.fill(); }
+// A spot's warning (beast tells stage 2): the one look (beast-tells-draw.ts drawWarnAt: the pink, filling toward impact, a true circle as
+// its blow is); WS the tile size of the effects pass under way.
+let WS = 32;
+const warn = (ctx, x, y, r, progress) => drawWarnAt(ctx, x, y, r, progress, WS);
 const ground = (e, s) => [(e.x + .5) * s, (e.y + .62) * s];
 
 export function drawDoomChaser(ctx, q, now = 0) {
@@ -45,6 +49,7 @@ export function drawDoomChaser(ctx, q, now = 0) {
 }
 
 export function drawDoomEffect(ctx, f, s, now, { reduceMotion = false } = {}) {
+  WS = s; // (warn's tile size)
   const x = (f.x + .5) * s, y = (f.y + .62) * s, r = (Number(f.radius) || .5) * s, life = Math.max(0, Number(f.life) || 0), total = Number(f.total) || 1;
   ctx.save();
   if (f.kind === "doomErupt" || f.kind === "doomScale") {

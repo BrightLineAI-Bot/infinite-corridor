@@ -2,7 +2,11 @@
 // before the shared brain, which it never uses): its prowl and darts, its moves and its pools. Every blow is marked first: a lane, a ring
 // or an arc on the ground, the quills' converging ring, each Starfall meteor's own spot.
 //
-// Bounded for the phone: its pools are made once on the creature (e.lnxFx, LYNX_CAPS: 10 marks, 8 quills, 8 meteors, 10 bursts, a 10-point
+// Its warnings are beast tells (beast-tells.ts, stage 2: BEAST_TELL_KINDS.lumenLynx; e.lnxFx.marks is its tell pool): every one the shape
+// its blow strikes (a rake's arc where its lunge takes it, the afterimages', breath's and drill's capsules, the gaze's two beams, each
+// Starfall meteor's spot); no wind-up or fixed lead is shorter than the world-beast floor (beastWindup, BEAST_TELLS.floor).
+//
+// Bounded for the phone: its pools are made once on the creature (e.lnxFx, LYNX_CAPS: 18 tells, 8 quills, 8 meteors, 10 bursts, a 10-point
 // streak, 2 afterimages); a move's working record (e.lnxRun.d) is made once and reused; nothing is allocated per frame. Every choice is
 // hashed from its id and its move count: no Math.random. A reload resumes no move (resetLynxRuntime): it is back on its feet, on the
 // ground, where it was, and its pools are empty.
@@ -15,6 +19,7 @@
 // Breath), e.lnxBeamA / e.lnxBeamB (its beams' world angles), e.lnxBeamOn (0..1 aiming, firing), e.lnxBeamX / e.lnxBeamY (where they
 // start). The images, quills, meteors, marks, bursts and streak are e.lnxFx's.
 import { hashSeed } from "./random.ts";
+import { ensureTells, layTell, tickTells, clearTells, beastWindup } from "./beast-tells.ts";
 import { LYNX, LYNX_ATTACKS, LYNX_CAPS, LYNX_WEIGHTS, LYNX_CHOSEN, isLynx } from "./lumen-lynx.ts";
 
 const TAU = Math.PI * 2, U = LYNX, A_ = (id) => LYNX_ATTACKS[id];
@@ -29,26 +34,30 @@ export function installLynxKit(kit) { K = kit; }
 // ---------------------------------------------------------------- the pools (one allocation, on first sight)
 export const LNX_FX_VERSION = 1;
 function poolOf(n, make) { const a = new Array(n); for (let i = 0; i < n; i++) a[i] = make(); return a; }
-const freshMark = () => ({ on: false, kind: "", x: 0, y: 0, a: 0, r: 0, r2: 0, warn: 0, total: 0, t: 0 });
 const freshQuill = () => ({ on: false, sx: 0, sy: 0, cx: 0, cy: 0, cz: 0, t: 0, ft: 1, done: false });
-const freshMeteor = () => ({ on: false, x: 0, y: 0, ox: 0, oy: 0, warn: 0, total: 0, t: 0, fell: false });
+const freshMeteor = () => ({ on: false, x: 0, y: 0, ox: 0, oy: 0, warn: 0, total: 0, t: 0, fell: false, tell: -1 });
 const freshBurst = () => ({ on: false, kind: 0, x: 0, y: 0, a: 0, r: 0, t: 0, total: 0 });
 const freshStreak = () => ({ on: false, x: 0, y: 0, t: 0 });
 const freshImage = () => ({ on: false, x: 0, y: 0, a: 0, step: 0, t: 0, sw: 0, run: 0, len: 0, alpha: 0, hit: false, mark: -1, face: 0 });
 export function lynxPools(e) {
-  if (e.lnxFx && e.lnxFx.v === LNX_FX_VERSION && Array.isArray(e.lnxFx.images)) return e.lnxFx;
-  const C = LYNX_CAPS; e.lnxFx = { v: LNX_FX_VERSION, clock: 0, head: 0, metHits: 0, marks: poolOf(C.marks, freshMark), quills: poolOf(C.quills, freshQuill), meteors: poolOf(C.meteors, freshMeteor),
+  if (e.lnxFx && e.lnxFx.v === LNX_FX_VERSION && Array.isArray(e.lnxFx.images)) { ensureTells(e.lnxFx, "lumenLynx"); return e.lnxFx; } // a saved pool of older marks is made again (beast-tells.ts)
+  const C = LYNX_CAPS; e.lnxFx = { v: LNX_FX_VERSION, clock: 0, head: 0, metHits: 0, marks: ensureTells({ marks: null }, "lumenLynx"), quills: poolOf(C.quills, freshQuill), meteors: poolOf(C.meteors, freshMeteor),
     bursts: poolOf(C.bursts, freshBurst), streak: poolOf(C.streak, freshStreak), images: poolOf(C.images, freshImage) };
   return e.lnxFx;
 }
 const takeIndex = (list) => { for (let i = 0; i < list.length; i++) if (!list[i].on) return i; return -1; };
 export function lynxLive(e, kind) { const L = e?.lnxFx?.[kind]; if (!Array.isArray(L)) return 0; let n = 0; for (const q of L) if (q.on) n++; return n; }
 function burst(Fx, kind, x, y, r, total, a = 0) { const i = takeIndex(Fx.bursts); if (i < 0) return; const q = Fx.bursts[i]; q.on = true; q.kind = kind; q.x = x; q.y = y; q.r = r; q.a = a; q.t = 0; q.total = total; }
-function mark(Fx, kind, x, y, warn, r, r2 = 0, a = 0) { const i = takeIndex(Fx.marks); if (i < 0) return -1; const q = Fx.marks[i]; q.on = true; q.kind = kind; q.x = x; q.y = y; q.a = a; q.r = r; q.r2 = r2; q.warn = warn; q.total = warn; q.t = 0; return i; }
+// Its warnings are beast tells (beast-tells.ts: BEAST_TELL_KINDS.lumenLynx gives each kind's shape and severity; the geometry is the hit's).
+const mark = (Fx, kind, x, y, o) => layTell(Fx.marks, "lumenLynx", kind, x, y, o);
+const arcOf = (warn, reach, half, a) => ({ a, span: half, r: reach, warn }); // inArc: within `reach` and `half` radians of `a`
+// Where a rake's arc lies: it lunges `lunge` along its aim before it strikes.
+function rakeAt(e, a, P) { P.x = e.x + Math.cos(a) * U.rake.lunge; P.y = e.y + Math.sin(a) * U.rake.lunge; return P; }
+const RK = { x: 0, y: 0 };
 const markOf = (Fx, i) => i >= 0 ? Fx.marks[i] : null;
 function unmark(Fx, i) { if (i >= 0 && Fx.marks[i]) Fx.marks[i].on = false; return -1; }
 function streak(Fx, x, y) { const q = Fx.streak[Fx.head % Fx.streak.length]; Fx.head = (Fx.head + 1) % Fx.streak.length; q.on = true; q.x = x; q.y = y; q.t = 0; }
-export function clearLynxPools(e) { const Fx = e.lnxFx; if (Fx) for (const k of ["marks", "quills", "meteors", "bursts", "streak", "images"]) for (const q of Fx[k]) q.on = false; }
+export function clearLynxPools(e) { const Fx = e.lnxFx; if (Fx) for (const k of ["marks", "quills", "meteors", "bursts", "streak", "images"]) for (const q of Fx[k] || []) q.on = false; }
 
 // ---------------------------------------------------------------- the pose contract's rest; the run record; a reload
 export const lynxPoseDefaults = () => ({ lnxAct: "prowl", lnxK: 0, lnxAir: 0, lnxGlow: 0, lnxMouth: 0, lnxEyes: 0, lnxDrill: 0, lnxHide: 0, lnxFaceA: NaN, lnxGait: 0,
@@ -66,7 +75,7 @@ export function resetLynxRuntime(e) {
 
 // ---------------------------------------------------------------- damage and pacing
 export function lynxDmg(e, id) { return Math.max(1, Math.ceil(K ? K.damageOf(e, id) : (Number(e.damage) || 1) * (A_(id)?.damage ?? 1))); }
-const windup = (e, s, id) => A_(id).windup * Math.max(1, Number(K?.windupScale?.(s, e)) || 1);
+const windup = (e, s, id) => beastWindup(A_(id).windup * Math.max(1, Number(K?.windupScale?.(s, e)) || 1)); // never under the world-beast floor (beast-tells.ts)
 function hurt(e, w, id) { const p = w.player; if (!(p.hp > 0)) return false; return !!w.hurt(e, lynxDmg(e, id), { source: id }); }
 function segDist(px, py, ax, ay, bx, by) { const vx = bx - ax, vy = by - ay, L = vx * vx + vy * vy || 1, t = clamp(((px - ax) * vx + (py - ay) * vy) / L, 0, 1); return hyp(px - ax - vx * t, py - ay - vy * t); }
 function inArc(T, x, y, a, reach, half) { const dx = T.x - x, dy = T.y - y, d = hyp(dx, dy); if (d > reach + .3) return false; if (d < .4) return true; return Math.abs(wrap(Math.atan2(dy, dx) - a)) <= half; }
@@ -139,24 +148,26 @@ function startMove(e, r, s, w, Fx, T, id) {
 }
 function toPhase(r, phase, t) { r.phase = phase; r.mt = t; r.total = t; }
 function endMove(e, r, Fx, w) {
-  const id = r.move, d = r.d; d.mark = unmark(Fx, d.mark); for (const q of Fx.images) q.on = false; for (const q of Fx.marks) if (q.kind !== "meteor") q.on = false;
+  const id = r.move, d = r.d; d.mark = unmark(Fx, d.mark); for (const q of Fx.images) q.on = false; clearTells(Fx.marks, KEEP); // a meteor's spot stays until it falls
   r.move = null; r.phase = null; e.lnxBeam = 0; e.lnxBeamOn = 0; e.untargetable = false; e.lnxHide = Math.min(e.lnxHide, .4);
   if (!id) return; r.cd[id] = A_(id).cooldown; r.gap = U.gap; r.dartT = Math.min(r.dartT, U.gap * .5);
 }
 function runMove(e, r, s, w, Fx, T, dt) { r.mt -= dt; const k = r.total > 0 ? clamp(1 - r.mt / r.total, 0, 1) : 1; e.lnxK = k; RUN[r.move](e, r, w, Fx, T, r.d, dt, k); if (r.move && r.phase === "recover" && r.mt <= 0) endMove(e, r, Fx, w); }
 const aimAt = (e, T) => Math.atan2(T.y - e.y, T.x - e.x);
+const KEEP = Object.freeze(["meteor"]);
 
 // ---------------------------------------------------------------- the moves
 const START = {
-  lnxRake(e, r, w, Fx, T, d) { d.a = aimAt(e, T); d.mark = mark(Fx, "arc", e.x, e.y, r.total, U.rake.reach, U.rake.half, d.a); },
-  lnxPounce(e, r, w, Fx, T, d) { d.ax = e.x; d.ay = e.y; pounceSpot(e, T, d); d.mark = mark(Fx, "ring", d.cx, d.cy, r.total + A_("lnxPounce").active, U.pounce.radius); },
-  lnxQuills(e, r, w, Fx, T, d) { d.cx = T.x; d.cy = T.y; d.mark = mark(Fx, "ring", d.cx, d.cy, r.total + U.quills.flight + U.quills.stagger * U.quills.count, U.quills.radius); w.say?.(U.text.quills); },
+  lnxRake(e, r, w, Fx, T, d) { d.a = aimAt(e, T); rakeAt(e, d.a, RK); d.mark = mark(Fx, "arc", RK.x, RK.y, arcOf(r.total, U.rake.reach, U.rake.half, d.a)); },
+  lnxPounce(e, r, w, Fx, T, d) { d.ax = e.x; d.ay = e.y; pounceSpot(e, T, d); d.mark = mark(Fx, "ring", d.cx, d.cy, { r: U.pounce.radius, warn: r.total + A_("lnxPounce").active }); },
+  lnxQuills(e, r, w, Fx, T, d) { d.cx = T.x; d.cy = T.y; d.mark = mark(Fx, "ring", d.cx, d.cy, { r: U.quills.radius, warn: r.total + U.quills.flight + U.quills.stagger * U.quills.count }); w.say?.(U.text.quills); },
   lnxAfter(e, r, w, Fx, T, d) { const n = e.maxHp > 0 && e.hp / e.maxHp <= U.after.twoAt ? 2 : 1, base = aimAt(e, T); d.n = n; d.aside = frac(`${e.id}:lnx:aside:${r.seq}`) < U.after.asideChance ? (frac(`${e.id}:lnx:asideSide:${r.seq}`) < .5 ? -1 : 1) : 0;
-    for (let i = 0; i < n; i++) { const I = Fx.images[i]; I.on = true; I.step = 0; I.t = 0; I.sw = 0; I.run = 0; I.alpha = 0; I.hit = false; imageLane(e, I, T, i, n, base); I.mark = mark(Fx, "lane", I.x, I.y, r.total, I.len, U.after.half, I.a); }
+    for (let i = 0; i < n; i++) { const I = Fx.images[i]; I.on = true; I.step = 0; I.t = 0; I.sw = 0; I.run = 0; I.alpha = 0; I.hit = false; imageLane(e, I, T, i, n, base); I.mark = mark(Fx, "lane", I.x, I.y, { a: I.a, len: I.len, half: U.after.half, warn: r.total }); } // its charge: segDist along its run
     w.say?.(n === 2 ? U.text.two : U.text.after); },
-  lnxGaze(e, r, w, Fx, T, d) { const a = aimAt(e, T); d.a0 = a - U.gaze.spread; d.a1 = a + U.gaze.spread; d.a = a; beamFrom(e, d); e.lnxBeam = 1; e.lnxBeamOn = 0; },
-  lnxBreath(e, r, w, Fx, T, d) { d.a = aimAt(e, T); beamFrom(e, d); d.mark = mark(Fx, "lane", d.ax, d.ay, r.total, U.breath.length, U.breath.half, d.a); e.lnxBeam = 2; e.lnxBeamOn = 0; w.say?.(U.text.breath); },
-  lnxDrill(e, r, w, Fx, T, d) { d.a = aimAt(e, T); d.len = drillLen(e, w, T, d.a); d.mark = mark(Fx, "lane", e.x, e.y, r.total, d.len, U.drill.half, d.a); w.say?.(U.text.drill); },
+  lnxGaze(e, r, w, Fx, T, d) { const a = aimAt(e, T), G = U.gaze; d.a0 = a - G.spread; d.a1 = a + G.spread; d.a = a; beamFrom(e, d); e.lnxBeam = 1; e.lnxBeamOn = 0; // its two beams where they open (they scissor shut from there)
+    d.mark = mark(Fx, "beam", d.ax, d.ay, { a: d.a0, len: G.length, half: G.half, warn: r.total }); d.n = mark(Fx, "beam", d.ax, d.ay, { a: d.a1, len: G.length, half: G.half, warn: r.total }); },
+  lnxBreath(e, r, w, Fx, T, d) { d.a = aimAt(e, T); beamFrom(e, d); d.mark = mark(Fx, "breath", d.ax, d.ay, { a: d.a, len: U.breath.length, half: U.breath.half, warn: r.total }); e.lnxBeam = 2; e.lnxBeamOn = 0; w.say?.(U.text.breath); },
+  lnxDrill(e, r, w, Fx, T, d) { d.a = aimAt(e, T); d.len = drillLen(e, w, T, d.a); d.mark = mark(Fx, "drill", e.x, e.y, { a: d.a, len: d.len, half: U.drill.half, warn: r.total }); w.say?.(U.text.drill); },
   lnxBurrow(e, r, w, Fx, T, d) { d.step = "dig"; w.say?.(U.text.dig); },
 };
 function pounceSpot(e, T, d) { const dx = T.x - e.x, dy = T.y - e.y, m = hyp(dx, dy), k = m > U.pounce.reach ? U.pounce.reach / m : 1; d.cx = e.x + dx * k; d.cy = e.y + dy * k; }
@@ -165,7 +176,7 @@ function beamFrom(e, d) { const f = Number.isFinite(e.lnxFaceA) ? e.lnxFaceA : d
 const tracking = (r, share) => r.mt > r.total * (1 - share);
 const RUN = {
   lnxRake(e, r, w, Fx, T, d, dt, k) { const a = A_("lnxRake"), q = markOf(Fx, d.mark);
-    if (r.phase === "windup") { e.lnxAct = "rake"; if (tracking(r, U.rake.track)) { d.a = aimAt(e, T); if (q) { q.x = e.x; q.y = e.y; q.a = d.a; } } face(e, Math.cos(d.a), Math.sin(d.a), dt, 20);
+    if (r.phase === "windup") { e.lnxAct = "rake"; if (tracking(r, U.rake.track)) { d.a = aimAt(e, T); if (q) { rakeAt(e, d.a, RK); q.x = RK.x; q.y = RK.y; q.a = d.a; } } face(e, Math.cos(d.a), Math.sin(d.a), dt, 20);
       if (r.mt <= 0) { d.mark = unmark(Fx, d.mark); stepTo(e, w, e.x + Math.cos(d.a) * U.rake.lunge, e.y + Math.sin(d.a) * U.rake.lunge); burst(Fx, 5, e.x, e.y, U.rake.reach, .3, d.a);
         if (T.hp > 0 && inArc(T, e.x, e.y, d.a, U.rake.reach, U.rake.half)) hurt(e, w, "lnxRake"); toPhase(r, "active", a.active); } return; }
     if (r.phase === "active" && r.mt <= 0) toPhase(r, "recover", a.recover); },
@@ -183,7 +194,7 @@ const RUN = {
       if (!live || r.mt <= 0) { d.mark = unmark(Fx, d.mark); burst(Fx, 2, d.cx, d.cy, Q.radius, .45); for (const u of Fx.quills) u.on = false; toPhase(r, "recover", a.recover); } } },
   lnxAfter(e, r, w, Fx, T, d, dt, k) { const a = A_("lnxAfter"), F = U.after;
     if (r.phase === "windup") { e.lnxAct = "crouch"; face(e, T.x - e.x, T.y - e.y, dt);
-      for (let i = 0; i < d.n; i++) { const I = Fx.images[i]; if (!I.on) continue; I.alpha = k; if (tracking(r, F.track)) imageLane(e, I, T, i, d.n, aimAt(e, T)); const q = markOf(Fx, I.mark); if (q) { q.x = I.x; q.y = I.y; q.a = I.a; q.r = I.len; } }
+      for (let i = 0; i < d.n; i++) { const I = Fx.images[i]; if (!I.on) continue; I.alpha = k; if (tracking(r, F.track)) imageLane(e, I, T, i, d.n, aimAt(e, T)); const q = markOf(Fx, I.mark); if (q) { q.x = I.x; q.y = I.y; q.a = I.a; q.len = I.len; } }
       if (r.mt <= 0) { for (let i = 0; i < d.n; i++) { const I = Fx.images[i]; I.len = runLength(w, I.x, I.y, I.a, I.len); I.step = 1; I.t = 0; }
         if (d.aside) { const side = (Number.isFinite(e.lnxFaceA) ? e.lnxFaceA : 0) + d.aside * Math.PI / 2; r.dash.x = e.x + Math.cos(side) * F.aside; r.dash.y = e.y + Math.sin(side) * F.aside; r.dash.on = true; }
         toPhase(r, "active", a.active + 3); } return; }
@@ -192,7 +203,8 @@ const RUN = {
       if (!live || r.mt <= 0) { for (const I of Fx.images) I.on = false; toPhase(r, "recover", a.recover); } } },
   lnxGaze(e, r, w, Fx, T, d, dt, k) { const a = A_("lnxGaze"), G = U.gaze; e.lnxAct = "gaze"; face(e, T.x - e.x, T.y - e.y, dt, 6); beamFrom(e, d);
     if (r.phase === "windup") { e.lnxEyes = k; if (tracking(r, G.track)) { const want = Math.atan2(T.y - d.ay, T.x - d.ax), sh = wrap(want - d.a); d.a += sh; d.a0 += sh; d.a1 += sh; } e.lnxBeamA = d.a0; e.lnxBeamB = d.a1; e.lnxBeamOn = 0;
-      if (r.mt <= 0) toPhase(r, "active", a.active); return; }
+      for (let i = 0; i < 2; i++) { const q = markOf(Fx, i ? d.n : d.mark); if (q) { q.x = d.ax; q.y = d.ay; q.a = i ? d.a1 : d.a0; } }
+      if (r.mt <= 0) { d.mark = unmark(Fx, d.mark); d.n = unmark(Fx, d.n); toPhase(r, "active", a.active); } return; } // the beams themselves from here
     if (r.phase === "active") { e.lnxEyes = 1; e.lnxBeamOn = 1; const want = Math.atan2(T.y - d.ay, T.x - d.ax), st = G.sweep * dt;
       d.a0 += clamp(wrap(want - d.a0), -st, st); d.a1 += clamp(wrap(want - d.a1), -st, st); e.lnxBeamA = d.a0; e.lnxBeamB = d.a1;
       for (let i = 0; i < 2; i++) { const b = i ? d.a1 : d.a0; if (i ? d.h1 : d.h0) continue; if (T.hp > 0 && segDist(T.x, T.y, d.ax, d.ay, d.ax + Math.cos(b) * G.length, d.ay + Math.sin(b) * G.length) <= G.half + .25) { if (i) d.h1 = true; else d.h0 = true; hurt(e, w, "lnxGaze"); } }
@@ -206,7 +218,7 @@ const RUN = {
     e.lnxMouth = ease(e.lnxMouth, 0, dt * 4); },
   lnxDrill(e, r, w, Fx, T, d, dt, k) { const a = A_("lnxDrill"), D = U.drill, q = markOf(Fx, d.mark);
     if (r.phase === "windup") { e.lnxAct = "drill"; e.lnxDrill = clamp(k * (r.total || 1) / D.form, 0, 1); // the drill form grows in over its first `form` s, then whirls in place: the tell
-      if (tracking(r, D.track)) { d.a = aimAt(e, T); d.len = drillLen(e, w, T, d.a); if (q) { q.x = e.x; q.y = e.y; q.a = d.a; q.r = d.len; } } face(e, Math.cos(d.a), Math.sin(d.a), dt, 20);
+      if (tracking(r, D.track)) { d.a = aimAt(e, T); d.len = drillLen(e, w, T, d.a); if (q) { q.x = e.x; q.y = e.y; q.a = d.a; q.len = d.len; } } face(e, Math.cos(d.a), Math.sin(d.a), dt, 20);
       if (r.mt <= 0) { d.ax = e.x; d.ay = e.y; d.run = 0; toPhase(r, "active", a.active + 1); } return; }
     if (r.phase === "active") { e.lnxAct = "drill"; e.lnxDrill = 1; const ox = e.x, oy = e.y, st = Math.min(D.speed * dt, d.len - d.run); stepTo(e, w, e.x + Math.cos(d.a) * st, e.y + Math.sin(d.a) * st);
       const moved = hyp(e.x - ox, e.y - oy); d.run += Math.max(moved, st * .5); streak(Fx, e.x, e.y);
@@ -233,10 +245,10 @@ function runImage(e, I, w, Fx, T, dt, d) {
   const F = U.after; I.t += dt;
   if (I.step === 1) { I.alpha = 1; const ox = I.x, oy = I.y, st = Math.min(F.speed * dt, I.len - I.run); I.x += Math.cos(I.a) * st; I.y += Math.sin(I.a) * st; I.run += st;
     if (!I.hit && T.hp > 0 && segDist(T.x, T.y, ox, oy, I.x, I.y) <= F.half + .2) { I.hit = true; strike("lnxAfter"); }
-    if (I.run >= I.len - 1e-3) { I.mark = unmark(Fx, I.mark); I.step = 2; I.t = 0; I.sw = 0; I.face = Math.atan2(T.y - I.y, T.x - I.x); I.mark = mark(Fx, "arc", I.x, I.y, F.warn, F.reach, F.arc, I.face); } return; }
+    if (I.run >= I.len - 1e-3) { I.mark = unmark(Fx, I.mark); I.step = 2; I.t = 0; I.sw = 0; I.face = Math.atan2(T.y - I.y, T.x - I.x); I.mark = mark(Fx, "arc", I.x, I.y, arcOf(F.warn, F.reach, F.arc, I.face)); } return; }
   if (I.step === 2) { const q = markOf(Fx, I.mark); if (I.t < F.warn * .5) { I.face = Math.atan2(T.y - I.y, T.x - I.x); if (q) q.a = I.face; }
     if (I.t >= F.warn) { I.mark = unmark(Fx, I.mark); burst(Fx, 5, I.x, I.y, F.reach, .3, I.face); if (T.hp > 0 && inArc(T, I.x, I.y, I.face, F.reach, F.arc)) strike("lnxAfterRake"); I.sw++; I.t = 0;
-      if (I.sw >= F.swipes) I.step = 3; else { const dx = T.x - I.x, dy = T.y - I.y, m = hyp(dx, dy); if (m > 1.2) { I.x += dx / m * .8; I.y += dy / m * .8; } I.face = Math.atan2(T.y - I.y, T.x - I.x); I.mark = mark(Fx, "arc", I.x, I.y, F.warn, F.reach, F.arc, I.face); } } return; }
+      if (I.sw >= F.swipes) I.step = 3; else { const dx = T.x - I.x, dy = T.y - I.y, m = hyp(dx, dy); if (m > 1.2) { I.x += dx / m * .8; I.y += dy / m * .8; } I.face = Math.atan2(T.y - I.y, T.x - I.x); I.mark = mark(Fx, "arc", I.x, I.y, arcOf(F.warn, F.reach, F.arc, I.face)); } } return; }
   I.alpha = clamp(1 - I.t / F.fade, 0, 1); if (I.t >= F.fade) { I.on = false; I.mark = unmark(Fx, I.mark); }
 }
 // Underdrive: dig, under, warn, erupt, rake, then dive and again, or (the last time) up into the sky and down as Starfall.
@@ -249,18 +261,18 @@ function runBurrow(e, r, w, Fx, T, d, dt, k) {
   if (r.mt <= 0 && d.step !== "fall") { d.mark = unmark(Fx, d.mark); e.lnxAir = 0; toPhase(r, "recover", A.recover); return; } // a guard: it comes up where it is
   switch (d.step) {
     case "under": e.lnxAct = "under"; toward(e, w, T.x, T.y, U.move.dashSpeed * .8, dt); if (frac(`${e.id}:${Math.floor(d.st * 10)}`) < .5) streak(Fx, e.x, e.y);
-      if (d.st >= B.under) { d.cx = T.x; d.cy = T.y; d.mark = mark(Fx, "ring", d.cx, d.cy, B.warn, B.radius); next(d, "warn"); } return;
+      if (d.st >= B.under) { d.cx = T.x; d.cy = T.y; d.mark = mark(Fx, "ring", d.cx, d.cy, { r: B.radius, warn: B.warn }); next(d, "warn"); } return;
     case "warn": e.lnxAct = "under"; if (d.st < B.warn * B.track) { d.cx = T.x; d.cy = T.y; if (q) { q.x = d.cx; q.y = d.cy; } } toward(e, w, d.cx, d.cy, U.move.dashSpeed, dt);
       if (d.st >= B.warn) { d.mark = unmark(Fx, d.mark); stepTo(e, w, d.cx, d.cy); d.erupts++; e.lnxHide = 0; e.untargetable = false; burst(Fx, 1, e.x, e.y, B.radius * 1.2, .55); burst(Fx, 2, e.x, e.y, B.radius, .5); w.shake?.(.09, .3);
         if (T.hp > 0 && hyp(T.x - e.x, T.y - e.y) <= B.radius + .2) hurt(e, w, "lnxBurrow");
-        d.a = aimAt(e, T); d.mark = mark(Fx, "arc", e.x, e.y, B.rake, U.rake.reach, U.rake.half, d.a); next(d, "rake"); } return;
+        d.a = aimAt(e, T); d.mark = mark(Fx, "arc", e.x, e.y, arcOf(B.rake, U.rake.reach, U.rake.half, d.a)); next(d, "rake"); } return;
     case "rake": e.lnxAct = "erupt"; if (d.st < B.rake * .5) { d.a = aimAt(e, T); if (q) q.a = d.a; } face(e, Math.cos(d.a), Math.sin(d.a), dt, 20);
       if (d.st >= B.rake) { d.mark = unmark(Fx, d.mark); burst(Fx, 5, e.x, e.y, U.rake.reach, .3, d.a); if (T.hp > 0 && inArc(T, e.x, e.y, d.a, U.rake.reach, U.rake.half)) hurt(e, w, "lnxBurrowRake");
         if (d.erupts < B.times) next(d, "dive"); else { const low = e.maxHp > 0 && e.hp / e.maxHp < B.lowAt; d.sky = frac(`${e.id}:lnx:sky:${r.seq}`) < (low ? B.skyLow : B.sky); if (d.sky) { next(d, "rise"); w.say?.(U.text.sky); } else { toPhase(r, "recover", A.recover); } } } return;
     case "dive": e.lnxAct = "dig"; e.lnxHide = clamp(d.st / B.dive, 0, 1); e.untargetable = e.lnxHide > .5; if (d.st >= B.dive) { burst(Fx, 1, e.x, e.y, 1, .4); next(d, "under"); } return;
     case "rise": e.lnxAct = "rise"; e.lnxAir = (d.st / B.rise) * (d.st / B.rise) * 8; streak(Fx, e.x, e.y); e.untargetable = d.st > B.rise * .4; if (d.st >= B.rise) next(d, "sky"); return;
-    case "sky": e.lnxAct = "sky"; e.lnxAir = 8; if (d.st >= B.air) { e.lnxHide = 0; d.cx = T.x; d.cy = T.y; d.mark = mark(Fx, "ring", d.cx, d.cy, B.fall, B.land); meteors(e, Fx, r, d); w.say?.(U.text.fall); next(d, "fall"); } return;
-    case "fall": { e.lnxAct = "land"; e.lnxK = clamp(d.st / B.fall, 0, 1); e.lnxAir = 8 * (1 - e.lnxK * e.lnxK); if (d.st < B.fall * B.landTrack) { const ox = d.cx, oy = d.cy; d.cx = T.x; d.cy = T.y; if (q) { q.x = d.cx; q.y = d.cy; } for (const m of Fx.meteors) if (m.on && !m.fell) { m.x += d.cx - ox; m.y += d.cy - oy; } }
+    case "sky": e.lnxAct = "sky"; e.lnxAir = 8; if (d.st >= B.air) { e.lnxHide = 0; d.cx = T.x; d.cy = T.y; d.mark = mark(Fx, "ring", d.cx, d.cy, { r: B.land, warn: B.fall, sev: "heavy" }); meteors(e, Fx, r, d); w.say?.(U.text.fall); next(d, "fall"); } return;
+    case "fall": { e.lnxAct = "land"; e.lnxK = clamp(d.st / B.fall, 0, 1); e.lnxAir = 8 * (1 - e.lnxK * e.lnxK); if (d.st < B.fall * B.landTrack) { const ox = d.cx, oy = d.cy; d.cx = T.x; d.cy = T.y; if (q) { q.x = d.cx; q.y = d.cy; } for (const m of Fx.meteors) if (m.on && !m.fell) { m.x += d.cx - ox; m.y += d.cy - oy; const t2 = markOf(Fx, m.tell); if (t2) { t2.x = m.x; t2.y = m.y; } } }
       stepTo(e, w, d.cx, d.cy);
       if (d.st >= B.fall) { d.mark = unmark(Fx, d.mark); e.lnxAir = 0; burst(Fx, 3, e.x, e.y, B.land, .7); burst(Fx, 1, e.x, e.y, B.land * 1.3, .6); w.shake?.(.16, .45);
         if (T.hp > 0 && hyp(T.x - e.x, T.y - e.y) <= B.land + .2) hurt(e, w, "lnxStarfall"); e.untargetable = false; toPhase(r, "recover", A.recover + .4); } return; }
@@ -271,15 +283,16 @@ function next(d, step) { d.step = step; d.st = 0; }
 function meteors(e, Fx, r, d) {
   const B = U.burrow, n = Math.min(B.meteors, Fx.meteors.length); Fx.metHits = 0;
   for (let i = 0; i < n; i++) { const m = Fx.meteors[i], a = i / n * TAU + frac(`${e.id}:lnx:met:${r.seq}:${i}`) * .8, rr = B.near + (B.spread - B.near) * frac(`${e.id}:lnx:metr:${r.seq}:${i}`);
-    m.on = true; m.fell = false; m.ox = Math.cos(a) * rr; m.oy = Math.sin(a) * rr; m.x = d.cx + m.ox; m.y = d.cy + m.oy; m.t = 0; m.total = m.warn = B.fall + B.meteorWarn * .4 + B.meteorStagger * i; }
+    m.on = true; m.fell = false; m.ox = Math.cos(a) * rr; m.oy = Math.sin(a) * rr; m.x = d.cx + m.ox; m.y = d.cy + m.oy; m.t = 0; m.total = m.warn = B.fall + B.meteorWarn * .4 + B.meteorStagger * i;
+    m.tell = mark(Fx, "meteor", m.x, m.y, { r: B.meteorRadius, warn: m.total }); } // each meteor's spot, until it falls
 }
 
 // ---------------------------------------------------------------- the pools each frame: marks age, bursts fade, the streak fades, meteors fall
 function tickPools(e, r, Fx, w, T, dt) {
   for (const q of Fx.bursts) { if (!q.on) continue; q.t += dt; if (q.t >= q.total) q.on = false; }
-  for (const q of Fx.marks) { if (!q.on) continue; q.t += dt; if (q.warn > 0) q.warn = Math.max(0, q.warn - dt); if (q.t > 12) q.on = false; } // a stray mark never lingers
+  tickTells(Fx.marks, "lumenLynx", dt); // a stray tell never lingers
   for (const q of Fx.streak) { if (!q.on) continue; q.t += dt; if (q.t >= .4) q.on = false; }
-  const B = U.burrow; for (const m of Fx.meteors) { if (!m.on) continue; m.t += dt; if (!m.fell && m.t >= m.total) { m.fell = true; burst(Fx, 3, m.x, m.y, B.meteorRadius, .5);
+  const B = U.burrow; for (const m of Fx.meteors) { if (!m.on) continue; m.t += dt; if (!m.fell && m.t >= m.total) { m.fell = true; m.tell = unmark(Fx, m.tell); burst(Fx, 3, m.x, m.y, B.meteorRadius, .5);
       if (!e.dead && T?.hp > 0 && Fx.metHits < B.meteorHits && hyp(T.x - m.x, T.y - m.y) <= B.meteorRadius) { Fx.metHits++; hurt(e, w, "lnxMeteor"); } }
     if (m.fell && m.t >= m.total + .35) m.on = false; }
 }

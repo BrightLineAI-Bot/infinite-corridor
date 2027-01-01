@@ -129,7 +129,7 @@ export const LEMUR = Object.freeze({
   // than `gap`), so every spear can land: all of them can kill a par build; dodge between them. A blow on the thrower ends it (the
   // tails it has not thrown hop home). Once every `every` [lo, hi] s per troupe (the first after `first`), never with a cascade or a
   // limb transfer under way.
-  tailVolley: Object.freeze({ min: 3, mates: 4, near: 8, form: 1.3, formMore: 1.2, spacing: .55, gap: .38, flash: .3, fan: 7, lead: .2, every: Object.freeze([18, 25]), first: 9 }),
+  tailVolley: Object.freeze({ min: 3, mates: 4, near: 8, form: 1.3, formMore: 1.2, spacing: .55, gap: .62, flash: .62 /* each spear's lane and the beat between: the world-beast floor (beast-tells.ts; were .38 and .3) */, fan: 7, lead: .2, every: Object.freeze([18, 25]), first: 9 }),
   // The slap: an arc `radius` round its front, `arc` degrees.
   slap: Object.freeze({ radius: 1.35, arc: 110, band: Object.freeze([1.1, 2.4]) }), // `band`: the ring it bounds round her between blows
   // The pounce: a circle `r` marked where she stands at the wind-up's start (`lead` s of her motion ahead, at most `leadMax` tiles), the

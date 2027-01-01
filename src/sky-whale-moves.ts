@@ -4,6 +4,10 @@
 // moves and its pools. Every blow is marked first: rings for whatever falls, a lane for the swoop and for the strafing guns, a lock
 // for the homing rockets, an enormous filling ring for the Great Bomb.
 //
+// Its warnings are beast tells (beast-tells.ts, stage 2: BEAST_TELL_KINDS.skyWhale; e.whaleFx.marks is its tell pool, each tell's `src`
+// the move it belongs to): the strafe's capsule as wide as its rounds land, the swoop's as wide as its belly strikes, every ring the
+// blast it warns of; no wind-up is shorter than the world-beast floor (beastWindup).
+//
 // Bounded for the phone: its pools are made once on the whale (e.whaleFx, SKY_WHALE_CAPS: marks, rounds, rockets, bombs, bursts and
 // clouds); a move's working record (e.whaleRun.d) is made once and reused; nothing is allocated per frame. Every choice is hashed from
 // stable ids and move counts: no Math.random. A reload resumes no move (resetWhaleRuntime): it cruises again; rockets, bombs and clouds
@@ -19,6 +23,7 @@
 // ally (e.whaleAllyOf: never struck by the whale), the bay's release (startHatch: w.whaleRelease is called at the release beat) and a
 // call answered (startCall).
 import { hashSeed } from "./random.ts";
+import { ensureTells, layTell, beastWindup } from "./beast-tells.ts";
 import { SKY_WHALE, SKY_WHALE_ATTACKS, SKY_WHALE_POWER, SKY_WHALE_CAPS, SKY_WHALE_WEIGHTS, SKY_WHALE_MOVES, isSkyWhale } from "./sky-whale.ts";
 
 const TAU = Math.PI * 2;
@@ -32,23 +37,24 @@ export function installWhaleKit(kit) { K = kit; }
 // ---------------------------------------------------------------- the pools (one allocation, on first sight)
 export const WHALE_FX_VERSION = 1;
 function poolOf(n, make) { const a = new Array(n); for (let i = 0; i < n; i++) a[i] = make(); return a; }
-const freshMark = () => ({ on: false, kind: "", x: 0, y: 0, x2: 0, y2: 0, r: 0, w: 0, warn: 0, total: 0, t: 0, src: "", n: 0 });
 const freshRound = () => ({ on: false, x0: 0, y0: 0, z0: 0, x1: 0, y1: 0, t: 0, flight: 0, dmg: 0 });
 const freshRocket = () => ({ on: false, type: 0, x: 0, y: 0, z: 0, x0: 0, y0: 0, z0: 0, x1: 0, y1: 0, hx: 1, hy: 0, hz: 0, vx: 0, vy: 0, t: 0, flight: 0, life: 0, dmg: 0, r: 0, src: "", mark: -1 });
 const freshBomb = () => ({ on: false, great: false, x: 0, y: 0, z: 0, x0: 0, y0: 0, z0: 0, x1: 0, y1: 0, t: 0, fall: 0, dmg: 0, r: 0, mark: -1 });
 const freshBurst = () => ({ on: false, kind: 0, x: 0, y: 0, r: 0, t: 0, total: 0 });
 const freshCloud = () => ({ on: false, x: 0, y: 0, r: 0, t: 0, life: 0, big: false });
 export function whalePools(e) {
-  if (e.whaleFx && e.whaleFx.v === WHALE_FX_VERSION && Array.isArray(e.whaleFx.marks)) return e.whaleFx;
+  if (e.whaleFx && e.whaleFx.v === WHALE_FX_VERSION && Array.isArray(e.whaleFx.marks)) { ensureTells(e.whaleFx, "skyWhale"); return e.whaleFx; } // a saved pool of older marks is made again, empty (beast-tells.ts)
   const C = SKY_WHALE_CAPS;
-  e.whaleFx = { v: WHALE_FX_VERSION, clock: 0, marks: poolOf(C.marks, freshMark), rounds: poolOf(C.rounds, freshRound), rockets: poolOf(C.rockets, freshRocket), bombs: poolOf(C.bombs, freshBomb), bursts: poolOf(C.bursts, freshBurst), clouds: poolOf(C.clouds, freshCloud) };
+  e.whaleFx = { v: WHALE_FX_VERSION, clock: 0, marks: ensureTells({ marks: null }, "skyWhale"), rounds: poolOf(C.rounds, freshRound), rockets: poolOf(C.rockets, freshRocket), bombs: poolOf(C.bombs, freshBomb), bursts: poolOf(C.bursts, freshBurst), clouds: poolOf(C.clouds, freshCloud) };
   return e.whaleFx;
 }
 const takeIndex = (list) => { for (let i = 0; i < list.length; i++) if (!list[i].on) return i; return -1; };
 export function whaleLive(e, kind) { const L = e?.whaleFx?.[kind]; if (!Array.isArray(L)) return 0; let n = 0; for (const q of L) if (q.on) n++; return n; }
 function burst(F, kind, x, y, r, total) { const i = takeIndex(F.bursts); if (i < 0) return; const q = F.bursts[i]; q.on = true; q.kind = kind; q.x = x; q.y = y; q.r = r; q.t = 0; q.total = total; }
 function cloud(F, x, y, r, life, big) { let i = takeIndex(F.clouds); if (i < 0) { let old = 0; for (let k = 1; k < F.clouds.length; k++) if (F.clouds[k].t > F.clouds[old].t) old = k; i = old; } const q = F.clouds[i]; q.on = true; q.x = x; q.y = y; q.r = r; q.t = 0; q.life = life; q.big = big; }
-function mark(F, kind, x, y, o) { const i = takeIndex(F.marks); if (i < 0) return -1; const q = F.marks[i]; q.on = true; q.kind = kind; q.x = x; q.y = y; q.x2 = o.x2 ?? x; q.y2 = o.y2 ?? y; q.r = o.r ?? 0; q.w = o.w ?? 0; q.warn = o.warn ?? 0; q.total = o.total ?? q.warn; q.t = 0; q.src = o.src || ""; q.n = o.n ?? 0; return i; }
+// Its tells (beast-tells.ts: BEAST_TELL_KINDS.skyWhale gives each kind's shape and severity; the geometry is the blow's). A lane runs
+// from (x, y) `len` along `a`, `half` either side.
+const mark = (F, kind, x, y, o) => layTell(F.marks, "skyWhale", kind, x, y, o);
 // The marks a move owns that end with it (its lane, tracers, the lock); rings under rockets and bombs already falling stay until they land.
 function clearMoveMarks(e) { const F = e.whaleFx; if (!F) return; for (const q of F.marks) if (q.on && (q.kind === "lane" || q.kind === "tracer" || q.kind === "lock" || q.src === "whaleFlukeSlam")) q.on = false; }
 export function clearWhalePools(e) { const F = e.whaleFx; if (!F) return; for (const k of ["marks", "rounds", "rockets", "bombs", "bursts", "clouds"]) for (const q of F[k]) q.on = false; }
@@ -201,7 +207,7 @@ function pickMove(e, r, w, T, lowOnly) {
   startMove(e, r, w, T, id); return true;
 }
 function startMove(e, r, w, T, id) {
-  const a = A_(id); r.move = id; if (id === "whaleSwoop") r.high = 0; else if (r.state === "cruise") r.high = (r.high || 0) + 1; r.phase = "windup"; r.mt = a.windup; r.total = a.windup; r.seq++; r.last = id;
+  const a = A_(id), win = beastWindup(a.windup); r.move = id; if (id === "whaleSwoop") r.high = 0; else if (r.state === "cruise") r.high = (r.high || 0) + 1; r.phase = "windup"; r.mt = win; r.total = win; r.seq++; r.last = id; // never under the world-beast floor (beast-tells.ts)
   const d = r.d; d.n = 0; d.k = 0; d.fired = 0; d.hit = false; d.ring = -1; d.ring2 = -1; d.lock = -1; d.t0 = 0; d.gun = 0;
   START[id](e, r, w, T, d);
 }
@@ -229,24 +235,25 @@ function drop(e, F, great, x1, y1, fall, dmg, r, ring) {
 function strafeLine(e, T, d) { const dx = T.x - e.x, dy = T.y - e.y, m = hyp(dx, dy), h = whaleHeading(e); strafeAlong(T, d, m < .5 ? h.x : dx / m, m < .5 ? h.y : dy / m); }
 function strafeAlong(T, d, lx, ly) { const C = S.guns; d.lx = lx; d.ly = ly; d.x = T.x - lx * C.before; d.y = T.y - ly * C.before; d.len = C.before + C.after; d.ax = d.x; d.ay = d.y; }
 // The lane marked (its tell `warn` s).
-function strafeMark(e, d, warn) { const F = whalePools(e); d.ring = mark(F, "lane", d.x, d.y, { x2: d.x + d.lx * d.len, y2: d.y + d.ly * d.len, w: S.guns.width, warn, src: "whaleGuns" }); }
+// Its rounds land along the line (kicked `kick` either way), both guns `spread` apart, each `r` round: a capsule `spread` / 2 + r wide.
+function strafeMark(e, d, warn) { const F = whalePools(e), G = S.guns; d.ring = mark(F, "lane", d.x, d.y, { a: Math.atan2(d.ly, d.lx), len: d.len, half: G.spread * .5 + G.r, warn, src: "whaleGuns" }); }
 const START = {
-  whaleGuns(e, r, w, T, d) { strafeLine(e, T, d); d.pass = 0; d.wait = 0; strafeMark(e, d, A_("whaleGuns").windup); },
-  whaleSalvo(e, r, w, T, d) { const F = whalePools(e), C = S.salvo, a0 = frac(`${e.id}:salvo:${r.seq}`) * TAU, win = A_("whaleSalvo").windup;
+  whaleGuns(e, r, w, T, d) { strafeLine(e, T, d); d.pass = 0; d.wait = 0; strafeMark(e, d, r.total); },
+  whaleSalvo(e, r, w, T, d) { const F = whalePools(e), C = S.salvo, a0 = frac(`${e.id}:salvo:${r.seq}`) * TAU, win = r.total;
     for (let i = 0; i < C.count; i++) { let x = T.x, y = T.y; if (i) { const a = a0 + i * TAU / (C.count - 1), rr = C.near + (C.far - C.near) * frac(`${e.id}:salvo:${r.seq}:${i}`); x += Math.cos(a) * rr; y += Math.sin(a) * rr; }
       mark(F, "ring", x, y, { r: C.r, warn: win + C.flight + i * C.stagger, src: "whaleSalvo", n: i }); }
     d.t0 = 0; },
-  whaleBarrage(e, r, w, T, d) { const F = whalePools(e), C = S.barrage, h = whaleHeading(e), px = -h.y, py = h.x, win = A_("whaleBarrage").windup, half = (C.count - 1) / 2;
+  whaleBarrage(e, r, w, T, d) { const F = whalePools(e), C = S.barrage, h = whaleHeading(e), px = -h.y, py = h.x, win = r.total, half = (C.count - 1) / 2;
     for (let i = 0; i < C.count; i++) { const along = (i - half) * C.step, side = (i % 2 ? 1 : -1) * C.side; mark(F, "ring", T.x + px * along + h.x * side, T.y + py * along + h.y * side, { r: C.r, warn: win + C.flight + i * C.stagger, src: "whaleBarrage", n: i }); } },
-  whaleHeavy(e, r, w, T, d) { const F = whalePools(e); d.ring = mark(F, "ring", T.x, T.y, { r: S.heavy.r, warn: A_("whaleHeavy").windup + S.heavy.flight, src: "whaleHeavy", n: 0 }); },
-  whaleHoming(e, r, w, T, d) { const F = whalePools(e); d.lock = mark(F, "lock", T.x, T.y, { r: .8, warn: A_("whaleHoming").windup, src: "whaleHoming", n: S.homing.chirps }); },
+  whaleHeavy(e, r, w, T, d) { const F = whalePools(e); d.ring = mark(F, "ring", T.x, T.y, { r: S.heavy.r, warn: r.total + S.heavy.flight, src: "whaleHeavy", n: 0, sev: "heavy" }); },
+  whaleHoming(e, r, w, T, d) { const F = whalePools(e); d.lock = mark(F, "lock", T.x, T.y, { r: .8, warn: r.total, src: "whaleHoming", n: S.homing.chirps }); },
   whaleBombRun(e, r, w, T, d) { const F = whalePools(e), C = S.bombRun, dx = T.x - e.x, dy = T.y - e.y, m = hyp(dx, dy) || 1; d.lx = dx / m; d.ly = dy / m; d.x = T.x; d.y = T.y; const half = (C.count - 1) / 2;
     for (let i = 0; i < C.count; i++) mark(F, "ring", T.x + d.lx * (i - half) * C.spacing, T.y + d.ly * (i - half) * C.spacing, { r: C.r, warn: 99, total: C.fall, src: "whaleBombRun", n: i });
     d.len = m + half * C.spacing; },
-  whaleGreatBomb(e, r, w, T, d) { const F = whalePools(e), G = S.greatBomb, win = A_("whaleGreatBomb").windup; d.x = T.x; d.y = T.y; d.ring = mark(F, "great", T.x, T.y, { r: G.r, warn: win + G.fall, src: "whaleGreatBomb", n: 0 }); w.say?.(S.text.bomb); w.shake?.(.05, .5); },
-  whaleFlukeSlam(e, r, w, T, d) { const F = whalePools(e), h = whaleHeading(e); d.x = e.x - h.x * S.slam.back; d.y = e.y - h.y * S.slam.back; d.ring = mark(F, "ring", d.x, d.y, { r: S.slam.r, warn: A_("whaleFlukeSlam").windup, src: "whaleFlukeSlam", n: -2 }); },
+  whaleGreatBomb(e, r, w, T, d) { const F = whalePools(e), G = S.greatBomb, win = r.total; d.x = T.x; d.y = T.y; d.ring = mark(F, "great", T.x, T.y, { r: G.r, warn: win + G.fall, src: "whaleGreatBomb", n: 0 }); w.say?.(S.text.bomb); w.shake?.(.05, .5); },
+  whaleFlukeSlam(e, r, w, T, d) { const F = whalePools(e), h = whaleHeading(e); d.x = e.x - h.x * S.slam.back; d.y = e.y - h.y * S.slam.back; d.ring = mark(F, "ring", d.x, d.y, { r: S.slam.r, warn: r.total, src: "whaleFlukeSlam", n: -2, sev: "heavy" }); },
   whaleSwoop(e, r, w, T, d) { const F = whalePools(e), C = S.swoop, h = whaleHeading(e), dx = T.x - e.x, dy = T.y - e.y, m = hyp(dx, dy), near = m < 1; d.lx = near ? h.x : dx / m; d.ly = near ? h.y : dy / m; d.x = e.x; d.y = e.y; d.len = Math.max(m, 1) + C.over; // right over her: along its heading
-    d.ring = mark(F, "lane", e.x, e.y, { x2: e.x + d.lx * d.len, y2: e.y + d.ly * d.len, w: C.width, warn: A_("whaleSwoop").windup, src: "whaleSwoop" }); w.say?.(S.text.swoop); },
+    d.ring = mark(F, "lane", e.x, e.y, { a: Math.atan2(d.ly, d.lx), len: d.len, half: C.width, warn: r.total, src: "whaleSwoop", sev: "heavy" }); w.say?.(S.text.swoop); }, // its belly strikes within `width` of its path
 };
 const RUN = {
   whaleFlukeSlam(e, r, w, T, d, dt) { const a = A_("whaleFlukeSlam"), F = whalePools(e);

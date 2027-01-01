@@ -98,6 +98,7 @@ import { knockdownPose, drawShockSparks } from "./lightning-giant-render.ts";
 import { playerFormPresentation, ordinaryFallPresentation, sampleFallPose, FALL_POSE } from './close-view-player-presentation.ts';
 import { enemyMeleeGeometry, MELEE_PATTERNS } from "./combat.ts";
 import { enemyPatternWindup, nextEnemyShotPlan, ENEMY_SHOT } from "./enemy-patterns.ts";
+import { legacyTell, minorTell } from "./tells-minor.ts"; import { drawTell, shotLanePaint, SHOT_BANDS } from "./beast-tells-draw.ts"; import { BEAST_TELLS } from "./beast-tells.ts"; // beast tells stage 2: the legacy wind-ups and shot lanes in the one look
 import { ruleRows } from "./elders.ts";
 import { drawTrioCrystal, trioNative } from "./infinite-trio.ts"; // the Infinite Trio's floating crystals (2026-12-29)
 import { SEA_CREATURES } from "./sea-creatures.ts";
@@ -151,12 +152,17 @@ import { drawCrownDoor, drawVisceraReliquary, drawCrownRest } from "./crown-reli
 // the ordinary renderer's complete closure below is unchanged. Floor geometry never becomes a standing card.
 export function nativeWindupDuration(e) {
   if (!actorPresentation(e)?.decoration || !(e.telegraph > 0)) return null;
+  return legacyWindupFormula(e);
+}
+function legacyWindupFormula(e) {
   if (e.meleePhase?.stage === 1) return .42;
   const pattern = MELEE_PATTERNS[e.meleePhase?.id], phase = e.boss && e.hp <= e.maxHp * .5 ? .82 : 1;
   let duration = Math.max(.48, e.minimumAttackWindup || 0, (pattern?.telegraph || enemyPatternWindup(e)) * (e.telegraphScale || 1) * phase) * (bossPaced(e) ? BOSS_PACE.windup : 1);
   if (!pattern && e.range >= 2.5 && !e.instantStrike) duration = Math.max(duration, enemyPatternWindup(e));
   return duration;
 }
+// A legacy creature's whole wind-up (its telegraph's lead, as game.ts updateEnemy gives it), never less than what is left of it.
+export const legacyWindupLead = (e) => e.telegraph > 0 ? Math.max(legacyWindupFormula(e), e.telegraph) : 0;
 export function nativeActionShape(e) { return e.telegraph > 0 ? MELEE_PATTERNS[e.meleePhase?.id]?.shape || null : e.strikeGeometry?.kind || null; }
 // Native player bodies replace only the body. These existing state-owned cues remain in the residual atlas.
 // Aerial Step's rings in the standard view (close-view.ts AERIAL_RINGS, aerialRingState): two thin blue ellipses round the feet at
@@ -3727,8 +3733,11 @@ function laneRect(ctx, x, y, dx, dy, length, half) { const px = -dy * half, py =
 // How a lane is drawn (2026-11-30, less clutter): it ends `past` tiles beyond the Wayfarer (or where the shot really stops, if
 // sooner), and fades from the shooter's end to the tip in `bands` equal steps (fill, side lines), with a thin `line`. Its width
 // stays the shot's real hit (ENEMY_SHOT.hit either side). A grenade's burst is drawn only when it falls inside the drawn lane.
-export const SHOT_LANE_LOOK = Object.freeze({ past: 1.5, line: 1,
-  bands: Object.freeze([Object.freeze({ fill: "rgba(255,80,190,.16)", edge: "rgba(255,130,210,.55)" }), Object.freeze({ fill: "rgba(255,80,190,.09)", edge: "rgba(255,130,210,.3)" }), Object.freeze({ fill: "rgba(255,80,190,.04)", edge: "rgba(255,130,210,.12)" })]) });
+// Its paint is the beast tells' (beast tells stage 2, 2027-01-01: beast-tells-draw.ts shotLanePaint): the minor blow's pink, each band
+// keeping its share (BEAST_TELLS.shotBands), and by the one progress rule strong (and its edge hot) past `strongAt` of the wind-up.
+export const SHOT_LANE_LOOK = Object.freeze({ past: 1.5, line: 1, bands: Object.freeze(Array.from({ length: SHOT_BANDS }, (_, k) => shotLanePaint(k, 0))) });
+// How far a shooter's (or a Gate Revenant's) wind-up has run (0..1): the paint's progress.
+const laneProgress = (e) => { if (e.gatePredator) { const a = e.gateAttack; return a?.total > 0 ? 1 - Math.max(0, a.left) / a.total : 0; } const L = legacyWindupLead(e); return L > 0 ? 1 - e.telegraph / L : 0; };
 // The drawn length of a lane from (x, y) (tiles) that really flies `flight`: at most the Wayfarer's distance + `past`.
 export function shotLaneDrawn(g, x, y, flight) { const p = g.player; return p ? Math.min(flight, Math.hypot(p.x + .5 - x, p.y + .52 - y) + SHOT_LANE_LOOK.past) : flight; }
 // Band `k` of a lane: its fill (`sides` false: a closed strip) or its two side lines (`sides` true), into the current path.
@@ -3960,31 +3969,22 @@ export function render(ctx, g, w, h, now) {
   // will fly (addShotLanes); a blow that lands by reach alone is drawn by main.ts (enemyBlowByReach) at its real radius.
   for (const e of g.enemies)
     if (!e.dead && e.telegraph > 0 && e.meleePhase && legacyBrain(e) && shownInDungeon(g,e) && visibleInCamera(e,l,t,r,b,e.threatRange||2)) {
-      {
-        ctx.fillStyle = DANGER.fill; // release 397: the uniform warning colour
-        ctx.strokeStyle = DANGER.edge;
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        const q=enemyMeleeGeometry(e),x=q.x*s,y=q.y*s,padding=.38,range=(q.range+padding)*s;
-        if(q.kind==='stab') {
-          const width=(q.width+padding)*s, px=-q.dy*width,py=q.dx*width;
-          ctx.moveTo(x+px,y+py);ctx.lineTo(x+q.dx*range+px,y+q.dy*range+py);ctx.lineTo(x+q.dx*range-px,y+q.dy*range-py);ctx.lineTo(x-px,y-py);ctx.closePath();
-        } else if(q.kind==='slam') ctx.arc(x,y,range,0,Math.PI*2);
-        else {const a=Math.atan2(q.dy,q.dx),half=q.arc*Math.PI/360;ctx.moveTo(x,y);ctx.arc(x,y,range,a-half,a+half);ctx.closePath();}
-        ctx.fill();
-        ctx.stroke();
-      }
+      // beast tells stage 2 (2027-01-01): its real shape (stab, slam, sweep, with the Wayfarer's .38 allowance) as a tell, drawn by the one
+      // path: the warning pink filling toward the blow (tells-minor.ts legacyTell, beast-tells-draw.ts drawTell); a boss's as a boss's blow
+      if (legacyTell(enemyMeleeGeometry(e), .38, e.telegraph, legacyWindupLead(e), e.boss ? "blow" : "minor")) drawTell(ctx, minorTell(0), "pack", s, now, !!(g.presentation?.reduceMotion || g.presentation?.safeMode), closeViewCapturing());
     }
   let laneSource = false; for (const e of g.enemies) if (!e.dead && (e.telegraph > 0 && !e.meleePhase && e.range >= 2.5 && !e.instantStrike && legacyBrain(e) || e.gatePredator && e.gateAttack?.phase === "warn")) { laneSource = true; break; } // no state is touched while nothing could draw a lane
   if (laneSource) { const B = SHOT_LANE_LOOK.bands; ctx.save(); ctx.lineWidth = SHOT_LANE_LOOK.line; // the shot lanes (addShotLanes) and a Gate Revenant's fireball or breath lane: per fading band, one fill and one stroke
-    for (let pass = 0; pass < B.length * 2; pass++) { const k = pass >> 1, sides = (pass & 1) === 1; let lanes = false; ctx.beginPath();
+    for (let pass = 0; pass < B.length * 4; pass++) { const k = (pass >> 1) % B.length, sides = (pass & 1) === 1, strong = pass >= B.length * 2; let lanes = false; ctx.beginPath(); // the calm lanes, then those past strongAt (beast-tells-draw.ts shotLanePaint)
       for (const e of g.enemies) {
         if (e.dead || !shownInDungeon(g, e)) continue;
-        if (e.telegraph > 0 && !e.meleePhase && e.range >= 2.5 && !e.instantStrike && legacyBrain(e) && visibleInCamera(e, l, t, r, b, SHOT_LANE_VIEW)) lanes = addShotLanes(ctx, g, e, s, k, sides) || lanes;
+        const shooter = e.telegraph > 0 && !e.meleePhase && e.range >= 2.5 && !e.instantStrike && legacyBrain(e); if (!shooter && !e.gatePredator) continue;
+        if ((laneProgress(e) > BEAST_TELLS.strongAt) !== strong) continue;
+        if (shooter && visibleInCamera(e, l, t, r, b, SHOT_LANE_VIEW)) lanes = addShotLanes(ctx, g, e, s, k, sides) || lanes;
         else if (e.gatePredator) { const L = gateWarnLane(e); if (L && visibleInCamera(e, l, t, r, b, L.length)) lanes = addWarnLane(ctx, g, L.x + .5, L.y + .45, L.dx, L.dy, L.length, L.width, s, k, sides) || lanes; }
       }
-      if (!lanes) break; // nothing winding up: no more passes
-      if (sides) { ctx.strokeStyle = B[k].edge; ctx.stroke(); } else { ctx.fillStyle = B[k].fill; ctx.fill(); } }
+      if (!lanes) { if (strong) break; pass = B.length * 2 - 1; continue; } // nothing in this set: on to the next (or done)
+      const P = shotLanePaint(k, strong ? 1 : 0); if (sides) { ctx.strokeStyle = P.edge; ctx.stroke(); } else { ctx.fillStyle = P.fill; ctx.fill(); } }
     ctx.restore(); }
   for (const e of g.enemies) if(!e.dead && e.strike>0 && e.strikeGeometry && shownInDungeon(g,e)) {
     const q=e.strikeGeometry;

@@ -143,7 +143,7 @@ export const BRUISER_ATTACKS = Object.freeze({
   bruPierce: { id: "bruPierce", name: "Piston Pierce", range: [1.2, 4], cooldown: 5.5, windup: .6, active: .35, recover: .55, damage: .8, who: [CONE_KIND], tags: ["melee", "dash"], text: "Its claw shoots out on its piston along the marked lane. Step out of the lane." },
   bruLodestone: { id: "bruLodestone", name: "Lodestone Claw", range: [1.5, 5], cooldown: 11, windup: .75, active: 1.1, recover: .6, damage: 1.1, big: true, who: [CONE_KIND], tags: ["melee", "pull"], text: "Its open claw hums: the marked cone pulls you toward it (a pull, never a grab); then it snaps shut on the marked spot before it. Walk out of the cone." },
   // the empowered Bailiffs' own (BRUISER_EMPOWERED: only those the Listener calls in know them; `empowered` keeps them off the others)
-  bruRocket: { id: "bruRocket", name: "Rocket Burst", range: [1.5, 7.5], cooldown: 6.5, windup: .55, active: 2.6, recover: .55, damage: .75, empowered: true, tags: ["melee", "dash"], text: "Its rocket pack flares red and its lane is marked: it bursts along it, again and again, each burst re-aimed and marked, leaving burning ground behind; then a cut as it lands, its arc marked. Step out of the lanes and off the fire." },
+  bruRocket: { id: "bruRocket", name: "Rocket Burst", range: [1.5, 7.5], cooldown: 6.5, windup: .55, active: 3.3 /* its bursts' re-aims and its cut's tell at the floor (was 2.6) */, recover: .55, damage: .75, empowered: true, tags: ["melee", "dash"], text: "Its rocket pack flares red and its lane is marked: it bursts along it, again and again, each burst re-aimed and marked, leaving burning ground behind; then a cut as it lands, its arc marked. Step out of the lanes and off the fire." },
   bruOrb: { id: "bruOrb", name: "Charged Core", range: [0, 9], cooldown: 13, windup: 1, active: .25, recover: .4, damage: 1.2, empowered: true, big: true, tags: ["ranged"], text: "A ball of red current gathers over its head. It throws it at once along a marked lane, or carries it while it fights (touching it then burns), and throws it before long, always along a marked lane." },
   // the turret's own move
   bruTurretBurst: { id: "bruTurretBurst", name: "Sentry Burst", range: [0, 8.5], cooldown: 2.4, windup: .7, active: .5, recover: .3, damage: .55, tags: ["ranged"], text: "The sentry's line of fire is marked, then it fires a short burst along it. Step off the line." },
@@ -181,11 +181,11 @@ export const TURRET_MOVES = Object.freeze(["bruTurretBurst"]);
 export const BRUISER_EMPOWERED = Object.freeze({
   version: 1, scale: 1.2, hp: 1.3, damage: 1.12, speed: 1.05,
   moves: Object.freeze(["bruRocket", "bruOrb"]),
-  rocket: Object.freeze({ dashes: 3, dash: .24, dist: 3.4, aim: .28, width: .6, hitR: .55 }),
-  slash: Object.freeze({ telegraph: .32, radius: 2.1, arc: 160, share: 1.6 }),
+  rocket: Object.freeze({ dashes: 3, dash: .24, dist: 3.4, aim: .62 /* each burst's re-aim: the world-beast floor (beast-tells.ts; was .28) */, width: .6, hitR: .55 }),
+  slash: Object.freeze({ telegraph: .62 /* its cut's tell: the world-beast floor (beast-tells.ts; was .32) */, radius: 2.1, arc: 160, share: 1.6 }),
   trail: Object.freeze({ perRobot: 6, life: 4, width: .45, damage: .22, every: .5 }),
   turret: Object.freeze({ perRobot: 1, cap: 2, gap: 9 }),
-  ball: Object.freeze({ radius: .55, hold: 5.5, minHold: 1.4, range: Object.freeze([2.5, 8]), aim: .4, speed: 6.5, life: 2.4, launchNow: .45, lift: 1.55, contact: Object.freeze({ share: .3, every: .8, reach: .5 }),
+  ball: Object.freeze({ radius: .55, hold: 5.5, minHold: 1.4, range: Object.freeze([2.5, 8]), aim: .62 /* its throw's tell: the world-beast floor (beast-tells.ts; was .4) */, speed: 6.5, life: 2.4, launchNow: .45, lift: 1.55, contact: Object.freeze({ share: .3, every: .8, reach: .5 }),
     gap: 1.3, cover: 2.6, saveFor: 2.5, relayBalls: 1, parCap: .22 }),
   palette: Object.freeze({ plate: "#1d1d23", plateLight: "#34343e", plateDark: "#0f0f13", plateDeep: "#07070a", plateHi: "#2b2b34", blued: "#15151b", sheen: "#ffd4d0", rimLight: "#ff8f86",
     chrome: "#d6cccc", chromeDark: "#7a6868", seam: "#ff3b2f", glow: "rgba(255,59,47,", outline: "#050304", core: "#ff6a58", edge: "#ff9d90", trim: "#e3202a", trimDark: "#8c0c13",

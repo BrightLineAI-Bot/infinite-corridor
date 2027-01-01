@@ -27,6 +27,7 @@
 // monster-pack.ts ATTACK_MODULES), LYNX_WEIGHTS, LYNX_CAPS (bounded pools), LYNX_VIEW (its art's sizes) and its Echo, Starquill
 // (STARQUILL, STARQUILL_ECHO). The runtime is lumen-lynx-moves.ts, the hooks lumen-lynx-hooks.ts, the Standard View art
 // lumen-lynx-render.ts and the Close View body close-view-beast-lynx.ts. No Math.random anywhere: every choice is hashed.
+import { BEAST_TELL_KINDS } from "./beast-tells.ts"; // its tell pool's size (beast tells stage 2)
 
 export const LYNX_KIND = "lumenLynx";
 export const LYNX_ID = "lumenLynx"; // its world-beast id (WORLD_BEASTS key), its pack kind and its Echo's id
@@ -78,7 +79,7 @@ export const LYNX = Object.freeze({
   // and fades over `fade` s. Each lane runs `overrun` tiles past her (at most `length`); at most `hits` of the images' blows strike her a cast. Below `twoAt` of its health two images come, from `spread` tiles
   // either side of it, crossing on her. The body darts `aside` tiles
   // out of the lane when `asideChance` of its hashed roll says so, else crouches where it is.
-  after: Object.freeze({ length: 9, half: .7, speed: 15, track: .6, swipes: 2, reach: 1.9, arc: 1, warn: .42, fade: .35, twoAt: .5, spread: 1.8, overrun: 1.6, hits: 3, aside: 2.4, asideChance: .5 }),
+  after: Object.freeze({ length: 9, half: .7, speed: 15, track: .6, swipes: 2, reach: 1.9, arc: 1, warn: .62 /* each rake's tell: the world-beast floor (beast-tells.ts; was .42) */, fade: .35, twoAt: .5, spread: 1.8, overrun: 1.6, hits: 3, aside: 2.4, asideChance: .5 }),
   // Twin Gaze: two beams from its eyes `length` long, `half` tiles thick, start `spread` radians either side of her and close at `sweep`
   // radians a second toward her (crossing on her), each striking once.
   gaze: Object.freeze({ length: 11, half: .32, spread: .7, sweep: 1.15, track: .7 }),
@@ -94,7 +95,7 @@ export const LYNX = Object.freeze({
   // sky: it rises `rise` s, is gone `air` s, then a landing ring `land` tiles round her is marked `fall` s ahead (tracked for the first
   // `track`); landed, `meteors` violet meteors fall round it, `near`..`spread` tiles out, each marked `meteorWarn` s, `meteorStagger` s
   // apart, `meteorRadius` round; at most `meteorHits` strike her.
-  burrow: Object.freeze({ under: .55, radius: 1.35, warn: .8, track: .55, rake: .45, dive: .35, times: 2, emerge: .25,
+  burrow: Object.freeze({ under: .55, radius: 1.35, warn: .8, track: .55, rake: .62 /* the erupting rake's tell: the floor (was .45) */, dive: .35, times: 2, emerge: .25,
     sky: .4, skyLow: .7, lowAt: .5, rise: .45, air: .9, land: 2.2, fall: 1.25, landTrack: .5,
     meteors: 7, near: 1.6, spread: 4.8, meteorWarn: .75, meteorStagger: .14, meteorRadius: .95, meteorHits: 2 }),
   // The arrival roar when it comes into another fight (lumen-lynx-join.ts): it starts nothing for `arrive` s.
@@ -135,7 +136,7 @@ export const LYNX_CHOSEN = Object.freeze(LYNX_MOVES.filter((id) => !LYNX_ATTACKS
 export const LYNX_WEIGHTS = Object.freeze({ lnxRake: 5, lnxPounce: 4, lnxQuills: 3, lnxAfter: 3, lnxGaze: 3, lnxBreath: 2, lnxDrill: 3, lnxBurrow: 2 });
 // Bounded pools on it (made once, e.lnxFx): ground marks (lanes, rings, arcs), quills, meteors, bursts, the streak behind a dash or the
 // drill, two afterimages; one actor.
-export const LYNX_CAPS = Object.freeze({ marks: 10, quills: 8, meteors: 8, bursts: 10, streak: 10, images: 2 });
+export const LYNX_CAPS = Object.freeze({ marks: BEAST_TELL_KINDS.lumenLynx.cap /* its tells (beast-tells.ts; 18: a move's and Starfall's meteors) */, quills: 8, meteors: 8, bursts: 10, streak: 10, images: 2 });
 
 // ---------------------------------------------------------------- its art's sizes (lumen-lynx-render.ts; tiles)
 // Its body `length` tiles nose to rump and `height` at the shoulder; the tail `tail` long; the frill `frill` across; drawn at `lift` of

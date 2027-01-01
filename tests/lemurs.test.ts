@@ -92,7 +92,7 @@ test('every damaging move is marked before it lands, lands on a Wayfarer who sta
     const d = fire(id, { ...c, dodge: () => true }); assert.equal(d.w.hurts.length, 0, `${id}: a dodge takes none`);
   }
 });
-const lemurLive = (e) => { const F = e.lemurFx; return !!F && (F.marks.some((q) => q.on) || F.ball.on); };
+const lemurLive = (e) => { const F = e.lemurFx; return !!F && (F.marks.some((q) => q.on) || (F.tells || []).some((q) => q.on) || F.ball.on); }; // (beast tells stage 2: its warnings are e.lemurFx.tells)
 test('the water run: to the shore, a gulp, then a spray down its marked cone that pushes her and never hurts', () => {
   const r = fire('lemurSpray', { n: 1, key: keyOf('rowdy', 'w'), player: { x: 22, y: 19 }, shore: { x: 14, y: 19, wx: 13, wy: 19 }, seconds: 12, setup: (w, e) => { e.lemurTroupe = 'x'; } });
   // (a lone lemur, no troupe board: put the ammo in by hand if the run did not happen)
@@ -220,7 +220,7 @@ test('the canopy drop: one hidden in its tree is unseen until she walks under it
   const w = world({ player: { x: 30, y: 30 } }), es = troupe(w, 3, { key: keyOf('rowdy', 'dr'), perch: [null, null, { x: 22, y: 19 }] }), e = es[2]; e.x = 22; e.y = 19;
   run(w, 2); assert.ok(e.hidden && e.untargetable && e.lemurState === 'perch', 'hidden');
   w.player.x = 22.5; w.player.y = 20.5; let ring = false;
-  run(w, 2.5, (t) => { if (e.lemurFx?.marks.some((q) => q.on && q.kind === 'ring' && q.shadow) && !by(w, 'lemurDrop').length) ring = true; });
+  run(w, 2.5, (t) => { if (e.lemurFx?.tells?.some((q) => q.on && q.kind === 'drop') && !by(w, 'lemurDrop').length) ring = true; });
   assert.ok(ring, 'the ring marked first'); assert.equal(by(w, 'lemurDrop').length, 1); assert.ok(!e.hidden && !e.untargetable && e.lemurState !== 'perch');
 });
 
@@ -389,7 +389,7 @@ test('limbs in the air are projectiles: a toss to a mate that crosses her strike
 });
 test('Limb Throw: the lane and the amber arc marked first; its limbs strike her on the way out, fly home (striking again if she stands in their way) and snap back on; a dodge takes none', () => {
   let marked = false, out = null, home = false;
-  const r = fire('lemurLimbThrow', { player: { x: 23, y: 19 }, seconds: 3, each: (w, e, s) => { if (s?.attack === 'lemurLimbThrow' && s.phase === 'windup' && e.lemurFx.marks.some((q) => q.on && q.kind === 'lane') && e.lemurFx.marks.some((q) => q.on && q.kind === 'toss') && !w.hurts.length) marked = true;
+  const r = fire('lemurLimbThrow', { player: { x: 23, y: 19 }, seconds: 3, each: (w, e, s) => { if (s?.attack === 'lemurLimbThrow' && s.phase === 'windup' && e.lemurFx.tells.some((q) => q.on && q.kind === 'throw') && e.lemurFx.marks.some((q) => q.on && q.kind === 'toss') && !w.hurts.length) marked = true;
     if (e.lemurLimbFly?.on && e.lemurLimbFly.kind === 'throw') out = e.lemurLimbFly.part; if (out && !e.lemurLimbFly?.on && e.lemurArms === 2 && e.lemurLegs === 2) home = true; } });
   assert.ok(marked, 'marked before it flies'); assert.ok(out, 'thrown'); assert.ok(by(r.w, 'lemurLimbThrow').length >= 1, 'it lands'); assert.ok(home, 'home and back on');
   assert.equal(fire('lemurLimbThrow', { player: { x: 23, y: 19 }, seconds: 3, dodge: () => true }).w.hurts.length, 0);
@@ -409,7 +409,7 @@ test('Puppet Burst: a cascade across the troupe, nearest her first, each pop 0.4
   const starts = [], pops = []; let ringFirst = true, apartOk = true, maxPieces = 0, reformOpen = false;
   run(w, 45, (t) => { w.player.hp = 1e6;
     for (const e of es) { const s = e.pack;
-      if (s?.attack === 'lemurBurst' && s.phase === 'windup' && !e._b) { e._b = 1; starts.push({ id: e.id, t, d: Math.hypot(e.x - w.player.x, e.y - w.player.y) }); if (!e.lemurFx.marks.some((q) => q.on && q.kind === 'ring')) ringFirst = false; }
+      if (s?.attack === 'lemurBurst' && s.phase === 'windup' && !e._b) { e._b = 1; starts.push({ id: e.id, t, d: Math.hypot(e.x - w.player.x, e.y - w.player.y) }); if (!e.lemurFx.tells.some((q) => q.on && q.kind === 'burst')) ringFirst = false; }
       if (s?.attack !== 'lemurBurst') e._b = 0;
       if (e.lemurApart) { const home = e.lemurFx.pieces.some((q) => q.on && q.stage === 'back'); if (home ? e.untargetable : !e.untargetable) apartOk = false; if (home) reformOpen = true; if (!e._p) { e._p = 1; pops.push(t); } } else e._p = 0;
       maxPieces = Math.max(maxPieces, e.lemurFx?.pieces.filter((q) => q.on).length || 0); } });
@@ -459,7 +459,7 @@ test('Close View round 3 (Tim, 2026-12-17): one skin through each limb and the t
 test('Tail Spear: an aim line and a rear-back first; a heavy straight throw that strikes once (a dodge takes none); it sticks, flies home striking again for less, and snaps back on; one solo tail of a troupe in the air', () => {
   let lane = false, flew = false, stuck = 0, home = false, offWhileFlying = true;
   const r = fire('lemurTailSpear', { player: { x: 24, y: 19 }, seconds: 5, each: (w, e, s) => { const q = e.lemurFx?.spear;
-    if (s?.attack === 'lemurTailSpear' && s.phase === 'windup' && e.lemurFx.marks.some((m) => m.on && m.kind === 'lane' && m.spear) && !w.hurts.length && e.lemurPose === 'throwWind') lane = true;
+    if (s?.attack === 'lemurTailSpear' && s.phase === 'windup' && e.lemurFx.tells.some((m) => m.on && m.kind === 'spear') && !w.hurts.length && e.lemurPose === 'throwWind') lane = true;
     if (q?.on && q.stage === 'fly') { flew = true; if (!e.lemurTailOff) offWhileFlying = false; } if (q?.on && q.stage === 'stick') stuck += w.dt; if (flew && !q?.on && !e.lemurTailOff) home = true; } });
   assert.ok(lane, 'the aim line, before'); assert.ok(flew && offWhileFlying, 'thrown, its tail off'); assert.ok(Math.abs(stuck - LEMUR.tail.stick) < .1, `stuck ${stuck}`); assert.ok(home, 'back on');
   const hits = by(r.w, 'lemurTailSpear'), full = Math.ceil(r.e.damage * LEMUR_ATTACKS.lemurTailSpear.damage); assert.ok(hits.length >= 1 && hits[0].amount === full, `the heavy blow ${hits[0]?.amount} vs ${full}`);
@@ -476,7 +476,7 @@ test('Tail Volley: the troupe lines up in a row at the thrower\'s side; it pluck
     let lined = 0, flashes = 0, plucked = new Set(), hitDone = false, vol = null; const fires = [];
     run(w, 26, (t) => { w.player.hp = 1e6; const b = boardOf(es[0]); if (b?.volley) { vol ||= { ...b.volley, ids: [...b.volleyIds] }; const th = es.find((e) => e.id === b.volley.thrower);
         if (th.pack?.attack === 'lemurTailVolley' && th.pack.phase === 'active' && !lined) { const p = w.player, ax = th.x - p.x, ay = th.y - p.y, m = Math.hypot(ax, ay); lined = b.volleyIds.filter((id, i) => { const q = es.find((e) => e.id === id), along = ((q.x - th.x) * ax + (q.y - th.y) * ay) / m, side = Math.abs((-(q.x - th.x) * ay + (q.y - th.y) * ax) / m); return Math.abs(along) < .6 && Math.abs(side - (i + 1) * LEMUR.tailVolley.spacing) < .45; }).length; }
-        if (th.lemurFx.marks.some((q) => q.on && q.spear)) flashes++; for (const id of b.volleyIds) if (es.find((e) => e.id === id).lemurTailOff) plucked.add(id);
+        if (th.lemurFx.tells.some((q) => q.on && q.kind === 'spear')) flashes++; for (const id of b.volleyIds) if (es.find((e) => e.id === id).lemurTailOff) plucked.add(id);
         if (hitAt >= 0 && !hitDone && b.volley.i >= hitAt && th.pack?.phase === 'active') { hitDone = true; lemurVolleyHit(th); } }
       for (const e of es) { const q = e.lemurFx?.spear, st = q?.on ? q.stage : ''; if (st === 'fly' && e._st !== 'fly' && q.volley && (!fires.length || t - fires[0] < 3)) fires.push(t); e._st = st; } });
     return { w, es, vol, lined, flashes, plucked: plucked.size, fires, opts }; };

@@ -6,7 +6,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { arena, beast, run } from './pachy-harness.ts';
-import { BEAST_TELLS, BEAST_TELL_KINDS, TELL_SHAPES, TELL_SEV, freshTell, tellPool, isTellPool, ensureTells, layTell, tickTells, clearTells, tellProgress, beastWindup, tellCovers, drawBeastTells } from '../src/beast-tells.ts';
+import { BEAST_TELLS, BEAST_TELL_KINDS, TELL_SHAPES, TELL_SEV, freshTell, tellPool, isTellPool, ensureTells, layTell, tickTells, clearTells, tellProgress, beastWindup, tellCovers } from '../src/beast-tells.ts';
+import { drawBeastTells } from '../src/beast-tells-draw.ts'; // (stage 2: the drawing path is its own module)
 import { tuneDungeonThreat } from '../src/enemy-patterns.ts';
 import { DANGER, FORCE_CUE, resetPackRuntime } from '../src/monster-pack.ts';
 import { UNFOLDER, UNFOLDER_ATTACKS, UNFOLDER_CAPS, UNFOLDER_MOVES, UNFOLDER_KIND } from '../src/unfolder.ts';
@@ -27,6 +28,23 @@ import { drawSidelongGround } from '../src/sidelong-render.ts';
 import { drawKaijuGround } from '../src/kaiju-render.ts';
 import { REND, REND_MOVES, REND_KIND } from '../src/rendhorn.ts'; // the Rendhorn (2026-12-31)
 import { drawRendhornGround } from '../src/rendhorn-render.ts';
+// stage 2 (2027-01-01): Thunderbelly, Lumenlynx (their own run records), the Aeromantle, the lemurs and the Foundry Bailiffs (the pack's
+// run record, e.pack: their moves' own warnings are their pack telegraph, read as tells by tells-minor.ts)
+import { SKY_WHALE_KIND, SKY_WHALE_MOVES, SKY_WHALE_CAPS } from '../src/sky-whale.ts';
+import { LYNX_KIND, LYNX_CHOSEN, LYNX_CAPS } from '../src/lumen-lynx.ts';
+import { OCTO_KIND, OCTO_MOVES } from '../src/great-octopus.ts';
+import { OCTO_CAPS } from '../src/octopus-moves.ts';
+import { LEMUR_KIND, LEMUR_MOVES } from '../src/lemurs.ts';
+import { LEMUR_CAPS } from '../src/lemur-moves.ts';
+import { BRUISER_KINDS, BRUISER_MOVES } from '../src/bruisers.ts';
+import { BRU_CAPS } from '../src/bruiser-moves.ts';
+import { drawSkyWhaleGround } from '../src/sky-whale-render.ts';
+import { drawLynxGround } from '../src/lumen-lynx-render.ts';
+import { drawOctopusGround } from '../src/octopus-render.ts';
+import { drawLemurGround } from '../src/lemur-render.ts';
+import { drawBruiserGround } from '../src/bruiser-render.ts';
+import { drawPackTelegraphs } from '../src/monster-render.ts';
+import { teleTells, minorTell } from '../src/tells-minor.ts';
 
 const F = BEAST_TELLS.floor;
 // the eight: their kind, moves, run record, effects record, pool table row, caps and ground drawing
@@ -40,7 +58,21 @@ const BEASTS = [
   { id: 'sidelong', kind: SIDELONG_KIND, moves: SIDELONG_MOVES, run: 'sdlRun', fx: 'sdlFx', caps: SIDELONG_CAPS, ground: drawSidelongGround },
   { id: 'kaiju', kind: KAIJU_KIND, moves: KAIJU_MOVES, run: 'kjRun', fx: 'kjFx', caps: KAIJU.caps, ground: drawKaijuGround },
   { id: 'rendhorn', kind: REND_KIND, moves: REND_MOVES, run: 'rhRun', fx: 'rhFx', caps: REND.caps, ground: drawRendhornGround }, // the Rendhorn (2026-12-31)
+  // stage 2 (2027-01-01); `pack`: the move runs on e.pack (view() reads it as a run record) and its own warning is its pack telegraph;
+  // `key`: its tell pool's name on its effects record
+  { id: 'skyWhale', kind: SKY_WHALE_KIND, moves: SKY_WHALE_MOVES, run: 'whaleRun', fx: 'whaleFx', caps: SKY_WHALE_CAPS, ground: drawSkyWhaleGround },
+  { id: 'lumenLynx', kind: LYNX_KIND, moves: LYNX_CHOSEN, run: 'lnxRun', fx: 'lnxFx', caps: LYNX_CAPS, ground: drawLynxGround },
+  { id: 'octopus', kind: OCTO_KIND, moves: OCTO_MOVES, pack: true, fx: 'octoFx', caps: OCTO_CAPS, ground: packGround(drawOctopusGround) },
+  { id: 'lemur', kind: LEMUR_KIND, moves: LEMUR_MOVES, pack: true, fx: 'lemurFx', key: 'tells', caps: { marks: LEMUR_CAPS.tells }, ground: packGround(drawLemurGround) },
+  ...BRUISER_KINDS.map((kind) => ({ id: 'bruiser', kind, moves: BRUISER_MOVES[kind], pack: true, fx: 'bruFx', caps: BRU_CAPS, ground: packGround(drawBruiserGround) })),
 ];
+// A pack beast's ground: its own (its pool's tells) and its pack telegraph (monster-render.ts drawPackTelegraphs: the same one path).
+function packGround(own) { return (ctx, e, s, now, o) => { own(ctx, e, s, now, o); drawPackTelegraphs(ctx, [e], s, now, () => true, { reduceMotion: !!o?.quiet }); }; }
+// Its move's run record (its own, or the pack's read the same way) and its tells (its pool's, and its pack telegraph's).
+const NONE = Object.freeze({ move: null, phase: null, total: 0, mt: 0, seq: -1 });
+function view(B, e) { if (!B.pack) return e[B.run]; const s = e.pack; return s ? { move: s.attack, phase: s.phase, total: s.tellTotal, mt: s.t, seq: s.seq } : NONE; }
+function tellsOf(B, e) { const pool = (e[B.fx]?.[B.key || 'marks'] || []).filter((q) => q.on); if (!B.pack || !e.pack?.tele) return pool;
+  const n = teleTells(e.pack.tele, e.x, e.y, e.pack.phase === 'windup' ? e.pack.t : 0, e.pack.tellTotal || 0, 'blow'); for (let i = 0; i < n; i++) pool.push({ ...minorTell(i), pack: true }); return pool; }
 const noRandom = (fn) => { const r = Math.random; Math.random = () => { throw new Error('Math.random in a beast tell'); }; try { return fn(); } finally { Math.random = r; } };
 function world(player = { x: 16, y: 19 }) { const w: any = arena({ size: 32, player }); w.width = 32; w.height = 32; return w; }
 function oneMove(B, id, o: any = {}) { const w = world(o.player), e: any = beast(w, B.kind, { id: 'B', x: 16, y: 13, hp: o.hp ?? 1e6, damage: 100 }); e.packAttacks = [id]; if (o.half) e.hp = 4.9e5; if (B.id === 'gnomon') e.gnoSunA = -Math.PI / 2; return { w, e }; }
@@ -60,7 +92,7 @@ test('the contract: one frozen table; the floor is the ordinary monsters\' (tune
   for (const B of BEASTS) { const row = BEAST_TELL_KINDS[B.id]; assert.ok(row, B.id); assert.ok(row.cap > 0 && row.cap <= 32 && row.life > 0 && row.life <= 12, `${B.id}: bounded`);
     assert.equal(B.caps.marks, row.cap, `${B.id}: its caps read the tell table`);
     for (const [k, K] of Object.entries(row.kinds) as any) { assert.ok(TELL_SHAPES.includes(K.shape), `${B.id} ${k} shape`); assert.ok(TELL_SEV.includes(K.sev), `${B.id} ${k} severity`); } }
-  assert.equal(Object.keys(BEAST_TELL_KINDS).length, 9, 'stage 1: the eight newest beasts, and the Rendhorn (2026-12-31)');
+  assert.equal(Object.keys(BEAST_TELL_KINDS).length, 15, 'stage 1: the eight newest beasts, and the Rendhorn (2026-12-31); stage 2: five more and the pack\'s (ordinary monsters)');
 });
 
 test('the pool: made once, a stale or resized pool made again empty; lay, age, clear (with kept kinds); a full pool drops a tell, or reuses its oldest for the Joka; an unknown kind throws', () => {
@@ -108,13 +140,13 @@ test('one drawing path: every shape and severity drawn with only the plain canva
 // ------------------------------------------------------------------------------------------------ the floor, in every move
 // Each move of each beast alone, headless (a bare world: its pacing 1, the hardest case), its wind-up read as it starts; every tell it
 // lays carries a lead (its total) of at least the floor, but a travelling ring's own live band (the Gnomon's Toll: warn 0, the wave).
-const LIVE = new Set(['gnomon:toll', 'gnomon:hole']); // the Toll's running wave; Midnight's keyhole (a safe spot, held open while the dark lasts)
-test('the floor: every move of the eight winds up at least the floor, and every tell it lays leads its blow by at least the floor (bare world)', (t) => noRandom(() => {
+const LIVE = new Set(['gnomon:toll', 'gnomon:hole', 'lemur:roll']); // the Toll's running wave; Midnight's keyhole (a safe spot, held open while the dark lasts); the rolling boulder's path
+test('the floor: every move of the fourteen winds up at least the floor, and every tell it lays leads its blow by at least the floor (bare world)', (t) => noRandom(() => {
   const seen = []; let moves = 0;
   for (const B of BEASTS) for (const id of B.moves) { let started = false;
     for (const half of [false, true]) { if (started) break; const { w, e } = oneMove(B, id, { half }); let last = null;
-      run(w, 9, () => { const r = e[B.run]; if (r?.move === id && r.phase === 'windup' && last !== r.seq) { last = r.seq; started = true; seen.push([B.id, id, r.total]); assert.ok(r.total >= F - 1e-9, `${B.id} ${id}: wind-up ${r.total}`); }
-        for (const q of e[B.fx]?.marks || []) if (q.on && q.t === 0 && !LIVE.has(`${B.id}:${q.kind}`)) assert.ok(q.total >= F - 1e-9, `${B.id} ${id}: its ${q.kind} tell leads by ${q.total}`); }); }
+      run(w, 9, () => { const r = view(B, e); if (r?.move === id && r.phase === 'windup' && last !== r.seq) { last = r.seq; started = true; seen.push([B.id, id, r.total]); assert.ok(r.total >= F - 1e-9, `${B.id} ${id}: wind-up ${r.total}`); }
+        for (const q of tellsOf(B, e)) if (q.on && q.t === 0 && q.sev !== 'force' && q.sev !== 'zone' && !LIVE.has(`${B.id}:${q.kind}`)) assert.ok(q.total >= F - 1e-9, `${B.id} ${id}: its ${q.kind} tell leads by ${q.total}`); }); }
     if (started) moves++; }
   t.diagnostic(`moves seen: ${moves}`); assert.ok(moves >= 52, `moves seen: ${moves} (${seen.map((s) => s[1]).join(' ')})`);
 }));
@@ -133,7 +165,8 @@ test('the floor in the data: every fixed lead the eight give a tell (a stone, a 
 // sample point and stands still. Just inside a damage tell the blow lands; outside every tell of the move by more than the hit's own
 // allowance for her body (its pad) nothing from it lands.
 const SKIP = new Set(['gnoStones' /* its hours lay their own tells */, 'gnoMidnight', 'gnoHand', 'gnoToll', 'keelDoors', 'keelTilt', 'keelSlash', 'keelThorn', 'keelHop' /* its tells are laid leap by leap */, 'keelShed' /* boulders roll on after */,
-  'keelPull' /* a pull drags her in */, 'keelClamp', 'errFace', 'errRewrite', 'errInk', 'errWall' /* a wall: tested below */, 'swShear', 'swCloud', 'swWhirl' /* it stalks her */, 'sdlDark', 'kjConduit', 'kjZap', 'belInhale', 'belToll' /* rings: jumped by height */, 'belChoir' /* bolts: stopped by its stones */, 'keelLaser' /* its second volley aims afresh */, 'rhCleave' /* its backhand aims afresh, under its own tell (tests/rendhorn.test.ts) */]);
+  'keelPull' /* a pull drags her in */, 'keelClamp', 'errFace', 'errRewrite', 'errInk', 'errWall' /* a wall: tested below */, 'swShear', 'swCloud', 'swWhirl' /* it stalks her */, 'sdlDark', 'kjConduit', 'kjZap', 'belInhale', 'belToll' /* rings: jumped by height */, 'belChoir' /* bolts: stopped by its stones */, 'keelLaser' /* its second volley aims afresh */, 'rhCleave' /* its backhand aims afresh, under its own tell (tests/rendhorn.test.ts) */,
+  'whaleGuns' /* its crossing pass re-marks a lane through her (tests/beast-tells-2.test.ts) */, 'lnxQuills' /* its ring steers after her while the quills fly */, 'lnxGaze' /* its beams scissor shut on her */]);
 const PAD = .5; // the largest allowance any of the eight's hit tests adds for her body (the Stormwheel's debris .6 behind its start aside)
 function insidePoint(q) { const c = Math.cos(q.a), s = Math.sin(q.a), at = (u, v) => [q.x + u * c - v * s, q.y + u * s + v * c];
   switch (q.shape) { case 'circle': return [q.x + q.r * .5, q.y]; case 'ring': return [q.x + (q.r + q.r0) / 2, q.y]; case 'band': return [q.x + q.r, q.y];
@@ -148,11 +181,11 @@ function outsidePoints(q) { const c = Math.cos(q.a), s = Math.sin(q.a), at = (u,
 }
 function probe(B, id, o, place) { // one fight: returns [the tells on the last wind-up frame, hits after she was placed]
   const { w, e } = oneMove(B, id, o); let tells = null, at = -1, end = -1, after = 0;
-  run(w, 8, () => { const r = e[B.run]; if (tells === null && r?.move === id && r.phase === 'windup' && r.mt <= w.dt * 1.5) { tells = (e[B.fx].marks || []).filter((q) => q.on).map((q) => ({ ...q })); at = w.hurts.length; if (place) { const p = place(tells); if (p) { w.player.x = p[0]; w.player.y = p[1]; } } }
+  run(w, 8, () => { const r = view(B, e); if (tells === null && r?.move === id && r.phase === 'windup' && r.mt <= w.dt * 1.5) { tells = tellsOf(B, e).map((q) => ({ ...q })); at = w.hurts.length; if (place) { const p = place(tells); if (p) { w.player.x = p[0]; w.player.y = p[1]; } } }
     else if (at >= 0 && end < 0 && r?.move !== id) end = w.hurts.length + 0; }); // the move is over: a later one aims afresh
   if (at >= 0) after = w.hurts.slice(at, end < 0 ? undefined : end).filter((h) => h.by === e.id && h.source === id).length; return { tells, after }; // its own blows (not the storm's strikes)
 }
-test('the tell is the hit: for every damaging move of the eight, just inside its damage tell the blow lands, outside all its tells it misses', (t) => noRandom(() => {
+test('the tell is the hit: for every damaging move of the fourteen, just inside its damage tell the blow lands, outside all its tells it misses', (t) => noRandom(() => {
   let checked = 0, inside = 0, outside = 0;
   for (const B of BEASTS) for (const id of B.moves) { if (SKIP.has(id)) continue;
     const o = { player: id === 'kjGrab' || id === 'kjTail' || id === 'unfCrown' ? { x: 16, y: 15.2 } : { x: 16, y: 18 }, half: id === 'belFlail' };
@@ -175,17 +208,17 @@ test('the tell is the hit, by hand: the Folio Wall\'s collapse covers its ring; 
 // ------------------------------------------------------------------------------------------------ each beast draws its tells through the one path
 test('each beast\'s ground draws its tells through the one path (every move, reduced motion too)', () => noRandom(() => {
   for (const B of BEASTS) { let drew = 0;
-    for (const id of B.moves) { const { w, e } = oneMove(B, id); run(w, 4, (t) => { if (Math.round(t * 30) % 10) return; for (const quiet of [false, true]) { const R = recCtx(false); B.ground(R.ctx, e, 32, w.now, { quiet, player: w.player }); if ((e[B.fx]?.marks || []).some((q) => q.on)) drew++; } }); }
+    for (const id of B.moves) { const { w, e } = oneMove(B, id); run(w, 4, (t) => { if (Math.round(t * 30) % 10) return; for (const quiet of [false, true]) { const R = recCtx(false); B.ground(R.ctx, e, 32, w.now, { quiet, player: w.player }); if (tellsOf(B, e).length) drew++; } }); }
     assert.ok(drew > 4, `${B.id}: drew its tells (${drew})`); }
 }));
 
 // ------------------------------------------------------------------------------------------------ saves: old pools resume
 test('saves: a beast saved mid-tell with an older marks pool (no tell records) resumes: the reload clears every tell, the pool is made again, it fights on', () => noRandom(() => {
-  for (const B of BEASTS) { const id = B.moves[0], { w, e } = oneMove(B, id); run(w, 1.2);
-    const saved = JSON.parse(JSON.stringify(e)); const Fx = saved[B.fx]; assert.ok(Fx && Array.isArray(Fx.marks), B.id);
-    Fx.marks = Fx.marks.map((q) => ({ on: true, kind: q.kind || 'old', x: 1, y: 1, a: 0, r: 1, warn: .4, total: 1, t: 0, unknown: 7 })); // the shape of a pool before beast tells
+  for (const B of BEASTS) { const id = B.moves[0], { w, e } = oneMove(B, id), K = B.key || 'marks'; run(w, 1.2);
+    const saved = JSON.parse(JSON.stringify(e)); const Fx = saved[B.fx]; assert.ok(Fx && Array.isArray(Fx[K]), B.id);
+    Fx[K] = Fx[K].map((q) => ({ on: true, kind: q.kind || 'old', x: 1, y: 1, a: 0, r: 1, warn: .4, total: 1, t: 0, unknown: 7 })); // the shape of a pool before beast tells
     saved.unknownField = 'kept'; resetPackRuntime(saved);
     const w2 = world(); w2.enemies.push(saved); run(w2, 3);
-    assert.ok(isTellPool(saved[B.fx].marks, BEAST_TELL_KINDS[B.id].cap), `${B.id}: its pool is a tell pool again`); assert.equal(saved.unknownField, 'kept');
-    assert.ok(saved[B.fx].marks.every((q) => q.tv === BEAST_TELLS.version), `${B.id}: no old record survives`); }
+    assert.ok(isTellPool(saved[B.fx][K], BEAST_TELL_KINDS[B.id].cap), `${B.id}: its pool is a tell pool again`); assert.equal(saved.unknownField, 'kept');
+    assert.ok(saved[B.fx][K].every((q) => q.tv === BEAST_TELLS.version), `${B.id}: no old record survives`); }
 }));
