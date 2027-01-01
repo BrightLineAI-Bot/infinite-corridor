@@ -15,13 +15,13 @@ merges, publishes or is dropped.** Newest first. Each release number is used exa
 
 ## Next free number
 
-Main is at r1573 (this merge, #PRNUM); production serves `r1567-d9fe405364f0`. The next game release number is assigned from freshly fetched main at merge preparation.
+Main is at r1573 (this merge, #1258); production serves `r1567-d9fe405364f0`. The next game release number is assigned from freshly fetched main at merge preparation.
 
 ## In flight
 
 | Release | Agent | Branch / PR | Scope | State |
 |---|---|---|---|---|
-| 1573 | Claude | claude/atlas-colour-default / #PRNUM | Atlas: colour by default, sparse landmarks and hunts | Merged (#PRNUM); preview follows. |
+| 1573 | Claude | claude/atlas-colour-default / #1258 | Atlas: colour by default, sparse landmarks and hunts | Merged (#1258); preview follows. |
 | 1572 | Claude | claude/lore-lines / #1257 | The Rendhorn's last lore page, opened by felling a Questing Beast or Rendhorn that has changed | Merged (#1257); preview follows. |
 | 1571 | Claude | claude/rendhorn-call / #1253 | The Questing Beast and Rendhorn at the strength of the farthest reach; the Shatterstar horn (R→Q→R reward): the Rendhorn answers 45 s–2 min later and fights beside you for a minute | Merged (#1253); preview follows. |
 | 1570 | Claude | claude/fracture-pacing / #1256 | Fracture pacing: Fractured waves never stall | Merged (#1256); preview follows. |
