@@ -294,7 +294,7 @@ export const bestiaryDeep = (save) => bestiaryReach(save) >= RESEARCH.deep.reach
 // Pages kept shut past rank and reach (Tim 2027-01-01): the Rendhorn's deepest line opens only once a Questing Beast or Rendhorn that has
 // changed at least once (rendhorn-hooks.ts, the shift) has been felled (save.codex.shiftFelled); until then it is a mystery.
 export const LORE_GATES = Object.freeze({
-  rendhorn: Object.freeze({ deepest: (save) => !!save?.codex?.shiftFelled, hint: "Its last page stays shut until a hunt reveals its true nature." }),
+  rendhorn: Object.freeze({ deepest: (save) => !!save?.codex?.shiftFelled, hint: "Its last page is kept for those who have hunted the Questing Beast and come to know its true nature." }),
 });
 // `extra.gated`: the save, so a kind's LORE_GATES can shut a tier (menu-journal.ts passes it).
 export function bestiaryLoreTiers(kind, rank, deep, extra = NO_KIND) {
