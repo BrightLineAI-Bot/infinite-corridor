@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Unreleased: Relic upgrades count for both presets. A drop with more power than what either preset has in its slot is kept by auto-salvage's "Keep upgrades" and gets its banner, which names the preset ("better than what you wear" / "an upgrade for preset 2's weapon"); before, a drop had to beat both presets' pieces. The banner and auto-salvage use one check, so they always agree. Empty slots are no upgrade.
+- Unreleased: Relic upgrades count for both presets. A drop with more power than what either preset has in its slot is kept by auto-salvage's "Keep upgrades" and gets its banner, which names the preset ("better than what you wear" / "an upgrade for preset 2's weapon"); before, a drop had to beat both presets' pieces. A drop for a slot you wear nothing in counts as an upgrade too ("fills your empty charm slot"). The banner and auto-salvage use one check, so they always agree.
 - **Release 1566: capture scenes batch 2.** Each plays on the 5th felling, paced as before.
   - **The Gravitant Bell** swings in a Deep's lowest camp, ringing without a sound while rock shards tumble up into its mouth.
   - **The Choir of Knives** circles its blades like singers, then fans them out.
