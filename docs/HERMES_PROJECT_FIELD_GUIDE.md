@@ -8,7 +8,7 @@ Operator decision 2026-10-11: Test Bot makes all code changes through approved c
 
 
 
-## Unreleased — Atlas: colour by default, sparse landmarks and hunts
+## Release 1573 — Atlas: colour by default, sparse landmarks and hunts
 
 Tim (2027-01-01): the tattoo is too jarring as the default between the colourful map and the star mural, so the pages go back to the colour mosaic and the tattoo becomes an option; and the Atlas is cluttered: mark only truly important sites, leave most pages sparse with just the trajectory lines, and now and then show a hunt (a Pentagon, great tree, skyway) near a Wayglass to give a reason to explore.
 
