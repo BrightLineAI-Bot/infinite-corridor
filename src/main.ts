@@ -96,7 +96,7 @@ import { relayRuleAt, crossingSection, knownRelaySections } from "./relay-networ
 import { scenePlaybackPlan,commitScene,queueScene } from "./scenes.ts";
 import { watcherFollowKey } from "./watcher-gate.ts"; // the Watcher's arc, step 3: the gate's Lead and the compass key
 import { hasPixelStory,storySequence,createStoryPainter,playTheatreEntry,fitCanvas } from "./pixel-story.ts";
-import { createCaptureSceneRunner } from "./capture-scene-run.ts"; // capture scenes (2026-12-31): a first catch, forge or growth plays its pixel scene once // 2026-12-08: story scenes, the Sky Glimpse and the Scene Theatre in pixels
+import { createCaptureSceneRunner, holdSceneOnHide } from "./capture-scene-run.ts"; // capture scenes (2026-12-31): a first catch, forge or growth plays its pixel scene once // 2026-12-08: story scenes, the Sky Glimpse and the Scene Theatre in pixels
 import { playThroneScene } from "./watcher-throne-scene.ts"; import { THRONE } from "./watcher-throne.ts"; // the Throne (2026-12-31): the scene as the Watcher's last life begins
 function uiButton(label, click) {
   const b = document.createElement("button");
@@ -1919,10 +1919,12 @@ function playThrone(){
   hint.className="glimpse-hint";hint.textContent="Tap to skip";root.append(canvas,hint);document.body.append(root);fitCanvas(canvas);
   const hintTimer=setTimeout(()=>hint.classList.add("shown"),THRONE.skipAfter*1000);
   let player=null;
-  const close=()=>{if(!throneRun)return;throneRun=null;clearTimeout(hintTimer);player?.stop();root.remove();resume()};
+  const hold=holdSceneOnHide(document,hint,()=>player,{onContinue:()=>{if(performance.now()-started>THRONE.skipAfter*1000)hint.classList.add("shown")}}); // the app in the background: held in place, "Tap to continue" on return (Tim, 2027-01-01)
+  const close=()=>{if(!throneRun)return;throneRun=null;hold.release();clearTimeout(hintTimer);player?.stop();root.remove();resume()};
   throneRun={close};
   player=playThroneScene(canvas,{reducedMotion:!!(settings.reduceMotion||settings.safeMode),onEnd:close});
   root.onclick=()=>{if(performance.now()-started>THRONE.skipAfter*1000)close()};
+  const skipTap=root.onclick;root.onclick=()=>{if(hold.tap())return;skipTap()}; // a tap on the held scene only runs it on
 }
 // Release 791 (Tim): Options → System → Enter Proving Ground, while "Proving Ground access" is on. The journey is saved and
 // flushed first, then one copy goes to the Proving Ground's own handoff database (proving-ground-handoff.ts) and the
@@ -3344,6 +3346,7 @@ document.addEventListener("visibilitychange", () => {
   }
   else {
     backgroundMusic.onVisible();
+    if (captureScenes.running || throneRun) return; // a scene held in place (capture-scene-run.ts holdSceneOnHide): its own "Tap to continue", never the pause menu over it (Tim, 2027-01-01)
     if (game.paused && !pausePanel.open && !glimpseRun) pausePanel.showModal();
   }
 });

@@ -146,7 +146,8 @@ test('both views draw it: every phase, both ways, quiet too; the ground; nothing
 
 // ---------------------------------------------------------------- at most twice a fight (Tim, 2026-12-31: "it can be at most twice per fight")
 // Brings the live beast of `kind` to `share` of its health and steps until the shift's rise is done; returns the form now standing.
-function halve(g, now, share = .45) { const e = g.enemies.find((q) => !q.dead && (q.questingBeast || q.kind === REND_KIND)); e.hp = Math.floor(e.maxHp * share); now = step(g, now, DT * 2); return now; }
+// (Two blows, to .6 then to `share`: one blow of more than half its health would skip the roll, BEAST_SHIFT.skipBlow.)
+function halve(g, now, share = .45) { const e = g.enemies.find((q) => !q.dead && (q.questingBeast || q.kind === REND_KIND)); e.hp = Math.floor(e.maxHp * .6); now = step(g, now, DT); e.hp = Math.floor(e.maxHp * share); now = step(g, now, DT * 2); return now; }
 const live = (g) => g.enemies.filter((q) => !q.dead && (q.questingBeast || q.kind === REND_KIND));
 
 test('the second roll is its own: keyed by the shift count, deterministic, independent of the first and near its chance', () => noRandom(() => {
@@ -218,7 +219,29 @@ test('the one-hit skip: a blow from above half straight to nothing fells it, no 
     const own = from === 'questingBeast' ? s.questingBeast : s.worldBeasts[REND_ID], other = from === 'questingBeast' ? s.worldBeasts[REND_ID] : s.questingBeast;
     assert.deepEqual([own.slain, own.active, other.slain, other.active, own.shiftedAway || 0], [1, null, 0, null, 0]);
   }
-  // from 90% to 20% in one blow (it lives): it is below half, so it asks, and here shifts
-  { const ry = sectionFor(SEED, 'questingBeast', true, false), { g, e } = hunt(SEED, 'questingBeast', ry); let now = step(g, 1000, .2); e.hp = Math.floor(e.maxHp * .9);
-    g.mineBlow(e, e.hp - e.maxHp * .2, now, false); assert.ok(!e.dead && e.hp > 0); now = step(g, now, DT * 2); assert.ok(live(g)[0]?.kind === REND_KIND, 'it shifts'); }
+  // from 90% to 20% in one blow (it lives): more than half its health in one blow, so it asks no roll and never shifts (Tim, 2027-01-01)
+  { const ry = sectionFor(SEED, 'questingBeast', true, false), { g, s, e } = hunt(SEED, 'questingBeast', ry); let now = step(g, 1000, .2); e.hp = Math.floor(e.maxHp * .9); now = step(g, now, DT);
+    g.mineBlow(e, e.hp - e.maxHp * .2, now, false); assert.ok(!e.dead && e.hp > 0); now = step(g, now, DT * 2); assert.ok(live(g)[0] === e, 'no shift'); assert.equal(s.questingBeast.active.shiftAsked, true); }
+  // from 90% to 45% in one blow (less than half): it asks, and here shifts
+  { const ry = sectionFor(SEED, 'questingBeast', true, false), { g, e } = hunt(SEED, 'questingBeast', ry); let now = step(g, 1000, .2); e.hp = Math.floor(e.maxHp * .9); now = step(g, now, DT);
+    g.mineBlow(e, e.hp - e.maxHp * .45, now, false); assert.ok(!e.dead && e.hp > 0); now = step(g, now, DT * 2); assert.ok(live(g)[0]?.kind === REND_KIND, 'it shifts'); }
+}));
+
+// ---------------------------------------------------------------- the big-blow skip (Tim, 2027-01-01: "if you hit him with one hit and it
+// takes him from 100 to like 48, that skips the transition ... from 90 to 40 it won't skip. In one hit it has to be more than fifty percent")
+// The blow is the health lost between two checks (one frame): several hits in one frame count as one blow.
+test('the big-blow skip: 100% to 48% in one blow asks no roll; 90% to 40% (exactly half) rolls; 100% to 49% in small blows rolls; deterministic', () => noRandom(() => {
+  assert.equal(BEAST_SHIFT.skipBlow, .5);
+  const fight = (from, path) => { const ry = sectionFor(SEED, from, true, false), { g, s, e } = hunt(SEED, from, ry); e.maxHp = 1000; e.hp = 1000; let now = step(g, 1000, .2);
+    for (const hp of path) { e.hp = hp; now = step(g, now, DT); } now = step(g, now, .3);
+    const own = from === 'questingBeast' ? s.questingBeast : s.worldBeasts[REND_ID];
+    return { shifted: !live(g).includes(e), asked: !!(own.active?.shiftAsked || e.shiftAsked), skipped: !!e.shiftSkipped, g, s, e, rec: JSON.stringify([s.questingBeast, s.worldBeasts[REND_ID], g.enemies.map((q) => [q.id, q.kind, q.hp, q.dead])]) }; };
+  for (const from of ['questingBeast', REND_KIND]) {
+    const big = fight(from, [480]); assert.ok(!big.shifted && big.asked && big.skipped, `${from}: 100% to 48% in one blow skips the shift`); assert.ok(!big.e.dead && live(big.g)[0] === big.e, 'it fights on, unshifted');
+    big.e.hp = 100; step(big.g, 5000, .3); assert.ok(live(big.g)[0] === big.e, 'asked once: lower still, it never shifts');
+    const half = fight(from, [900, 400]); assert.ok(half.shifted && !half.skipped, `${from}: 90% to 40% is exactly half, not more: it rolls (and here shifts)`);
+    const small = fight(from, [970, 940, 900, 860, 820, 780, 740, 700, 660, 620, 580, 540, 510, 490]); assert.ok(small.shifted && !small.skipped, `${from}: 100% to 49% in small blows rolls`);
+    const notOne = fight(from, [700, 480]); assert.ok(notOne.shifted, `${from}: 100% to 70% then to 48%: no single blow past half, it rolls`);
+    assert.equal(fight(from, [480]).rec, big.rec, 'deterministic'); assert.equal(fight(from, [900, 400]).rec, half.rec, 'deterministic');
+  }
 }));
