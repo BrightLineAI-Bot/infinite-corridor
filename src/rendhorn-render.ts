@@ -102,7 +102,7 @@ export const REND_INK_EMPOWERED = f_({
 // Its lightning (both views): the bolt's dark edge, red body and bright core, its glow, the wash where it lands, the scorch and its embers.
 export const REND_BOLT_LOOK = f_({
   edge: "rgba(14,0,6,.92)", body: "#d40f2c", core: "#ffe8ec", glow: "rgba(214,16,44,.3)", wash: "rgba(255,70,80,1)", scorch: "rgba(16,6,10,.6)", ember: "#ff3a3a",
-  sky: 8.5 /* tiles up: where a bolt comes from */, segs: 8, jag: .42, fork: .55, edgeW: .17, bodyW: .085, coreW: .028, washR: 2.2, washPeak: .28, washMs: 110, scorchR: .72, flicker: 16,
+  sky: 8.5 /* tiles up: where a bolt comes from */, segs: 8, jag: .42, fork: .55, edgeW: .22, bodyW: .11, coreW: .04, washR: 2.2, washPeak: .28, washMs: 110, scorchR: .72, flicker: 16,
 });
 let IK = REND_INK; // the ink this draw (the empowered form's: REND_INK_EMPOWERED)
 
@@ -322,12 +322,12 @@ function veins(ctx, w = 1) { const v = VEIN, P = v.p, ga = ctx.globalAlpha;
 // Red and black lightning crackling round a point (its raised fist) or along a line (its blade: to x1, y1): short jagged arcs, re-drawn a
 // few times a second (quiet: held still), a dark edge under a red body and a bright core.
 const fr1 = (v) => v - Math.floor(v), hash1 = (a) => fr1(Math.sin(a) * 43758.5453);
-function crackle(ctx, x, y, R, k, t, quiet, seed, x1 = NaN, y1 = NaN) { const Bl = REND_BOLT_LOOK, ph = quiet ? 0 : Math.floor(t * Bl.flicker), ga = ctx.globalAlpha, line = Number.isFinite(x1);
-  ctx.globalAlpha = ga * k; ctx.beginPath(); if (line) { ctx.moveTo(x, y); ctx.lineTo(x1, y1); ctx.lineWidth = R * 1.2; ctx.strokeStyle = Bl.glow; ctx.stroke(); } else { ctx.fillStyle = Bl.glow; ctx.arc(x, y, R * 1.3, 0, TAU); ctx.fill(); }
-  for (let pass = 0; pass < 3; pass++) { ctx.strokeStyle = pass === 0 ? Bl.edge : pass === 1 ? Bl.body : Bl.core; ctx.globalAlpha = ga * k * (pass === 0 ? .8 : 1); ctx.lineWidth = Math.max(pass === 2 ? .6 : 1, R * (pass === 0 ? .2 : pass === 1 ? .1 : .035)); ctx.beginPath();
-    for (let j = 0; j < 4; j++) { const a = hash1(seed * 12.9898 + ph * 78.233 + j * 37.719) * TAU;
-      let px, py; if (line) { const f = (j + .5) / 4; px = lerp(x, x1, f); py = lerp(y, y1, f); } else { px = x + Math.cos(a) * R * .25; py = y + Math.sin(a) * R * .25; }
-      ctx.moveTo(px, py); for (let q = 1; q <= 3; q++) { const aq = a + (q % 2 ? .9 : -.8); px += Math.cos(aq) * R * .3; py += Math.sin(aq) * R * .3; ctx.lineTo(px, py); } }
+function crackle(ctx, x, y, R, k, t, quiet, seed, x1 = NaN, y1 = NaN) { const Bl = REND_BOLT_LOOK, ph = quiet ? 0 : Math.floor(t * Bl.flicker), ga = ctx.globalAlpha, line = Number.isFinite(x1), n = line ? 5 : 5;
+  ctx.fillStyle = Bl.glow; for (let i = 0; i < 2; i++) { ctx.globalAlpha = ga * k * (.35 + i * .3); ctx.beginPath(); if (line) { for (let j = 0; j <= 4; j++) { const f = j / 4; ctx.moveTo(lerp(x, x1, f) + R * (.5 - i * .2), lerp(y, y1, f)); ctx.arc(lerp(x, x1, f), lerp(y, y1, f), R * (.5 - i * .2), 0, TAU); } } else ctx.arc(x, y, R * (.75 - i * .3), 0, TAU); ctx.fill(); }
+  for (let pass = 0; pass < 3; pass++) { ctx.strokeStyle = pass === 0 ? Bl.edge : pass === 1 ? Bl.body : Bl.core; ctx.globalAlpha = ga * k * (pass === 0 ? .75 : 1); ctx.lineWidth = Math.max(pass === 2 ? .6 : 1, R * (pass === 0 ? .14 : pass === 1 ? .07 : .025)); ctx.beginPath();
+    for (let j = 0; j < n; j++) { const u = hash1(seed * 12.9898 + ph * 78.233 + j * 37.719), v = hash1(seed * 4.1 + ph * 9.7 + j * 11.3);
+      let px = line ? lerp(x, x1, (j + u) / n) : x, py = line ? lerp(y, y1, (j + u) / n) : y, a = line ? Math.atan2(y1 - y, x1 - x) + (v < .5 ? -1.6 : 1.6) + (u - .5) : -Math.PI / 2 + (j - (n - 1) / 2) * .9 + (u - .5) * .6;
+      ctx.moveTo(px, py); for (let q = 1; q <= 3; q++) { const aq = a + (hash1(seed + j * 3.1 + q * 7.7 + ph) - .5) * 1.4, L = R * (line ? .28 : .34) * (1.1 - q * .15); px += Math.cos(aq) * L; py += Math.sin(aq) * L; ctx.lineTo(px, py); } }
     ctx.stroke(); }
   ctx.globalAlpha = ga; }
 function knuckles(ctx, i, far) { const e = ELB[i], h = WRI[i], dx = PX[h] - PX[e], dy = PY[h] - PY[e], m = hyp(dx, dy) || 1, ux = dx / m, uy = dy / m, r = PU * L.arm.fist, cx = PX[h] + ux * r * .55, cy = PY[h] + uy * r * .55, C = IK.skin;
@@ -583,7 +583,7 @@ export function drawRendhornGround(ctx, e, s, now, opts = null) {
 // is hashed from its seed (and, in motion, the clock's flicker step): no randomness, no allocation (BP holds its points).
 const BP = new Float64Array(2 * 12);
 function scorch(ctx, q, s, quiet) { const Bl = REND_BOLT_LOOK, k = clamp01(q.t / (q.life || 1)), c = scr(q.x, q.y, 0), cx = c.x, cy = c.y, R = Bl.scorchR * s * (q.kind === 1 ? .8 : 1), ga = ctx.globalAlpha;
-  ctx.globalAlpha = ga * (1 - k); ctx.fillStyle = Bl.scorch; ctx.beginPath(); ctx.ellipse(cx, cy, R, R * .5, (q.seed % 7) * .4, 0, TAU); ctx.fill();
+  ctx.globalAlpha = ga * (1 - k); ctx.fillStyle = Bl.scorch; ctx.beginPath(); ctx.ellipse(cx, cy, R, R * .5, ((q.seed % 7) - 3) * .04, 0, TAU); ctx.fill();
   ctx.fillStyle = Bl.ember; ctx.globalAlpha = ga * (1 - k) * (1 - k) * .9; for (let i = 0; i < 4; i++) { const a = q.seed * .37 + i * 1.7, d = R * (.35 + .4 * fr(q.seed * .11 + i * .29)); ctx.beginPath(); ctx.arc(cx + Math.cos(a) * d, cy + Math.sin(a) * d * .5, Math.max(.8, s * .035), 0, TAU); ctx.fill(); }
   ctx.globalAlpha = ga; }
 function drawBolt(ctx, q, s, t, quiet, capture) {
