@@ -291,6 +291,12 @@ export function bestiaryReach(save) {
 export const bestiaryDeep = (save) => bestiaryReach(save) >= RESEARCH.deep.reach;
 // The lore tiers to show: [{ tier, text }] unlocked, [{ tier, hint }] locked (one line, never the text). `extra` adds in-world lines
 // kept elsewhere to a tier (the Pentagons' vent-life, the roofs' codex line): { met: [], deeper: [] }.
+// Pages kept shut past rank and reach (Tim 2027-01-01): the Rendhorn's deepest line opens only once a Questing Beast or Rendhorn that has
+// changed at least once (rendhorn-hooks.ts, the shift) has been felled (save.codex.shiftFelled); until then it is a mystery.
+export const LORE_GATES = Object.freeze({
+  rendhorn: Object.freeze({ deepest: (save) => !!save?.codex?.shiftFelled, hint: "Its last page turns only for one who has seen a hunt through its change, and finished it." }),
+});
+// `extra.gated`: the save, so a kind's LORE_GATES can shut a tier (menu-journal.ts passes it).
 export function bestiaryLoreTiers(kind, rank, deep, extra = NO_KIND) {
   const q = BESTIARY_LORE[kind] || null, out = [], more = (t) => (Array.isArray(extra?.[t]) ? extra[t].filter(Boolean) : []);
   const join = (t, base) => [base, ...more(t)].filter(Boolean).join(" ");
@@ -299,7 +305,9 @@ export function bestiaryLoreTiers(kind, rank, deep, extra = NO_KIND) {
   if (deeper) out.push(rank >= RESEARCH.lore.deeper ? { tier: "deeper", text: deeper } : { tier: "deeper", hint: RESEARCH.hints.deeper(RESEARCH.lore.deeper) });
   if (q?.deepest) {
     const rankOk = rank >= RESEARCH.lore.deepest;
-    out.push(rankOk && deep ? { tier: "deepest", text: q.deepest } : { tier: "deepest", hint: rankOk ? RESEARCH.hints.deepest : deep ? RESEARCH.hints.deeper(RESEARCH.lore.deepest) : RESEARCH.hints.both(RESEARCH.lore.deepest) });
+    const G = LORE_GATES[kind], shut = !!(G && extra && "gated" in extra && !G.deepest(extra.gated));
+    if (shut && rankOk && deep) out.push({ tier: "deepest", hint: G.hint });
+    else out.push(rankOk && deep ? { tier: "deepest", text: q.deepest } : { tier: "deepest", hint: rankOk ? RESEARCH.hints.deepest : deep ? RESEARCH.hints.deeper(RESEARCH.lore.deepest) : RESEARCH.hints.both(RESEARCH.lore.deepest) });
   }
   return out;
 }
