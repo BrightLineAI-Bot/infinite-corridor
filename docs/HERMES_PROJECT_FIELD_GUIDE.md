@@ -15,6 +15,17 @@ Tim (2027-01-01): the tattoo is too jarring as the default between the colourful
 **CODE:** `atlas-view.ts`: looks `["mosaic","stars","wolfram"]`; `PAGE_LANDMARKS.important` (refuge, hometown, mouth from `save.relayNetwork.coordinate`, queen from `machine-homeworld.ts` `homeworldCentre`, the Watcher's own `save.watcher.sites`, a met beast's home); `PAGE_LANDMARKS.hunts` (every 10, spacing 2, glasses 3, tries 4; kinds Pentagon / Sky Stair / great tree); `pageLandmarks(save, { home, queenAt })`; `atlasPageModel({ probe: { pentagon, tree } })`, where a hunt needs a lit Wayglass whose `wayglassReach` (8) holds a feature the world really places (`pentagonHere` via the probe, `wonderAt(…, "skyway")`, `greatTreeKnown`). A tapped hunt opens on its feature and picks the nearest lit Wayglass within 8 for Travel. `main.ts`: `atlasHuntProbe`; `atlasTattoo` reads `settings.atlasTattoo`; the Ink button is removed. `persistence.ts`: `DEFAULT_SETTINGS.atlasTattoo` (off). `atlas-mural.ts`: motifs for mouth, queen and tree; no wayglass motif. The clutter was the Watcher's tombs (a `watcherTomb` site in most sections) drawn as the important Watcher eye. Test: `tests/atlas-colour-default.test.ts`.
 
 **BOUNDARY:** Hunts reveal only a kind and a section, use the world's own placement rules (no generation change) and appear only with a lit Wayglass within 8 sections; unfound features count. No save change; the tattoo setting is per device and the old Ink key is no longer read. Layers 2 and 3 are unchanged. Not checked on a device.
+## Release 1572 — The Rendhorn's last page
+
+**CODE:**
+- `rendhorn.ts` `REND_LORE.deepest` holds Tim's line.
+- `bestiary-lore.ts` `LORE_GATES.rendhorn` shuts the deepest tier until `save.codex.shiftFelled` is set, showing its `hint` instead. `bestiaryLoreTiers` reads the save from `extra.gated`, which `menu-journal.ts` passes.
+- `game.ts` `defeatEnemy` sets `save.codex.shiftFelled` when a felled Questing Beast or Rendhorn has shifted (`e.shifted`, `e.shifts`).
+
+**BOUNDARY:**
+- `shiftFelled` is an additive boolean on `save.codex`; absent means shut.
+- Callers that pass no save see the page as before.
+- No other lore changes.
 
 ## Release 1571 — Farthest-reach beasts and the Shatterstar
 

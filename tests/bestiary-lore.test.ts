@@ -178,3 +178,13 @@ test("the page: name and family, the painting, one plain line, the lore, the mov
   assert.ok(block.length > 200); assert.doesNotMatch(block, /nowrap|animation|transition/);
   assert.doesNotMatch(read("../src/bestiary-lore.ts"), /claude|gpt|opus|sonnet|fable/i);
 });
+
+// Tim 2027-01-01: the Rendhorn's last page opens only once a hunt has been seen through its change and finished (save.codex.shiftFelled).
+test('the Rendhorn\'s deepest line waits for a felled, changed beast', async () => {
+  const { LORE_GATES } = await import('../src/bestiary-lore.ts');
+  const tier = (save: any) => bestiaryLoreTiers('rendhorn', 3, true, { gated: save }).find((t: any) => t.tier === 'deepest');
+  assert.ok(tier({ codex: {} }).hint && !tier({ codex: {} }).text, 'a mystery until then');
+  assert.equal(tier({ codex: {} }).hint, LORE_GATES.rendhorn.hint);
+  assert.match(tier({ codex: { shiftFelled: true } }).text, /two pages of one book/, 'then the page');
+  assert.ok(bestiaryLoreTiers('rendhorn', 3, true).find((t: any) => t.tier === 'deepest').text, 'no save given (old callers): unchanged');
+});

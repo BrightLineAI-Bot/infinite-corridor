@@ -3,6 +3,8 @@
 ## Unreleased
 
 - Unreleased: Atlas: the pages open in the colour mosaic again, and the tattoo style is an option (Options → Accessibility → Atlas tattoo style). Pages are mostly bare, just your threads through the octagons: only important places show (the Refuge, your home, the Listener's Mouth, the Machine Queen's homeworld, the Watcher's places, a world beast's home), plus now and then a hunt, a Pentagon, Sky Stair or great tree within 8 sections of a lit Wayglass, which a tap picks for Travel. Wayglasses, towns, crossings, arenas and the Watcher's tombs are no longer marked.
+- Release 1572: the Rendhorn's last Bestiary page. "The Questing Beast and the Rendhorn are two pages of one book, and the Corridor has kept them both. Neither page says whether it took up violence or was taken by it; only that it has never set it down." Until a hunt sees a Questing Beast or Rendhorn through its change to the kill, the page says only: "The last page is reserved for hunters who know the beast's true nature."
+
 - Release 1571.
   - **Questing Beast and Rendhorn strength:** both now always meet you at the strength of the farthest place you have travelled from the Ember Refuge, never weaker.
   - **Shatterstar:**

@@ -180,7 +180,7 @@ test('a round trip: Questing Beast -> Rendhorn -> Questing Beast, each at full h
   // its fall: one kill, one bounty, the Questing Beast's
   q.hp = 0; q.dead = true; g.defeatEnemy(q); const Q2 = s.questingBeast, R2 = s.worldBeasts[REND_ID]; // (the records are normalised anew on a fall)
   assert.deepEqual([Q2.slain, R2.slain, Q2.active, Q2.cycle, Q2.cooldown, R2.cycle, R2.cooldown], [1, 0, null, 2, QUESTING_BEAST.cooldownSlain, 1, REND_PROFILE.cooldownSlain]);
-  assert.deepEqual([researchKills(s, 'questingBeast') - kills0[0], researchKills(s, REND_KIND) - kills0[1]], [1, 0], 'one codex kill, the form that fell');
+  assert.deepEqual([researchKills(s, 'questingBeast') - kills0[0], researchKills(s, REND_KIND) - kills0[1]], [1, 0], 'one codex kill, the form that fell'); assert.equal(s.codex.shiftFelled, true, 'a changed beast felled: the Rendhorn\'s last page opens (bestiary-lore.ts LORE_GATES)');
   const paid = s.currency - cash, one = QUESTING_BEAST.rewardMarks + QUESTING_BEAST.rewardPerLevel * s.level; assert.ok(paid >= QUESTING_BEAST.rewardMarks && paid < one * 1.5, `one bounty (${paid})`);
   // and a reload after it: nothing out, both cooling down (the next section entered counts both down)
   const g2: any = new Game(deserializeSave(serializeSave(g.exportSnapshot(now))), now + 50); assert.equal(g2.save.questingBeast.active, null); assert.equal(g2.save.worldBeasts[REND_ID].active, null);
