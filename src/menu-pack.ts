@@ -97,7 +97,7 @@ export function autoSalvagePanel(save, { persist, note, redraw }) {
   box.append(
     toggle("on", "Auto-salvage gear as you pick it up", "Off by default. A piece no rule below keeps is salvaged on arrival, for what salvaging it by hand pays, in one short line."),
     toggle("relics", "Keep relic weapons and relic armour", "Moon Phase, the Headdress, the Greatbow and every relic weapon, tool and armour piece."),
-    toggle("upgrades", "Keep upgrades of what I wear", "A piece with more power than what either preset has in its slot: the weapon or tool you hold, or the one your other preset keeps (armour and charms are shared). Power alone decides. A better drop also gets its banner."));
+    toggle("upgrades", "Keep upgrades of what I wear", "A piece with more power than what either preset has in its slot: the weapon or tool you hold, or the one your other preset keeps (armour and charms are shared), or any piece for a slot with nothing worn. Power alone decides. A better drop also gets its banner."));
   const table = document.createElement("div"); table.className = "auto-salvage-table";
   for (const g of AUTO_SALVAGE.groups) { const h = document.createElement("strong"); h.className = "auto-salvage-group"; h.textContent = g.label; table.append(h);
     for (const r of g.rows) { const line = document.createElement("div"), name = document.createElement("span"); line.className = "auto-salvage-row"; name.textContent = r.label;

@@ -222,6 +222,7 @@ export const RELIC_NOTICE = f({
   coalesceMs: 12000,
   upgradeTail: 'better than what you wear',
   presetTail: (n, what) => `an upgrade for preset ${n}'s ${what}`, // the other preset's (build-presets.ts: 'Preset 2')
+  emptyTail: (what) => `fills your empty ${what} slot`, // nothing worn there (build-presets.ts presetUpgradeFor `empty`)
   slotWords: f({ primary: 'weapon', secondary: 'tool', armor: 'armour', charm: 'charm' }),
   one: (detail) => `Relic drop: ${detail}`,
   many: (count, detail) => `Relic drops ×${count} · latest ${detail}`,
@@ -230,4 +231,4 @@ export const RELIC_NOTICE = f({
 // reads too): { preset, active, slot } or null. 2027-01-01: either preset counts, not only what is worn now.
 export const relicUpgradeForPresets = (save, item) => presetUpgradeFor(save, item);
 // The banner's ending for an upgrade: what you wear, or the other preset's weapon or tool.
-export const relicUpgradeTail = (up) => (up?.active ? RELIC_NOTICE.upgradeTail : RELIC_NOTICE.presetTail(up.preset + 1, RELIC_NOTICE.slotWords[up.slot] || up.slot));
+export const relicUpgradeTail = (up) => (up?.empty ? RELIC_NOTICE.emptyTail(RELIC_NOTICE.slotWords[up.slot] || up.slot) : up?.active ? RELIC_NOTICE.upgradeTail : RELIC_NOTICE.presetTail(up.preset + 1, RELIC_NOTICE.slotWords[up.slot] || up.slot));

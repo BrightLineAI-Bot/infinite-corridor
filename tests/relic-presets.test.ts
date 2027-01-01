@@ -33,10 +33,14 @@ test('each preset\'s piece: the one in use has what is equipped; the other its h
   assert.equal(relicUpgradeTail({ preset: 0, active: false, slot: 'secondary' }), RELIC_NOTICE.presetTail(1, 'tool'));
 });
 
-test('no preset set up: an empty held slot shares the worn piece, so it never makes a drop an upgrade; an empty worn slot neither', () => {
-  const s = bare(); for (const k of SLOTS) assert.equal(presetUpgradeFor(s, piece(k, 99)), null, `${k}: nothing worn`);
+test('no preset set up: an empty held slot shares the worn piece, so it never makes a drop an upgrade; an empty WORN slot takes any drop', () => {
+  const s = bare(); for (const k of SLOTS) assert.deepEqual(presetUpgradeFor(s, piece(k, 0)), { preset: 0, active: true, slot: k, empty: true }, `${k}: nothing worn`);
+  assert.equal(relicUpgradeTail(presetUpgradeFor(s, piece('charm', 1))), RELIC_NOTICE.emptyTail('charm'));
   for (const k of SLOTS) s.equipment[k] = piece(k, 50);
-  for (const k of SLOTS) { assert.equal(presetUpgradeFor(s, piece(k, 50)), null); assert.equal(presetUpgradeFor(s, piece(k, 51))?.active, true); }
+  for (const k of SLOTS) { assert.equal(presetUpgradeFor(s, piece(k, 50)), null, `${k}: preset 2 unset shares the worn 50`); assert.equal(presetUpgradeFor(s, piece(k, 51))?.active, true); }
+  // preset 2 in use with nothing equipped in a slot preset 1 holds: still an empty worn slot
+  s.magicSkills.preset = 1; s.presetGear[0].primary = piece('primary', 1e6, 'p1-held'); s.equipment.primary = null;
+  assert.equal(presetUpgradeFor(s, piece('primary', 3))?.empty, true);
 });
 
 // The kill's named relic, for one slot: kills until a drop of that slot lands.
@@ -84,7 +88,7 @@ test('a table: the banner fires exactly when auto-salvage keeps the drop, and ex
     assert.ok(h, 'a world beast always drops one');
     const banner = game.questNotices.some((n: any) => n.title === RELIC_TIER_DROPS.banner), up = presetUpgradeFor(s, h.item);
     const otherPiece = PRESET_GEAR_SLOTS.includes(slot) && POW[held] !== null ? POW[held] : POW[worn]; // an empty held slot shares the worn piece
-    const expect = POW[worn] === 0 || otherPiece === 0; // a low piece in either preset is beaten; an absent one never counts
+    const expect = POW[worn] === null || POW[worn] === 0 || otherPiece === 0; // nothing worn takes any drop; else a low piece in either preset is beaten
     const label = `${slot} preset ${active + 1} in use · worn ${worn} · held ${held}`;
     assert.equal(!!up, expect, label);
     assert.equal(banner, h.stored, `${label}: banner ⇔ kept`); assert.equal(banner, !!up, `${label}: banner ⇔ presetUpgradeFor`);

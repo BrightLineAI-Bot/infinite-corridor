@@ -53,7 +53,7 @@ export function relicDropOnKill(game, e, store) {
   const r = typeof store === 'function' ? store(drop.item) : null, stored = r?.stored !== false;
   if (r?.spare?.length && typeof game.noteSpare === 'function') game.noteSpare(r.spare);
   const detail = relicDropDetail(drop.item, stored, !stored && r?.auto?.length ? 'auto-salvaged' : null), upgrade = stored ? relicUpgradeForPresets(save, drop.item) : null;
-  if (upgrade) (game.questNotices ||= []).push({ title: RELIC_DROPS.banner, detail: `${detail} · ${drop.strong && upgrade.active ? 'stronger than the one you have equipped' : relicUpgradeTail(upgrade)}`, kind: 'discovery relic' }); // 'relic': its own brass banner (styles.css #eventBanner.relic); RELIC_POWER's rare strong roll keeps its words
+  if (upgrade) (game.questNotices ||= []).push({ title: RELIC_DROPS.banner, detail: `${detail} · ${drop.strong && upgrade.active && !upgrade.empty ? 'stronger than the one you have equipped' : relicUpgradeTail(upgrade)}`, kind: 'discovery relic' }); // 'relic': its own brass banner (styles.css #eventBanner.relic); RELIC_POWER's rare strong roll keeps its words
   else quietDrop(game, r, drop.item, stored, detail);
   return { ...drop, stored, upgrade: !!upgrade, upgradeFor: upgrade, detail }; // upgradeFor: build-presets.ts presetUpgradeFor's { preset, active, slot }
 }

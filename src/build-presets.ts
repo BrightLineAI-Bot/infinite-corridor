@@ -81,10 +81,11 @@ export function ensurePresetGear(save) {
 // banners (relic-drops.ts relicUpgradeForPresets) both read, so they never disagree. Per preset, the piece it has in `q.slot`:
 // the preset in use has what is equipped; the other has its held piece (presetGear) for a weapon or tool, and shares what is
 // equipped where it holds none, and for armour and charms (release 553: those never swap). `q` is an upgrade for the first
-// preset, the one in use first, whose piece it beats by power alone (as every keep rule weighs). An empty slot is no upgrade:
-// the other preset's empty held slot means it shares the worn piece, so a preset never set up makes nothing an upgrade, and a
-// slot left empty on purpose (no charm worn) does not keep every charm that drops (auto-salvage's rule since 2026-12-29).
-// Returns { preset, active, slot } (preset 0 or 1), or null. Pure; reads four fields, allocates only the result.
+// preset, the one in use first, whose piece it beats by power alone (as every keep rule weighs). A slot with nothing worn (the
+// preset in use has nothing equipped there) takes any drop as an upgrade (Tim, 2027-01-01: "an empty slot... should count as an
+// upgrade... a new player may not know they have armour"; a slot stripped on purpose can be set to Salvage in Auto-salvage). The
+// other preset's empty held slot is no such slot: it shares the worn piece, so a preset never set up makes nothing an upgrade.
+// Returns { preset, active, slot, empty? } (preset 0 or 1; `empty` for a slot with nothing worn), or null. Pure; reads four fields, allocates only the result.
 const gearPower = (q) => Math.max(0, Number(q?.power) || 0);
 export function presetSlotPiece(save, preset, slot) {
   const eq = save?.equipment?.[slot], active = Number(save?.magicSkills?.preset) === 1 ? 1 : 0;
@@ -95,6 +96,7 @@ export function presetSlotPiece(save, preset, slot) {
 export function presetUpgradeFor(save, q) {
   if (!q || typeof q !== "object" || typeof q.slot !== "string") return null;
   const active = Number(save?.magicSkills?.preset) === 1 ? 1 : 0;
+  if (!presetSlotPiece(save, active, q.slot)) return { preset: active, active: true, slot: q.slot, empty: true }; // nothing worn there (2027-01-01, Tim: a new player may not know they have armour)
   for (const i of [active, 1 - active]) { const e = presetSlotPiece(save, i, q.slot); if (e && gearPower(q) > gearPower(e)) return { preset: i, active: i === active, slot: q.slot }; }
   return null;
 }
