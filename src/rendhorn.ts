@@ -211,3 +211,11 @@ const SHIFT_TEXT = Object.freeze({
 });
 // `shift`: the shifts this fight has had before this roll; the first roll's key is unchanged, the later ones' carry `:s<n>`.
 export const beastShiftRollKey = (seed, from, cycle, rx, ry, shift = 0) => `${seed}:beast-shift:v${BEAST_SHIFT.version}:${from}:${cycle}:${rx}:${ry}${shift > 0 ? `:s${shift}` : ""}`;
+// The forms a fight has taken, in order, the one it began as first (a hunt's `forms`, written at each shift, additive at schema 14). A
+// hunt saved before `forms` was kept is read back from its count and its form: the two forms alternate, so the count and the last form
+// give the whole sequence. Bounded: never more than BEAST_SHIFT.perFight + 1 forms.
+export function beastShiftForms(a, form) {
+  const n = Math.min(BEAST_SHIFT.perFight, Math.max(0, Math.floor(Number(a?.shifts) || 0))), kept = Array.isArray(a?.forms) ? a.forms : null;
+  if (kept && kept.length === n + 1 && kept[n] === form && kept.every((f, i) => (f === REND_KIND || f === "questingBeast") && (i === 0 || BEAST_SHIFT.forms[kept[i - 1]] === f))) return kept.slice(); // kept whole and consistent
+  const out = [form]; for (let k = 0; k < n; k++) out.unshift(BEAST_SHIFT.forms[out[0]]); return out;
+}
