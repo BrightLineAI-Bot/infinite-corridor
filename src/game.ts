@@ -251,6 +251,7 @@ import { lynxJoinTick, lynxJoinersTick, lynxRestore } from "./lumen-lynx-join.ts
 import { sidelongSwing, sidelongTick, sidelongGrabInput } from "./sidelong-hooks.ts"; // the Sidelong (2026-12-28): its hooks, thin, one line each
 import { kaijuGrabInput, kaijuQuake, titanTreadTick } from "./kaiju-hooks.ts"; // the Joka (2026-12-29): its hooks, thin, one line each
 import { kaijuKinTick, kaijuRestore } from "./kaiju-kin.ts"; // the Joka's side of the kin join (2026-12-29)
+import { tickRendCall, blowRendHorn, rendCallEarned, rendCallMoved, REND_CALL } from "./rendhorn-call.ts"; // the Shatterstar: the Rendhorn's call (2027-01-01)
 import { rendhornGrabInput, beastShiftCheck, beastShiftFrame } from "./rendhorn-hooks.ts"; // the Rendhorn (2026-12-31): the Rend's hard mash, one line; the shift between it and the Questing Beast (rendhorn.ts BEAST_SHIFT)
 import { belfryGrabInput, belfryTick, belfryDodge, belfrySlain } from "./belfry-hooks.ts"; // the Wandering Belfry (2026-12-27): its hooks, thin, one line each
 import { BELFRY_GROVE, isBelfryGroveId, parseBelfryGroveId, generateBelfryGroveFloor, generateBelfryGroveAnnex, generateBelfryShrine } from "./belfry-grove.ts"; // the Hollow Grove inside the fallen Belfry (2026-12-27)
@@ -2044,6 +2045,15 @@ setWatcherReference(watcherReference);
 // The Rendhorn (rendhorn.ts; Tim, 2026-12-31: "the same height ... of damage and health as the Questing Beast"): its world-beast row names
 // these rules, so its health and blows are the Questing Beast's own (tuneQuestingBeast), at any build; the regional ramp and Beast Torment
 // then apply to it as to the Questing Beast (regionalScale).
+// At full strength always (Tim, 2027-01-01: "the Questing Beast and the Rendhorn will always be scaled to the farthest location you've
+// traveled from the Ember Refuge ... they'll never be weaker than their maximum strength"): both take the regional ramp and Beast Torment
+// at the ring of her farthest step (quests.ts farthest: save.explored, the sections she has stood in, the Listener's and the Watcher's
+// source) or of the ground it stands on, whichever is farther, plus Immersion's rings. Every spawn path (a fresh section, a restored one,
+// a shift's new form, a pursuit, a domain) is scaled first as it always was (regionalScale), then brought to this ring by Game.reachBeasts,
+// once, by the ratio of the two rings' factors (its wounds kept as a share), as Immersion's retune does. Copies, summons, passers and
+// the Rendhorn's call (rendhorn-call.ts) are never touched.
+export const reachBeast = (e) => !!e && !e.dead && !!(e.questingBeast || e.worldBeast === "rendhorn") && !e.passingBeast && !e.summonedBy && !e.illusion && !e.apatoCloneOf && !e.astralCompanionOf && !e.rendAlly;
+export const reachRing = (save, rx = 0, ry = 0) => Math.max(regionalThreat(Number(rx) || 0, Number(ry) || 0).ring, Math.floor(farthest(save))) + immersionRings(save);
 setBeastHealth("questingBeast", (save, stats) => tuneQuestingBeast(createCombatant("questingBeast", 0, 0, true, []), save, stats).maxHp);
 setBeastDamage("questingBeast", (save, stats) => tuneQuestingBeast(createCombatant("questingBeast", 0, 0, true, []), save, stats).damage);
 // LISTENER_FIGHT v2: a sound for one of the Listener's (or its empowered Bailiffs') moves (battle-sfx.ts LISTENER_SOUNDS); main.ts empties the
@@ -5043,6 +5053,7 @@ export class Game {
     applyDungeonDiscovery(this.map,next,this.map._dungeonRevealMode||"normal");return changed;
   }
   loadArea(area, capture = true) {
+    rendCallMoved(this); // the Shatterstar's Rendhorn travels with her: beside her wherever she arrives, if he may be there (rendhorn-call.ts)
     this.mountAnim = null; // a mount or dismount animation never carries across a load (beast-mounts.ts MOUNT_ANIM)
     const nimbusMessageBefore = this.message; // the Nimbus's scent and rumour never cover a message this load already said (a dream's first section, a region's name)
     if (area === "overworld" && watcherReopenDue(this.save)) this.settleWatcherReopen(reopenIsRefight(watcherReopenedCount(this.save))); // the Watcher's arc, step 10: the eye opens again farther out, settled once on unexplored ground (watcher-reopen.ts)
@@ -9156,6 +9167,7 @@ export class Game {
   // The recovery after a fall (moved here from update by release 329, unchanged): beasts reset for a fresh duel, the
   // Wayfarer wakes at the active checkpoint.
   resolveDeath(now, input, fellIntoHazard = false, terrainHazard = null) {
+    rendCallMoved(this); // the Shatterstar's Rendhorn stays through her death: beside her where she wakes, if he may be there (rendhorn-call.ts)
     if ((fellIntoHazard && NIMBUS_FALL_KINDS.includes(terrainHazard)) || this._fatalFall) noteNimbusFall(this.save); // a death by falling (a lethal drop, a pit, a chasm): one of the Nimbus lead's hidden conditions (nimbus-find.ts NIMBUS_QUEST)
     const p = this.player, home = this.area === "overworld" ? this.glideHome : null; this.glideHome = null; // TREE_GLIDE.home: read before the carried states clear
     const lostTo = fellIntoHazard ? hazardDeathWords(terrainHazard, tileUnder(this.map, mapWidth(this.map, this.area), p.x, p.y)) : null; // QA 926 (HAZARD_DEATH): read where it happened
@@ -11365,6 +11377,7 @@ export class Game {
   tickWorldBeasts(dt) {
     if (this.beastNote) { this.message = this.beastNote; this.beastNote = null; }
     if (this.enemies.some((e) => e.remnantGone)) this.enemies = this.enemies.filter((e) => !e.remnantGone);
+    this.reachBeasts(); // the Questing Beast and the Rendhorn at her farthest ring (reachRing; Tim, 2027-01-01)
     beastShiftCheck(this); // the Questing Beast or the Rendhorn at half its health may become the other (rendhorn-hooks.ts; Tim, 2026-12-31)
     let gone = null;
     // The Questing Beast's engagement window (2026-11-18, questing-beast.ts): once engaged it holds its section for the window, then
@@ -11663,6 +11676,7 @@ export class Game {
   retuneImmersion() {
     const now = immersionThreat(this.save, this.rx, this.ry), base = regionalThreat(this.rx, this.ry);
     for (const e of this.enemies || []) {
+      if (reachBeast(e)) continue; // the Questing Beast and the Rendhorn: at her farthest ring, Immersion's with it (Game.reachBeasts)
       const was = Number.isFinite(e.immersionRing) ? e.immersionRing : null; if (was == null || was === now.ring || e.dead || !(e.maxHp > 0) || e.seaBossTuned) continue; // sea bosses keep the tuning they were made with (SEA_BOSS_POWER)
       const old = was === base.ring ? base : { ...regionalThreatAtRing(was), baseRing: base.ring }, probe = (q) => regionalScale({ ...e, maxHp: 1e6, hp: 1e6, damage: 1e6 }, q), a = probe(old), b = probe(now);
       const share = Math.max(0, Math.min(1, (Number(e.hp) || 0) / e.maxHp));
@@ -11694,6 +11708,22 @@ export class Game {
     return this.applyThreatSigil(c);
   }
   scaleToRegion(e) { if (!e || e.threatRing != null || this.map?.skyland) return e; return this.applyThreatSigil(regionalScale(e, immersionThreat(this.save, this.rx, this.ry))); }
+  // The Questing Beast and the Rendhorn at her farthest ring (reachRing; Tim, 2027-01-01): each frame (tickWorldBeasts) and as a shift's
+  // new form rises (rendhorn-hooks.ts), a beast scaled at another ring is rescaled once to this one. The ring is worked out again only
+  // when the ground or Immersion changes (save.explored grows only as a section loads), so a frame with nothing to do allocates nothing.
+  reachBeasts() {
+    if (this.map?.skyland) return 0; const add = immersionRings(this.save);
+    if (this._reachMap !== this.map || this._reachAdd !== add || this._reachRx !== this.rx || this._reachRy !== this.ry) { this._reachMap = this.map; this._reachAdd = add; this._reachRx = this.rx; this._reachRy = this.ry; this._reachRing = reachRing(this.save, this.rx, this.ry); }
+    const ring = this._reachRing; let n = 0;
+    for (const e of this.enemies || []) {
+      if (!reachBeast(e) || !Number.isFinite(e.threatRing) || e.threatRing === ring || !(e.maxHp > 0)) continue;
+      const base = regionalThreat(this.rx, this.ry).ring, at = (r) => ({ ...regionalThreatAtRing(r), baseRing: base }), probe = (q) => regionalScale({ ...e, maxHp: 1e6, hp: 1e6, damage: 1e6 }, q), a = probe(at(e.threatRing)), q = at(ring), b = probe(q);
+      const share = Math.max(0, Math.min(1, (Number(e.hp) || 0) / e.maxHp));
+      e.maxHp = Math.max(1, Math.round(e.maxHp * b.maxHp / a.maxHp)); e.hp = Math.max(1, Math.round(e.maxHp * share)); e.damage = Math.max(1, Math.round(e.damage * b.damage / a.damage));
+      e.threatRing = ring; e.xpMultiplier = q.xpMultiplier; e.reachRing = ring; n++;
+    }
+    return n;
+  }
   // The Threat Sigil's health (stages.ts THREAT_SIGIL): every foe here carries threatHealth(step) of its own health, stamped
   // `sigilHp` with the step it was given, so a load, a later foe or a change at a Wayglass rescales by the ratio once (its wounds
   // kept as a share). Allies, townsfolk and harmless creatures are left as they are. With no `e`, every foe present.
@@ -12577,6 +12607,7 @@ export class Game {
     if (!e.summonedBy && !e.illusion && !e.astralCompanionOf && !e.ambient) relicKill(this, e); // Region Leads: a kill fills the Relic Hunter's gauge (never its experience)
     if (!e.summonedBy && !e.illusion && !e.astralCompanionOf && !e.ambient) deedKill(this, e); // Hidden Deeds: a fight won (hidden-deeds-run.ts)
     if (!e.summonedBy && !e.illusion && !e.astralCompanionOf && !e.ambient) this.featKill(e); // Phase 6: milestone kills (on the beat; in the Magma Rivers)
+    if (rendCallEarned(this.save, e, this.area)) { const T = REND_CALL.text; journalOnce(this.save, "rend-call:earned", T.journal, REND_CALL.name); this.glyphNotice ||= T.earned; (this.questNotices ||= []).push({ title: T.earnedTitle, detail: T.earnedDetail, kind: "rendhorn" }); } // the Shatterstar (rendhorn-call.ts): the Rendhorn felled at the end of Rendhorn, Questing Beast, Rendhorn; read before its fall closes the hunt
     if (e.worldBeast && WORLD_BEASTS[e.worldBeast]) { const B = WORLD_BEASTS[e.worldBeast], won = worldBeastSlain(this.save, e.worldBeast); journalOnce(this.save, `world-beast-slain:${e.worldBeast}:${this.save.worldBeasts[e.worldBeast].slain}`, `You slew ${B.name} at ${this.rx},${this.ry}.`, B.name); this.defeatNotice = { title: "ARCHFIEND SLAIN", detail: `${B.name} · +${won.marks} marks`, kind: "danger" }; this.message = won.message; if (e.worldBeast === TURTLE_SHELL.beast) this.restTurtleShell(e, this._shellCycle); if (e.worldBeast === BELFRY_GROVE.beast) restBelfryHulk(this, e); /* the Hollow Grove inside its hulk (belfry-grove-hooks.ts) */ if (e.worldBeast === ANKYLO_STATUE.beast) this.raiseAnkyloStatue(e); if (e.kind === "machineQueen") queenSlain(this, e); if (e.kind === "kingCobra") cobraSlain(this, e); if (e.kind === "sunTitan") sunSlain(this, e); if (e.kind === "mimicEye") mimicSlain(this, e); }
     if (e.worldBeast === CRYSTAL_MASK_DROP.beast && WORLD_BEASTS[e.worldBeast]) { const cm = crystalMaskDefeat(this.save); if (cm?.granted) { this.glyphNotice ||= cm.message; /* said after the kill's own lines */ (this.questNotices ||= []).push({ title: "CRYSTAL MASK", detail: "a look for the head · Pack → Wardrobe", kind: "discovery" }); } } // suit-looks.ts: each Psychic Crystal defeat may give the crystal mask, sure by the pity count; once owned, never again
     if (e.kind === "greatOctopus") { const sp = octoSlain(this, e); if (sp) this.message = `${this.message || ""} It leaves a weapon sphere and an armour sphere.`.trim(); } // the Aeromantle: its spoils, once a hunt (octopus-hooks.ts) // release 235
@@ -13573,6 +13604,20 @@ export class Game {
   censerVisual(kind, now) { const p = this.player; this.cancelConsumeVisual("attack"); p.attackUntil = Math.max(p.attackUntil || 0, now + 420); const v = stampAttackVisual(p, "melee", 420, this.save.lastAim); if (v) { v.weaponKind = "charnel-censer"; v.censerArt = String(kind || ""); } }
   remainsSource() { return this.censerEquipped(); } // remains.ts: heaps are laid and kicked only while a source is in hand
   remainsHitBase(now = this.lastUpdateNow || 0) { return this.plungeBase(now); } // one hit of the source (the Censer's: its weapon's normal hit)
+  // The Shatterstar (rendhorn-call.ts): the called Rendhorn's blow on one of her foes (kill credit hers, as the hatchling's; never a hit
+  // of hers, so no glyph or on-hit Echo), its power, and the world it walks in (made once).
+  rendCallBlow(e, amount, now = this.lastUpdateNow || 0) {
+    if (!this.hatchFoeOk(e) || !this.miteFoeOk(e) || !(amount > 0)) return 0; alertEnemy(e);
+    const before = Math.max(0, e.hp); e.hp -= Math.max(1, Math.round(amount)); const actual = Math.max(0, before - Math.max(0, e.hp)); e.hitFlash = Math.max(e.hitFlash || 0, .12);
+    if (e.hp <= 0 && !e.dead) { e.dead = true; this.defeatEnemy(e); }
+    this.astralPlayerHit(e, actual); return actual;
+  }
+  rendCallPower() { const q = immersionThreat(this.save, this.rx, this.ry), o = ordinaryThreat(ordinaryRing(q)); return REND_CALL.power.strikes * beastThreatReference(statPointTotal(this.save)).strike * (Number(q.hpMultiplier) || 1) * (Number(o.hp) || 1); }
+  rendCallKit() { const g = this; return (this._rendCallKit ||= { open: (x, y) => footprintOpen(g.map, mapWidth(g.map, g.area), x, y) && !footprintHazard(g.map, mapWidth(g.map, g.area), x, y), width: () => mapWidth(g.map, g.area), height: () => mapHeight(g.map, g.area), power: () => g.rendCallPower(), bossPower: () => g.rendCallBossPower(),
+    // his flight with her (rendhorn-call.ts REND_CALL.fly): she off her feet (a glide, a fall, the drone's lift, a climb or a hold on a wall, the water, a skiff, a traversal, a hop in the trees, a great tree's canopy), her level and the ground's
+    aloft: () => !!(g.glide || g.fall || g.droneLift || g.wallCling || g.wallKick || g.swimming || aboard(g.save) || g.traversal || g.heraldFlight || g.skyAir != null || g.standingDeck?.() || g.onCanopyLayer?.()),
+    herLevel: () => Number(g.playerLevel()) || 0, level: (x, y) => Number(g.elevationHere(x, y)) || 0 }); }
+  rendCallBossPower() { return REND_CALL.power.strikes * beastThreatReference(statPointTotal(this.save)).strike * beastHealthTier(reachRing(this.save, this.rx, this.ry)); }
   remainsBlow(e, amount, now, stun = 0, x = e.x + .5, y = e.y + .45, knock = 0) { return this.artBlow(e, amount, now, stun, x, y, knock); }
   corpseScale(e) { return this.censer ? censerCorpseScale(this, e) : 1; } // the Censer's Incense: corpse damage only
   foeSmoked(e) { return !!this.censer && censerSmoked(this, e); }
@@ -14077,6 +14122,7 @@ export class Game {
     // Release 507 (Tim: "something's broken with a submersible. I have it set on an item... I'm pressing it and nothing's
     // happening"): building the robot spends the frame, so the count reads 0 while the frame still calls the robot up. Ashore,
     // a built robot (or drone) answers the button whatever the count; toggleMech gives its own reasons when it cannot.
+    if (item === REND_CALL.item) return this.useConsumable(item, now); // the Shatterstar (rendhorn-call.ts): never spent; it gives its own reasons
     if (item === STRIDER_RIG.item) return this.useConsumable(item, now); // the Strider Rig (strider-rig.ts): never spent; it gives its own reasons
     if (!(item === "submersible" && !aboard(this.save) && this.save.mech?.built) && !((this.save.consumables?.[item] || 0) > 0) && !(SUPPLY_RECIPES[item] && suppliesReady(this.save, item) > 0)) { this.message = "None left."; return false; } // a supply with its recipe open is made on use
     return this.useConsumable(item, now);
@@ -16352,6 +16398,7 @@ export class Game {
     if (type === "submersible" && !aboard(this.save)) return this.toggleMech(); // release 317: ashore, the frame calls up the robot
     if (type === "submersible" && this.save.boat?.mechSub && this.save.mech?.active) return this.toggleSeaPower(); // release 621
     if (type === "submersible" && this.save.boat?.mechSub) { this.message = "The robot's plating gave out: it carries you as a plain submersible until you reach land."; return false; } // release 623
+    if (type === REND_CALL.item) { const r = blowRendHorn(this, now); this.message = r.message; this.sync(); return r.ok; } // the Shatterstar (rendhorn-call.ts): blown, never spent; it gives its own reasons
     if (type === STRIDER_RIG.item) { const r = toggleStrider(this, now); this.message = r.message; this.sync(); return r.ok; } // the Strider Rig (strider-rig.ts): a press climbs on or steps off (not spent)
     // Supply recipes (potions.ts SUPPLY_RECIPES): none carried, but the materials and the recipe are there, so one is made on the
     // spot, as the Potion button brews. A Clearroot Ampoule is made only when there is poison to end.
@@ -16489,7 +16536,7 @@ export class Game {
     if (this.area === "overworld" && this._pentOfferAt !== `${this.rx},${this.ry}` && (this._pentOfferWait = (this._pentOfferWait || 0) + Math.max(0, Number(dt) || 0)) >= PENTAGON_FINDING.hunts.settle) { this._pentOfferAt = `${this.rx},${this.ry}`; this._pentOfferWait = 0; this.warmPentagonCatchments(); this.offerPentagonHunt(); } // Pentagon finding: once a section has settled (never per frame), warm the catchments the next crossing may ask about and look for a hunt
     this.syncResonance(); // QA 926: a new Resonance tier's health, as a level-up's
     this.save.playSeconds = (Number(this.save.playSeconds) || 0) + Math.max(0, Math.min(1, Number(dt) || 0)); // release 379: playtime (paused time is not counted)
-    if (this.fallen) { if (this.player.hurtVisual?.v === 1) this.player.hurtVisual = null; this.tickFallen(dt, input, now); return; } // release 329
+    if (this.fallen) { if (this.player.hurtVisual?.v === 1) this.player.hurtVisual = null; tickRendCall(this, 0, now, this.rendCallKit()); /* the Shatterstar's Rendhorn holds still beside her, his visit frozen */ this.tickFallen(dt, input, now); return; } // release 329
     if (this.area === "dungeon" && this.map?.watcherArena && watcherWakeDue(this.save, this.areaId())) this.watcherWake(now); // the Watcher's arc, step 7: felled, the Wayfarer wakes at the Refuge (the frame after; or on a load into a felled eye's arena)
     if (!((this._watcherOddIn = (Number(this._watcherOddIn) || 0) - Math.max(0, Number(dt) || 0)) > 0)) { this._watcherOddIn = WATCHER_HIDDEN.every; watcherOddLines(this.save); } // the Watcher's arc, step 9: a hidden condition met leaves one odd line (every `every` s of play, never per frame)
     reconcileAstralCompanions(this);
@@ -17191,6 +17238,7 @@ export class Game {
     // Actor death decisions wait for the existing end-of-frame hull mitigation.
     this._astralDamagePending=true;
     if (this.area === "overworld" || this.area === "dungeon") this.tickWorldBeasts(dt); // release 239 (release 249: in dungeons too)
+    tickRendCall(this, dt, now, this.rendCallKit()); // the Shatterstar's answer and the Rendhorn's visit (rendhorn-call.ts), in every area
     cobraEchoTick(this, dt, now); // the Shed Husk's husks freeze the foes that touch them
     calcineTick(this, dt, now); // the Calcine's outer quests (calcine-run.ts): the crane's break, the Saggars' patrols and hearth
     queenSectionTick(this, dt); // the Machine Queen's section: changes, her spawner, the armour corrosion (machine-queen-hooks.ts)

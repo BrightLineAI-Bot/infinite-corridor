@@ -26,7 +26,8 @@ import { isAscetic, asceticBonus, ASCETIC } from "./ascetic-headdress.ts";
 import { MITE, miteRecipeOpen, MITE_RECIPE, mitesCarried, craftInfectorMite } from "./infector-mite.ts";
 import { STRIDER_RIG, striderRiding, striderRecipeOpen, STRIDER_RECIPE, rigsKept } from "./strider-rig.ts";
 import { KI_BLAST_ITEM, kiBlastsCarried, kiBlastOpen } from "./ki-blast.ts";
-import { HOD_MORTAR, mortarShells, mortarOwned } from "./hod-mortar.ts"; // the Boss Forge's Hod Mortar (2026-12-28)
+import { HOD_MORTAR, mortarShells, mortarOwned } from "./hod-mortar.ts";
+import { REND_CALL, hornWon } from "./rendhorn-call.ts"; // the Shatterstar (2027-01-01) // the Boss Forge's Hod Mortar (2026-12-28)
 import { CRIPPLE } from "./cripple.ts";
 import { EXPLORATION } from "./journey-start.ts";
 import { DIG } from "./digging.ts";
@@ -244,6 +245,7 @@ export function openPack(tab) {
     [MITE.item, MITE.name, `${MITE.text} Up to ${MITE.live} out at once; each lives about ${Math.round(MITE.life / 60)} minutes and can be killed. Its bite and its ${CRIPPLE.name} grow with Finesse; ${CRIPPLE.name} stacks to ${CRIPPLE.stacks.ordinary} (fewer on elites and bosses). Set it on a preset (below) and press a slot set to Item.${miteRecipeOpen(save) ? ` Seal more here: ${MITE_RECIPE.cinderIron} cinder iron and ${MITE_RECIPE.lumenDust} lumen dust each.` : ""}`], // the Infector Mite (infector-mite.ts)
     [STRIDER_RIG.item, STRIDER_RIG.name, `${STRIDER_RIG.text} ${striderRiding(save) ? "You are riding it." : ""} Plating ${save.striderRig?.broken ? "broken: press it to rebuild" : `${Math.round(100 * (Number(save.striderRig?.plate ?? 1)))}%`} (it takes ${Math.round(STRIDER_RIG.plate.soak * 100)}% of the blows to you; rebuilt from ${STRIDER_RIG.plate.rebuild} cinder iron). Not spent: set it on a preset (below) and press a slot set to Item. Deep water puts you off it.${striderRecipeOpen(save) ? ` Sela's forge builds a spare: ${STRIDER_RECIPE.cinderIron} cinder iron.` : ""}`], // the Strider Rig (strider-rig.ts)
     [KI_BLAST_ITEM.item, KI_BLAST_ITEM.name, `${KI_BLAST_ITEM.text} One every ${KI_BLAST_ITEM.cooldown} s. Set it on a preset (below) and press a slot set to Item. Forge more at Sela's forge: ${KI_BLAST_ITEM.cost.lumenDust} lumen dust each.`], // the Ki Blast item (ki-blast.ts)
+    [REND_CALL.item, REND_CALL.name, REND_CALL.text.describe], // the Shatterstar (rendhorn-call.ts)
     [HOD_MORTAR.item, HOD_MORTAR.name, `${HOD_MORTAR.text} One shell every ${HOD_MORTAR.cooldown} s. Set it on a preset (below) and press a slot set to Item. Pack more shells at the Boss Forge (Mortar Keystone card).`], // the Hod Mortar (hod-mortar.ts)
     ["hullShield","Hull Shield","Deploy aboard your skiff: the hull takes no damage for 3 minutes. The Shipwright sells them."],
     ["submersible","Submersible Frame",`${subGate(save).ok ? "" : subGate(save).why + " "}Fit it aboard your skiff and it becomes a silver submersible robot: ${BOAT.sub.hull} more hull, 5% less damage to you, Dodge dives under, and (from Infinite III, with the Void Walker and a Listener beaten) dive buoys take you down with no rig or lens. Used on land (from Infinite III, with the second Gate open) it becomes a robot you wear: plating, a guard, and Hold Jump to boost. It stays up until you stow it. Press the button again for Empowered mode: it burns 1 cinder iron every 20s for 25% more damage, a stronger guard and twice the boost; a third press stows it. Plating that gives out is re-forged from ${MECH_POWER.replate} cinder iron while you carry that much. From the fourth Gate it can be a drone instead, flying beside you with homing rockets, mending you on command or when you are low, and carrying you while you hold Jump. Another frame mends its plating. Forge one from ${BOAT.sub.cinderIron} cinder iron (you have ${save.materials?.cinderIron || 0}).`],
@@ -251,6 +253,7 @@ export function openPack(tab) {
     if (type === STEGO_BAIT.item && !(save.consumables[type] > 0)) continue; // shown once one is carried
     if (type === STRIDER_RIG.item && !rigsKept(save) && !striderRecipeOpen(save)) continue; // shown once found
     if (type === MITE.item && !mitesCarried(save) && !miteRecipeOpen(save)) continue; // shown once one is carried or the recipe is known
+    if (type === REND_CALL.item && !hornWon(save)) continue; // shown once earned
     if (type === HOD_MORTAR.item && !mortarShells(save) && !mortarOwned(save)) continue; // shown once Sela has built it
     if (type === KI_BLAST_ITEM.item && !kiBlastsCarried(save) && !kiBlastOpen(save)) continue; // shown once one is carried or it is unlocked
     const row = document.createElement("div"),

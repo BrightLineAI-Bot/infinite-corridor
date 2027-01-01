@@ -141,7 +141,8 @@ import { closeViewFolkKind, folkLook, FOLK_MOTION } from "./close-view-folk.ts";
 import { closeViewYawNow } from "./close-view.ts"; // the Sidelong's edge arrows in Close View (sidelong-render.ts drawSidelongView)
 import { drawLynx, drawLynxGround, drawStarquill } from "./lumen-lynx-render.ts"; // Lumenlynx (2026-12-29): its body, its ground, its Echo's quills
 import { drawKaiju, drawKaijuGround, drawTitanTread } from "./kaiju-render.ts"; // the Joka (2026-12-29): its body, its ground, its Echo's rings
-import { drawRendhorn, drawRendhornGround, drawBeastShift, drawBeastShiftGround } from "./rendhorn-render.ts"; // the Rendhorn (2026-12-31): its body, its ground
+import { drawRendhorn, drawRendhornGround, drawBeastShift, drawBeastShiftGround, drawCallMark, drawCallShock, drawCallNote } from "./rendhorn-render.ts";
+import { rendCallShown, REND_CALL } from "./rendhorn-call.ts"; // the Shatterstar's Rendhorn (2027-01-01): his body and ground, the horn's note // the Rendhorn (2026-12-31): its body, its ground
 import { drawKinArrivals } from "./kaiju-kin.ts"; // the Joka on its way to its kin's fight (2026-12-29)
 import { drawSidelong, drawSidelongGround, drawSidelongView } from "./sidelong-render.ts"; // the Sidelong (2026-12-28): its body, its ground, its arrows and Lights Out over the view
 import { placeLabelDrawn, closeViewFrame, closeViewCapturing, closeViewCreatureSight, closeViewSightFade, closeViewTake, closeViewBareFloor, closeViewWorldCapture, CLOSE_VIEW_HOOKS, closeViewDoorTorchPosition, drawCloseViewLightsStd, INTERIOR_LIGHT, roomLightField, outdoorNight, closeViewLeaving, AERIAL_RINGS, aerialRingState } from "./close-view.ts"; // Close View: three hooks below, marked CLOSE VIEW
@@ -3937,6 +3938,9 @@ export function render(ctx, g, w, h, now) {
   if (g._titanTread) drawTitanTread(ctx, g._titanTread.rings, s, now, !!(g.presentation?.reduceMotion || g.presentation?.safeMode)); // Titan Tread's rings and dust (the Joka's Echo)
   for (const e of g.enemies) if (e.kind === "kaiju" && e.kjFx && shownInDungeon(g, e)) drawKaijuGround(ctx, e, s, now, { quiet: !!(g.presentation?.reduceMotion || g.presentation?.safeMode) }); // the Joka (kaiju-render.ts): its marks, scorches, furrows, bolts, zaps, crescent, bursts and tremor dust (its beam's scorches reach far: no camera cull)
   for (const e of g.enemies) if (e.kind === "rendhorn" && e.rhFx && shownInDungeon(g, e)) drawRendhornGround(ctx, e, s, now, { quiet: !!(g.presentation?.reduceMotion || g.presentation?.safeMode) }); // the Rendhorn (rendhorn-render.ts): its marks, lava wakes and pools, orbs, wave, rents and bursts
+  { const quiet = !!(g.presentation?.reduceMotion || g.presentation?.safeMode), A = rendCallShown(g); // the Shatterstar (rendhorn-call.ts): the called Rendhorn's ground (no warnings: his blows are not hers to dodge), his ally ring, his landing's shockwave; the horn's note round her
+    if (A) { const ga = ctx.globalAlpha; ctx.globalAlpha = ga * Math.max(0, Math.min(1, A.alpha)); drawRendhornGround(ctx, A, s, now, { quiet, ally: true }); if (!(A.rhAir > .3)) drawCallMark(ctx, A, s, now, 1, quiet); ctx.globalAlpha = ga; if (A.shock) drawCallShock(ctx, A.shock.x, A.shock.y, s, A.shock.t / REND_CALL.shock.time, REND_CALL.shock.r, quiet); }
+    if (g.rendNote) drawCallNote(ctx, g.player.x, g.player.y, s, g.rendNote.t / REND_CALL.note, quiet); }
   for (const e of g.enemies) if (e.beastShift && !e.dead && shownInDungeon(g, e)) drawBeastShiftGround(ctx, e, s, now, { quiet: !!(g.presentation?.reduceMotion || g.presentation?.safeMode) }); // the shift (rendhorn-render.ts): its fissures, its marked ring, the ring heaving
   drawKinArrivals(ctx, g, s, now, !!(g.presentation?.reduceMotion || g.presentation?.safeMode)); // the Joka on its way to its kin's fight: its arrival spot (kaiju-kin.ts)
   for (const e of g.enemies) if (e.kind === "errata" && shownInDungeon(g, e) && visibleInCamera(e, l, t, r, b, 20)) drawErrataGround(ctx, e, s, now, { quiet: !!(g.presentation?.reduceMotion || g.presentation?.safeMode), player: g.player, pres: g.presentation }); // the Errata (errata-render.ts): its shadow, every mark, the ink, her Mark
@@ -4242,6 +4246,10 @@ export function render(ctx, g, w, h, now) {
   { const cd = compassDraws(ctx, g, s, now, closeViewCapturing()); for (let i = 0; i < cd.length; i++) draws.push(cd[i]); } // the Architect's Compass's blocks, spires and worm, in depth with the actors (architects-compass-view.ts)
   { const wd = wallWorkDraws(ctx, g, s, now, closeViewCapturing()); for (let i = 0; i < wd.length; i++) draws.push(wd[i]); } // the Wallwright's boxes' crowns, on their tops in Close View (wallwright-render.ts)
   { const sb = g.stegoBaitHere?.(); if (sb && visibleInCamera(sb, l, t, r, b, 2)) draws.push({ x: sb.x, y: sb.y, fn: () => drawStegoBait(ctx, sb, s, now) }); } // the Stego Bait laid down (Close View shows it as a card)
+  let rendHerRaise = 0; // set once her own drawing is placed (below), read when his is drawn
+  { const A = rendCallShown(g); if (A && visibleInCamera(A, l, t, r, b, 4 + Math.ceil(groundLift(A.x, A.y)) + (A.flyK > 0 ? 60 : 0) /* drawn lifted: up a tree's crown, or aloft at her height */)) draws.push({ x: A.x, y: A.y + .001,
+    get lift() { const k = Math.max(0, Math.min(1, Number(A.flyK) || 0)); return k > 0 ? k * (rendHerRaise - groundLift(A.x, A.y)) : 0; }, get inSky() { return A.flyK > .5; }, // aloft (rendhorn-call.ts REND_CALL.fly): at her drawn height, flyK easing him up and down; the ground's lift the loop's own
+    fn: () => { const ga = ctx.globalAlpha; ctx.globalAlpha = ga * Math.max(0, Math.min(1, A.alpha)); drawRendhorn(ctx, A, s, now, 0, 0, g.presentation); ctx.globalAlpha = ga; } }); } // the Shatterstar's Rendhorn, in depth with the actors (Close View shows it as a card, as the hunted one's)
   for (const e of g.enemies)
     if (!e.dead && !e.gloomVeil /* the Gloomvast's Dark: its cold lights are drawn over the darkness, below */ && shownInDungeon(g,e) && visibleInCamera(e,l,t,r,b,closeViewCapturing() && closeViewSectionBeast(e) ? CLOSE_VIEW_BEAST_SIGHT.pad : e.kind === "psychicCrystal" || e.kind === "lightningGiant" ? 5 : 2))
       { const cvLevel = closeViewCapturing() ? closeViewCreatureSight(g, e) : -1, seenNow = cvLevel >= 0 ? cvLevel === 2 : creatureInSight(g, e), sightFade = cvLevel >= 0 ? closeViewSightFade(g, e, seenNow) : seenNow ? 1 : 0; // the polish pass (close-view.ts): Close View's sight parity with the room drawn, and its fade in and out
@@ -4552,6 +4560,8 @@ export function render(ctx, g, w, h, now) {
       }
     },
   };
+  rendHerRaise = groundLift(p.x, p.y) + (Number(playerDraw.lift) || 0); // her drawn height, for the Shatterstar's Rendhorn flying beside her
+
   // Release 631: the giant tree's dressing, sorted with the actors at the crown's foot: a broad trunk under the crown, vines
   // hanging from its rim, and a fringe of leaves overhanging the crown's edges (never over the crown itself, so whoever stands
   // there stays in view). A few dozen shapes, only while the tree is in view.
