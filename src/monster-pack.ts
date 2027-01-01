@@ -2590,6 +2590,7 @@ function beginAttack(e, s, id, w, prey = null) {
   s.data.aim = unit(p.x - e.x, p.y - e.y);
   s.data.target = { ...p };
   START[id]?.(e, s, w, attack);
+  s.tellTotal = s.t; // its telegraph's whole lead (tells-minor.ts: the pack's warnings fill toward impact by it)
   dinoCue(w, e, "windup", id);
   if (!prey) w.moveSeen?.(e, id); // the Bestiary's research (bestiary-lore.ts): a move the Wayfarer saw begin
 }
@@ -6611,7 +6612,7 @@ export function updateGatePredator(e, w) {
       if (e.gateGap > 0 || distance > GATE_REVENANT.range || !w.los(e, w.player, true)) continue;
       const seq = e.gateSequence || 0, move = GATE_REVENANT.moves[seq % GATE_REVENANT.moves.length]; e.gateSequence = seq + 1;
       const cfg = GATE_REVENANT[move], warn = (move === "wraith" ? ATTACK_MODULES.voidWraiths.windup : cfg.warn) * (w.bossPace ? BOSS_PACE.windup : 1); // release 421
-      a = e.gateAttack = { move, seq, target: { x: w.player.x, y: w.player.y }, phase: "warn", left: warn, emitted: 0, emitIn: 0 };
+      a = e.gateAttack = { move, seq, target: { x: w.player.x, y: w.player.y }, phase: "warn", left: warn, total: warn /* its whole lead: the lane's paint fills by it (renderer.ts laneProgress) */, emitted: 0, emitIn: 0 };
       e.telegraph = warn; continue;
     }
     if (a.phase !== "recover" && a.move !== "barrage") gateMove(e, w, dt, a.phase === "warn" || a.move === "breath" ? .85 : 1);

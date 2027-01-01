@@ -53,7 +53,7 @@ const SEED = 'SHIFT-0';
 test('the table: a frozen row (half its health, a chance, two shifts a fight); a short transition (1.2 to 1.8 s); its ring a beast tell; the roll hashed, near its chance', () => {
   assert.ok(Object.isFrozen(BEAST_SHIFT) && Object.isFrozen(BEAST_SHIFT.ring) && Object.isFrozen(SHIFT_LOOK));
   assert.equal(BEAST_SHIFT.at, .5); assert.equal(BEAST_SHIFT.perFight, 2); assert.ok(BEAST_SHIFT.chance > 0 && BEAST_SHIFT.chance < 1);
-  const total = BEAST_SHIFT.time + BEAST_SHIFT.after; assert.ok(total >= 1.2 && total <= 1.8, `the transition ${total} s`); assert.ok(BEAST_SHIFT.time >= BEAST_TELLS.floor, 'the ring is marked at least the tell floor ahead');
+  const total = BEAST_SHIFT.time + BEAST_SHIFT.after; assert.ok(total >= 1.2 && total <= 1.8, `the transition ${total} s`); assert.ok(BEAST_SHIFT.time > 0, 'the ring is marked ahead of the heave'); /* (no tell floor: Tim, 2027-01-01) */
   assert.ok(BEAST_SHIFT.crack < BEAST_SHIFT.burst && BEAST_SHIFT.burst < 1);
   assert.equal(BEAST_SHIFT.forms.questingBeast, REND_KIND); assert.equal(BEAST_SHIFT.forms[REND_KIND], 'questingBeast');
   assert.equal(BEAST_TELL_KINDS.rendhorn.kinds.shift.shape, 'circle');

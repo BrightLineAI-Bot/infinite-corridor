@@ -12,7 +12,7 @@
 // wind, the swords and fuses, the clockwork, the bursts, and her Umbra as five pips round her feet. In Close View's floor capture
 // (opts.capture) the stones, the blade and the clockwork are the 3D ones, so only their footprints are painted. Drawing only; nothing
 // here feeds back into the game. Colour strings are precomputed; no allocation per frame.
-import { drawBeastTells } from "./beast-tells.ts";
+import { drawBeastTells } from "./beast-tells-draw.ts";
 import { GNOMON, UMBRA, HOUR_STONE, HOUR_KINDS, HOURS, HOUR_STRIKES, hourStoneBonus, isGnomon } from "./gnomon.ts";
 import { createGnomonPose, gnomonPose, GNOMON_FORM } from "./gnomon-rig.ts";
 import { gnomonPoseDefaults, midnightHole } from "./gnomon-moves.ts";

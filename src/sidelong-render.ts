@@ -12,7 +12,7 @@
 // markers for foes behind her. Drawing only; nothing here feeds back into the game. Colour strings are precomputed; the pose is one record
 // written each draw; Lights Out's gradient is kept while the view's size and strength step are unchanged; nothing allocated per frame
 // otherwise.
-import { drawBeastTells } from "./beast-tells.ts";
+import { drawBeastTells } from "./beast-tells-draw.ts";
 import { SIDELONG, SIDELONG_VIEW, CORNER_EYE, CORNER_EYE_ECHO_ID, isSidelong } from "./sidelong.ts";
 import { createSidelongPose, sidelongPose, SIDELONG_SEGS } from "./sidelong-rig.ts";
 import { hasEcho } from "./echoes.ts";

@@ -16,7 +16,7 @@
 // while its thunder carries), and drawStormAtlas puts its cloud on the Atlas. Eyewall, its Echo, is drawn by drawEyewall. In Close
 // View's floor capture (opts.capture) the clouds and the heart are the 3D ones, so only the ground's part is painted. Drawing only;
 // nothing here feeds back into the game. Colour strings are precomputed; no allocation per frame.
-import { drawBeastTells } from "./beast-tells.ts";
+import { drawBeastTells } from "./beast-tells-draw.ts";
 import { STORMWHEEL, STORMWHEEL_CAPS, STORM_FRONT, STORMWHEEL_ID, EYEWALL, isStormwheel } from "./stormwheel.ts";
 import { createStormwheelPose, stormwheelPose, STORMWHEEL_FORM } from "./stormwheel-rig.ts";
 import { stormwheelPoseDefaults, stormFrontCentre, stormFrontMemo } from "./stormwheel-moves.ts";

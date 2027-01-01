@@ -107,18 +107,18 @@ test('old saves: a journey saved before the Rendhorn gains its record (additive,
 // ------------------------------------------------------------------------------------------------ the moves (the pack arena)
 const TELL = { rhRake: 'arc', rhFlurry: 'arc', rhPounce: 'circle', rhSpiral: 'wave', rhWave: 'wave', rhBarrage: 'lane', rhCleave: 'cleave', rhFlight: 'lane', rhOverhead: 'slam', rhRend: 'rent' };
 const AT = { rhRake: 14, rhFlurry: 14, rhPounce: 17, rhSpiral: 15, rhWave: 16, rhBarrage: 17, rhCleave: 14.5, rhFlight: 17, rhOverhead: 14.4, rhRend: 15 };
-test('every move: marked first (its own tell), then it lands on a Wayfarer standing still; never under the tell floor; deterministic (no Math.random)', () => noRandom(() => {
+test('every move: marked first (its own tell), then it lands on a Wayfarer standing still; its own wind-up; deterministic (no Math.random)', () => noRandom(() => {
   for (const id of REND_MOVES) { const w = world({ player: { x: 15, y: AT[id] } }), e = rend(w, { moves: [id] }); e.rhYaw = Math.PI / 2; const r = rendhornRunOf(e); r.gap = 0;
     let marked = false, lead = Infinity; run(w, 6, () => { for (const q of e.rhFx?.marks || []) if (q.on && q.kind === TELL[id]) { marked = true; } if (r.move === id && r.phase === 'windup') lead = Math.min(lead, r.total); });
-    assert.ok(marked, `${id} marks its ${TELL[id]}`); assert.ok(lead >= BEAST_TELLS.floor, `${id} winds up ${lead}`); assert.ok(by(w, id).length >= 1, `${id} lands (${w.hurts.map((h) => h.source).join(',')})`); }
+    assert.ok(marked, `${id} marks its ${TELL[id]}`); assert.ok(lead >= ATTACK_MODULES[id].windup - 1e-9, `${id} winds up ${lead}`); /* its own data's wind-up, no floor (Tim, 2027-01-01) */ assert.ok(by(w, id).length >= 1, `${id} lands (${w.hurts.map((h) => h.source).join(',')})`); }
   // the same fight twice: the same blows at the same moments
   const fight = () => { const w = world({ player: { x: 15, y: 16 } }), e = rend(w); run(w, 20, () => { w.player.x = Math.max(3, Math.min(28, w.player.x)); }); return w.hurts.map((h) => `${h.source}@${h.t.toFixed(0)}`).join(' '); };
   assert.equal(fight(), fight());
 }));
-test('Great Cleave: the forehand lands under its marked arc; the backhand is aimed afresh and marked again, leading its blow by the tell floor; a stander takes both (the shared tell-is-the-hit sweep covers the other moves: tests/beast-tells.test.ts)', () => noRandom(() => {
+test('Great Cleave: the forehand lands under its marked arc; the backhand is aimed afresh and marked again, leading its blow; a stander takes both (the shared tell-is-the-hit sweep covers the other moves: tests/beast-tells.test.ts)', () => noRandom(() => {
   const w = world({ player: { x: 15, y: 14.6 } }), e = rend(w, { moves: ['rhCleave'] }); e.rhYaw = Math.PI / 2; const leads: number[] = []; const seen = new Set();
   run(w, 4, () => { for (const q of e.rhFx.marks) if (q.on && q.kind === 'cleave' && !seen.has(q.n + ':' + q.total.toFixed(3) + ':' + q.a.toFixed(2))) { if (q.t === 0) leads.push(q.total); } });
-  assert.ok(leads.length >= 2, `two marked cuts (${leads.length})`); assert.ok(leads.every((v) => v >= BEAST_TELLS.floor - 1e-9), `leads ${leads}`); assert.ok(by(w, 'rhCleave').length >= 2, 'both cuts land on a stander');
+  assert.ok(leads.length >= 2, `two marked cuts (${leads.length})`); assert.ok(leads.every((v) => v > 0), `leads ${leads}`); assert.ok(by(w, 'rhCleave').length >= 2, 'both cuts land on a stander');
   // stepping out of the first arc before it lands: the forehand misses
   const w2 = world({ player: { x: 15, y: 14.6 } }), e2 = rend(w2, { moves: ['rhCleave'] }); e2.rhYaw = Math.PI / 2; let moved = false;
   run(w2, 4, () => { const r = rendhornRunOf(e2); if (!moved && r.move === 'rhCleave' && r.phase === 'windup' && r.mt < r.total * .2) { w2.player.y = 12 - REND.cleave.reach - 1.5; moved = true; } });
@@ -235,3 +235,16 @@ for (const [points, ring, stage] of [[20, 12, 'early'], [110, 60, 'mid'], [460, 
     if (S.blow.rhLava) assert.ok(S.blow.rhLava < .12, 'the lava chips');
   });
 }
+
+// ------------------------------------------------------------------------------------------------ its shipped timing, kept
+// Release 1565 held every Rendhorn wind-up to .62 s after its pacing (the old shared floor: max(.62, windup × pace)); Tim, 2027-01-01:
+// no monster's attacks change speed, so each move's effective wind-up, unpaced and at every pacing, is still exactly that.
+test('its timing is the one it shipped with (1565): every move\'s wind-up, bare and boss-paced, is max(.62, its windup × its pace)', () => noRandom(() => {
+  const { BOSS_PACE, WORLD_BOSS_PACE } = { BOSS_PACE: { windup: 1.2 }, WORLD_BOSS_PACE: { windup: 1.4 } }; // (monster-pack.ts's pacing in 1565)
+  const shipped = (id, pace) => Math.max(.62, REND_ATTACKS[id].windup * pace);
+  for (const [paced, pace] of [[false, 1], [true, BOSS_PACE.windup * WORLD_BOSS_PACE.windup]] as const) for (const id of REND_MOVES) {
+    const w = world({ player: { x: 15, y: AT[id] } }); if (paced) w.bossPace = true; const e = rend(w, { moves: [id] }); if (paced) e.boss = true; e.rhYaw = Math.PI / 2; const r = rendhornRunOf(e); r.gap = 0;
+    let total = null; run(w, 6, () => { if (total === null && r.move === id && r.phase === 'windup') total = r.total; });
+    assert.ok(total !== null, `${id} started (${paced ? 'paced' : 'bare'})`); assert.ok(Math.abs(total - shipped(id, pace)) < 1e-9, `${id} ${paced ? 'paced' : 'bare'}: ${total} (shipped ${shipped(id, pace)})`); }
+  assert.deepEqual(REND_MOVES.map((id) => +Math.max(.62, REND_ATTACKS[id].windup).toFixed(2)), [.62, .62, .62, .62, .62, .62, .7, .8, .85, 1], 'its bare wind-ups, as shipped');
+}));
