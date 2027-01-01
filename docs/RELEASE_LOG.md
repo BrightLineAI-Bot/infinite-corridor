@@ -15,13 +15,13 @@ merges, publishes or is dropped.** Newest first. Each release number is used exa
 
 ## Next free number
 
-Main is at r1570 (this merge, #PRNUM); production serves `r1566-f859519555ee`. The next game release number is assigned from freshly fetched main at merge preparation.
+Main is at r1570 (this merge, #1256); production serves `r1566-f859519555ee`. The next game release number is assigned from freshly fetched main at merge preparation.
 
 ## In flight
 
 | Release | Agent | Branch / PR | Scope | State |
 |---|---|---|---|---|
-| 1570 | Claude | claude/fracture-pacing / #PRNUM | Fracture pacing: Fractured waves never stall | Merged (#PRNUM); preview follows. |
+| 1570 | Claude | claude/fracture-pacing / #1256 | Fracture pacing: Fractured waves never stall | Merged (#1256); preview follows. |
 | 1569 | Claude | claude/beast-tells-2 / #1255 | Shared warnings, stage 2 | Merged (#1255); preview follows. |
 | 1568 | Claude | claude/relic-presets / #1252 | Relic upgrades for both presets | Merged (#1252); preview follows. |
 | 1567 | Claude | claude/scene-resume / #1251 | Beast shift skipped by a blow of more than half its health; kill scenes play with foes near (pace rules still apply); scenes and the Throne freeze when the app is backgrounded (tap to continue) | Merged (#1251); preview follows. |
