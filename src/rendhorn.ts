@@ -173,7 +173,7 @@ export const REND_ART = Object.freeze({
 export const REND_LORE = Object.freeze({
   met: "A brute that walks on goat's legs under a pair of torn wings, horns swept out like a held breath, a blade of black iron dragging behind it that is taller than it is. Where it has been, the air is cut, and the cuts take a long time to close.",
   deeper: "It does not chase. It opens the air in front of it and reaches through, and what it reaches for is already in its hand. Hunters who lived say the hand was cold, and the fist that came after it was not.",
-  deepest: "The Questing Beast and the Rendhorn are two pages of one book, and the Corridor has kept them both. On neither is there a time before the violence, nor any part of it at war with the rest; it has never set it down.", // the last line (Tim 2027-01-01: it has always been what it is, whole, its shadow its own; no past, no hunt)
+  deepest: "The Questing Beast and the Rendhorn are two pages of one book, and the Corridor has kept them both. Neither page says whether it took up violence or was taken by it; only that it has never set it down.", // the last line (Tim 2027-01-01, chosen)
 });
 export const REND_EPITHET = "The Hand Through the Wound";
 
