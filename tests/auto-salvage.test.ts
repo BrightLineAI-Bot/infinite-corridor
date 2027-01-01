@@ -20,7 +20,10 @@ const compass = (id, over = {}) => piece(id, 'Quiet Compass', 'charm', 'discover
 const headdress = (id, rank, over = {}) => piece(id, "Ascetic's Headdress", 'primary', 'ascetic', { tier: 'relic', basePower: 40, upgradeRank: rank, power: 40 + rank, ...over });
 const greatbow = (id, over = {}) => piece(id, 'Greatbow', 'primary', 'greatbow', { tier: 'rare', ...over });
 const ids = (s) => s.inventory.map((q) => q.id);
-const bare = () => { const s: any = freshSave(); s.seed = 'AUTO'; s.inventory = []; s.equipment = { primary: null, secondary: null, armor: null, charm: null }; s.sling = []; s.presetGear = [{ primary: null, secondary: null }, { primary: null, secondary: null }]; s.materials.cinderIron = 0; s.materials.lumenDust = 0; s.glyphDust = 0; return s; };
+// 2027-01-01 (build-presets.ts presetUpgradeFor): a slot with nothing worn takes any drop as an upgrade, so every slot wears a strong
+// piece of its own kind (no rule here is about it); a test that means a slot's wear sets it.
+const worn = () => Object.fromEntries(['primary', 'secondary', 'armor', 'charm'].map((k) => [k, piece(`worn-${k}`, `Worn ${k}`, k, `worn-${k}`, { power: 1e6, basePower: 1e6 })]));
+const bare = () => { const s: any = freshSave(); s.seed = 'AUTO'; s.inventory = []; s.equipment = worn(); s.sling = []; s.presetGear = [{ primary: null, secondary: null }, { primary: null, secondary: null }]; s.materials.cinderIron = 0; s.materials.lumenDust = 0; s.glyphDust = 0; return s; };
 const on = (s, over: any = {}) => { setAutoSalvage(s, 'on', true); for (const [k, v] of Object.entries(over)) setAutoSalvage(s, k, v); return s; };
 
 test('the save record: off by default, relics and upgrades on, additive at schema 14, normalised, unknown fields kept', () => {
