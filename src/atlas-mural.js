@@ -128,7 +128,7 @@ export const MURAL = Object.freeze({
   // of radius `dot` cells, fading
   hop: { dots: 8, step: .3, dot: .032 },
   // the landmarks the Atlas marks (cell.landmark) and the emblem each carries. "beast:<home>" is a world beast's home
-  // (world-beasts.ts BEAST_HOMES, and far-realms.js?v=r1566-f859519555ee's Ink Wastes): it also carries the Atlas's hollow triangle.
+  // (world-beasts.ts BEAST_HOMES, and far-realms.js?v=r1567-d9fe405364f0's Ink Wastes): it also carries the Atlas's hollow triangle.
   landmarkMotifs: Object.freeze({
     refuge: "lantern", hometown: "lantern", town: "door", watcher: "lid", gate: "key", deep: "stair", pentagon: "pentagon", wayglass: "halo",
     // the Atlas's discovered features (atlas-view.ts PAGE_LANDMARKS: one a page, where no important place is): a boss arena, a

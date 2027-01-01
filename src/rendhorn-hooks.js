@@ -6,16 +6,17 @@
 //   rendhornEngaged(game)                for tests and the soundtrack: whether one is fighting her now, and how.
 //   beastShiftCheck(game)                each frame (game.ts tickWorldBeasts): a hunt's Questing Beast or Rendhorn brought to half its
 //                                        health may become the other (rendhorn.ts BEAST_SHIFT; Tim, 2026-12-31): begins the shift;
-//                                        each form-instance asks once, at most BEAST_SHIFT.perFight (two) shifts a fight.
+//                                        each form-instance asks once, at most BEAST_SHIFT.perFight (two) shifts a fight. One blow of
+//                                        more than BEAST_SHIFT.skipBlow of its max health that carries it across asks no roll (Tim, 2027-01-01).
 //   beastShiftFrame(e, w)                each frame of a shifting beast (game.ts, the foes' loop): the rise, the ring, then it acts.
 // Its fall needs no hook of its own: the bounty and the Sigil are the world beasts'.
-import { isRendhorn, BEAST_SHIFT, REND_ID, REND_KIND, REND_PROFILE, beastShiftRollKey } from "./rendhorn.js?v=r1566-f859519555ee";
-import { QUESTING_BEAST } from "./questing-tables.js?v=r1566-f859519555ee";
-import { beastUnlocked } from "./world-beasts.js?v=r1566-f859519555ee";
-import { hashSeed } from "./random.js?v=r1566-f859519555ee";
-import { ensureTells, layTell, tickTells, clearTells } from "./beast-tells.js?v=r1566-f859519555ee";
-import { sweepFoeFx, resetPackRuntime } from "./monster-pack.js?v=r1566-f859519555ee";
-import { rendhornPoseDefaults, clearRendhornPools } from "./rendhorn-moves.js?v=r1566-f859519555ee";
+import { isRendhorn, BEAST_SHIFT, REND_ID, REND_KIND, REND_PROFILE, beastShiftRollKey } from "./rendhorn.js?v=r1567-d9fe405364f0";
+import { QUESTING_BEAST } from "./questing-tables.js?v=r1567-d9fe405364f0";
+import { beastUnlocked } from "./world-beasts.js?v=r1567-d9fe405364f0";
+import { hashSeed } from "./random.js?v=r1567-d9fe405364f0";
+import { ensureTells, layTell, tickTells, clearTells } from "./beast-tells.js?v=r1567-d9fe405364f0";
+import { sweepFoeFx, resetPackRuntime } from "./monster-pack.js?v=r1567-d9fe405364f0";
+import { rendhornPoseDefaults, clearRendhornPools } from "./rendhorn-moves.js?v=r1567-d9fe405364f0";
 
 export const liveRendhorn = (game) => { for (const e of game?.enemies || []) if (isRendhorn(e) && !e.dead && e.hp > 0) return e; return null; };
 function holder(game, id) { for (const e of game?.enemies || []) if (isRendhorn(e) && e.id === id && !e.dead && e.rhRun?.hold?.on) return e; return null; }
@@ -58,10 +59,13 @@ const shiftAsked = (e, a) => !!(e.shiftAsked || e.shiftSpent || a.shiftAsked || 
 
 export function beastShiftCheck(game) {
   const list = game?.enemies; if (!list) return null;
-  for (let i = 0; i < list.length; i++) { const e = list[i]; if (!e || e.beastShift || e.dead) continue;
-    if (!(e.questingBeast || e.worldBeast === REND_ID) || !(e.maxHp > 0) || e.hp > e.maxHp * BEAST_SHIFT.at) continue;
+  for (let i = 0; i < list.length; i++) { const e = list[i]; if (!e || e.dead || !(e.questingBeast || e.worldBeast === REND_ID)) continue;
+    // The blow: its health lost since the last check (one frame; several hits in one frame count as one blow). First seen, nothing.
+    const prev = Number.isFinite(e.shiftHpSeen) ? e.shiftHpSeen : e.hp; e.shiftHpSeen = e.hp;
+    if (e.beastShift || !(e.maxHp > 0) || e.hp > e.maxHp * BEAST_SHIFT.at) continue;
     const h = huntOf(game, e); if (!h || shiftAsked(e, h.a)) continue;
     h.a.shiftAsked = true; e.shiftAsked = true; // asked once a form-instance (kept on its hunt, so a reload asks again of nothing)
+    if (prev - e.hp > e.maxHp * BEAST_SHIFT.skipBlow) { e.shiftSkipped = true; continue; } // one blow of more than half its health: no roll
     const to = BEAST_SHIFT.forms[h.from], s = game.save;
     if (!otherFree(s, to) || !beastShiftRolls(s.seed, h.from, h.rec.cycle, game.rx, game.ry, beastShiftCount(h.a))) continue;
     return beginBeastShift(game, i, h, to);

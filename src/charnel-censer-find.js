@@ -6,10 +6,10 @@
 // WHERE: candidates on a square ring `ring.min`..`ring.max` sections out (its own key, `sexton-lychgate-find:v1`, so no other find's
 // roll moves); the first unexplored candidate is chosen, and the gate is laid only on a section seen for the first time (no atlas
 // entry), so ground already seen never gains it; a section that cannot host it (no reachable open tile, a settlement) passes it on.
-import { homePass, registerFindObject } from './relic-hunter.js?v=r1566-f859519555ee'; // re-homing's pass-on (2026-12-21)
-import { hashSeed } from './random.js?v=r1566-f859519555ee';
-import { FIND_PLACE, reachableFindTile, settleFindSpot } from './landscape.js?v=r1566-f859519555ee';
-import { ensureCharnelCenser, CENSER_ITEM } from './items.js?v=r1566-f859519555ee';
+import { homePass, registerFindObject } from './relic-hunter.js?v=r1567-d9fe405364f0'; // re-homing's pass-on (2026-12-21)
+import { hashSeed } from './random.js?v=r1567-d9fe405364f0';
+import { FIND_PLACE, reachableFindTile, settleFindSpot } from './landscape.js?v=r1567-d9fe405364f0';
+import { ensureCharnelCenser, CENSER_ITEM } from './items.js?v=r1567-d9fe405364f0';
 
 export const CENSER_FIND = Object.freeze({
   v: 1,

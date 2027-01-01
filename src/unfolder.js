@@ -20,7 +20,7 @@
 // for their names, text and tags), world-beast row (UNFOLDER_PROFILE), pool joining (UNFOLDER_POOL), first-kill spoils
 // (UNFOLDER_SPOILS) and its Echo, Fold (FOLD, FOLD_ECHO). The runtime is unfolder-moves.ts, the game hooks unfolder-hooks.ts, the
 // shared shape pose unfolder-rig.ts, the art unfolder-render.ts and close-view-beast-unfolder.ts.
-import { BEAST_TELL_KINDS } from "./beast-tells.js?v=r1566-f859519555ee";
+import { BEAST_TELL_KINDS } from "./beast-tells.js?v=r1567-d9fe405364f0";
 
 export const UNFOLDER_KIND = "unfolder";
 export const UNFOLDER_ID = "unfolder"; // its world-beast id (WORLD_BEASTS key) and its Echo's id

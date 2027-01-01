@@ -29,7 +29,7 @@
 // (KAIJU_PROFILE), pool joining (KAIJU_POOL), its art's sizes (KAIJU_VIEW) and its Echo, Titan Tread (TITAN_TREAD, TITAN_TREAD_ECHO).
 // The runtime is kaiju-moves.ts, the game hooks kaiju-hooks.ts, the Standard View art kaiju-render.ts and the Close View body
 // close-view-beast-kaiju.ts.
-import { BEAST_TELL_KINDS } from "./beast-tells.js?v=r1566-f859519555ee";
+import { BEAST_TELL_KINDS } from "./beast-tells.js?v=r1567-d9fe405364f0";
 
 export const KAIJU_KIND = "kaiju";
 export const KAIJU_ID = "kaiju"; // its world-beast id (WORLD_BEASTS key), its pack kind and its Echo's id

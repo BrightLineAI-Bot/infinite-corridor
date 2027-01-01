@@ -35,11 +35,11 @@
 // Bounded: fixed pools of puddles, ripples, sprays, waves and blood-soak marks, made once on game._bloodstorm, reused oldest first;
 // nothing allocated a frame.
 // Runtime only, never saved but the owned and on flags (save.bloodBus.storm, additive at schema 14, normalised by ensureBloodBus).
-import { soaked, soakFoe, soakLeft, CLOUDFRONT } from "./cloudfront.js?v=r1566-f859519555ee"; // Soaked is the Cloudfront's status (the gourd's too): blood-soak only stretches it
-import { isBendersGourd, isTrephiningBlade } from "./items.js?v=r1566-f859519555ee";
-import { HAMLET } from "./settlements.js?v=r1566-f859519555ee"; // a hamlet's square (its footprint): clear skies inside it
-import { townAt } from "./hometowns.js?v=r1566-f859519555ee";
-import { relicStatusDuration } from "./relic-armor.js?v=r1566-f859519555ee";
+import { soaked, soakFoe, soakLeft, CLOUDFRONT } from "./cloudfront.js?v=r1567-d9fe405364f0"; // Soaked is the Cloudfront's status (the gourd's too): blood-soak only stretches it
+import { isBendersGourd, isTrephiningBlade } from "./items.js?v=r1567-d9fe405364f0";
+import { HAMLET } from "./settlements.js?v=r1567-d9fe405364f0"; // a hamlet's square (its footprint): clear skies inside it
+import { townAt } from "./hometowns.js?v=r1567-d9fe405364f0";
+import { relicStatusDuration } from "./relic-armor.js?v=r1567-d9fe405364f0";
 const f = Object.freeze;
 // The cost (2026-12-30): at most 5 gems a Blood Bus pass (blood-bus.ts BLOOD_EMPOWER.gem.cap; about 3 in a chased pass, a third of
 // empowered kills dropping one), about one pass in every 110 new sections: 75 gems is some 25 buses, near 2,750 new sections, the

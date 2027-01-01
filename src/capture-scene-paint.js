@@ -10,7 +10,7 @@
 // `sprite` layers (static, cached in the base) and `actor` layers (a creature's poses, a few pre-painted frames,
 // switched on the story clock). Deterministic (value noise only), no DOM, bounded: a frame is at most 220*220 pixels
 // (no side over 320) and a creature at most PAINT.maxFrames frames.
-import { vnoise } from "./pixel-scene.js?v=r1566-f859519555ee";
+import { vnoise } from "./pixel-scene.js?v=r1567-d9fe405364f0";
 
 export const PAINT = Object.freeze({ maxSide: 320, maxArea: 220 * 220, maxFrames: 14, wrap: .4, dither: .55, cavity: 3, line: 3.2 });
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map((v) => (v + .5) / 16);

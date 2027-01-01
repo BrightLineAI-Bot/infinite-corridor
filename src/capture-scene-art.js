@@ -14,16 +14,16 @@
 // Bounded: at most a handful of shots and layers a scene, vector shapes within the engine's caps, paintings and sequences built once
 // (captureSequence caches them; the engine caches each painting's static layers), nothing allocated per frame by this module.
 // Deterministic: no random numbers; every seed is a constant here. Original designs: each creature as this game draws it.
-import { wayfarerSprite } from "./pixel-figures.js?v=r1566-f859519555ee";
-import { CAPTURE_SEQUENCE_BUILDERS_2 } from "./capture-scene-art-2.js?v=r1566-f859519555ee";
-import { CAPTURE_PAINTED, CAPTURE_UPGRADES as UPGRADES_3 } from "./capture-scene-art-3.js?v=r1566-f859519555ee";
-import { CAPTURE_UPGRADES_4 } from "./capture-scene-art-4.js?v=r1566-f859519555ee";
-import { CAPTURE_PAINTED_5 } from "./capture-scene-art-5.js?v=r1566-f859519555ee"; // pass 3: the Kitefather (a whole painted builder)
-import { CAPTURE_PAINTED_6 } from "./capture-scene-art-6.js?v=r1566-f859519555ee"; // batch 1 of the named foes: the Corridor hunters (whole painted builders)
-import { CAPTURE_RENDHORN } from "./capture-scene-rendhorn.js?v=r1566-f859519555ee"; // the Rendhorn (2026-12-31)
-import { CAPTURE_PAINTED_7 } from "./capture-scene-art-7.js?v=r1566-f859519555ee"; // batch 2 of the named foes: the Deep bosses and Margin Wardens (whole painted builders)
+import { wayfarerSprite } from "./pixel-figures.js?v=r1567-d9fe405364f0";
+import { CAPTURE_SEQUENCE_BUILDERS_2 } from "./capture-scene-art-2.js?v=r1567-d9fe405364f0";
+import { CAPTURE_PAINTED, CAPTURE_UPGRADES as UPGRADES_3 } from "./capture-scene-art-3.js?v=r1567-d9fe405364f0";
+import { CAPTURE_UPGRADES_4 } from "./capture-scene-art-4.js?v=r1567-d9fe405364f0";
+import { CAPTURE_PAINTED_5 } from "./capture-scene-art-5.js?v=r1567-d9fe405364f0"; // pass 3: the Kitefather (a whole painted builder)
+import { CAPTURE_PAINTED_6 } from "./capture-scene-art-6.js?v=r1567-d9fe405364f0"; // batch 1 of the named foes: the Corridor hunters (whole painted builders)
+import { CAPTURE_RENDHORN } from "./capture-scene-rendhorn.js?v=r1567-d9fe405364f0"; // the Rendhorn (2026-12-31)
+import { CAPTURE_PAINTED_7 } from "./capture-scene-art-7.js?v=r1567-d9fe405364f0"; // batch 2 of the named foes: the Deep bosses and Margin Wardens (whole painted builders)
 const CAPTURE_UPGRADES = Object.freeze({ ...UPGRADES_3, ...CAPTURE_UPGRADES_4 });
-import { CAPTURE_VIEW, bobY, showAt, showBetween, ell, almond, rock, keys, band, shift, wing, wingShapes, vol, plane, rockMass, NAME_STYLE, nameCaption, seqOf, triShapes, tone } from "./capture-scene-kit.js?v=r1566-f859519555ee";
+import { CAPTURE_VIEW, bobY, showAt, showBetween, ell, almond, rock, keys, band, shift, wing, wingShapes, vol, plane, rockMass, NAME_STYLE, nameCaption, seqOf, triShapes, tone } from "./capture-scene-kit.js?v=r1567-d9fe405364f0";
 export { CAPTURE_VIEW };
 
 const R = Math.round, f = Object.freeze;

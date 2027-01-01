@@ -18,9 +18,9 @@
 // Drawing only; nothing here feeds back into the game. Colours are REND_INK's (alpha by globalAlpha); the pose's joints are one
 // preallocated table written each draw, projected into another, and the draw order one preallocated list sorted in place; nothing is
 // allocated per frame. Reduced motion or safe mode (`quiet`): nothing moves with the clock (no flap, no flicker), the figure holds its pose.
-import { drawBeastTells } from "./beast-tells.js?v=r1566-f859519555ee";
-import { REND, REND_VIEW, REND_ART, BEAST_SHIFT, isRendhorn } from "./rendhorn.js?v=r1566-f859519555ee";
-import { drawPackMonster } from "./monster-render.js?v=r1566-f859519555ee"; // the Questing Beast's own drawing, for the shift between the two (drawBeastShift)
+import { drawBeastTells } from "./beast-tells.js?v=r1567-d9fe405364f0";
+import { REND, REND_VIEW, REND_ART, BEAST_SHIFT, isRendhorn } from "./rendhorn.js?v=r1567-d9fe405364f0";
+import { drawPackMonster } from "./monster-render.js?v=r1567-d9fe405364f0"; // the Questing Beast's own drawing, for the shift between the two (drawBeastShift)
 
 const TAU = Math.PI * 2, U = REND, V = REND_VIEW, A = REND_ART;
 const clamp01 = (v) => v < 0 ? 0 : v > 1 ? 1 : v;

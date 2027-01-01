@@ -6,9 +6,9 @@
 //
 // LORE_BIBLE_HASH is hashSeed(docs/narrative-bible.md) when LORE_PACK was last checked against it. tests/hunter-talk.test.ts fails when
 // the bible changes: read what changed, update LORE_PACK if it should, bump LORE_PACK_VERSION and set the new hash.
-import { WORLD_BEASTS } from "./world-beasts.js?v=r1566-f859519555ee";
-import { THREADS } from "./threads.js?v=r1566-f859519555ee";
-import { REGION_GROUNDS, REGION_NAMES } from "./landscape.js?v=r1566-f859519555ee";
+import { WORLD_BEASTS } from "./world-beasts.js?v=r1567-d9fe405364f0";
+import { THREADS } from "./threads.js?v=r1567-d9fe405364f0";
+import { REGION_GROUNDS, REGION_NAMES } from "./landscape.js?v=r1567-d9fe405364f0";
 
 export const LORE_PACK_VERSION = 4; // 4: the Infinite Trio and Omnividence (narrative bible section 2) reviewed: nothing for the hunters to tell; 3: the Shrine of Immersion (narrative bible section 12; its never-stated part left out); 2: the Bonewild's herds (narrative bible section 11)
 export const LORE_BIBLE_HASH = 1429291721;

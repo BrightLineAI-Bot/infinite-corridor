@@ -21,13 +21,13 @@
 // SAVE (additive at schema 14; ensureCrownSling from freshSave and migrateSave; unknown fields kept):
 //   save.crownSling = { v: 1, launches, log: [{ from: [rx, ry], to: [rx, ry], aim, steps, cost, tree, region?, crown? }] (the last `log`) }.
 // The plan is runtime only (game.crownSlingPlan). No generator change: the sling object is laid at load, after everything else.
-import { watcherFellings } from "./stages.js?v=r1566-f859519555ee";
-import { sectionRegion, DEEP_WATER, LETHAL_KINDS, reachableFrom, LANDSCAPE_VERSION } from "./landscape.js?v=r1566-f859519555ee";
-import { worldBeastsHeld } from "./world-beasts.js?v=r1566-f859519555ee";
-import { siteSections } from "./watcher-gate.js?v=r1566-f859519555ee";
-import { ridingMount } from "./beast-mounts.js?v=r1566-f859519555ee";
-import { aboard } from "./boats.js?v=r1566-f859519555ee";
-import { striderRiding } from "./strider-rig.js?v=r1566-f859519555ee";
+import { watcherFellings } from "./stages.js?v=r1567-d9fe405364f0";
+import { sectionRegion, DEEP_WATER, LETHAL_KINDS, reachableFrom, LANDSCAPE_VERSION } from "./landscape.js?v=r1567-d9fe405364f0";
+import { worldBeastsHeld } from "./world-beasts.js?v=r1567-d9fe405364f0";
+import { siteSections } from "./watcher-gate.js?v=r1567-d9fe405364f0";
+import { ridingMount } from "./beast-mounts.js?v=r1567-d9fe405364f0";
+import { aboard } from "./boats.js?v=r1567-d9fe405364f0";
+import { striderRiding } from "./strider-rig.js?v=r1567-d9fe405364f0";
 
 const f = Object.freeze;
 export const CROWN_SLING = f({

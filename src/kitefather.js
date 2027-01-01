@@ -49,9 +49,9 @@
 // flare), e.kiteGrounded (s left grounded), e.kiteHeading { x, y }, e.kiteStep (tiles walked: the legs' gait), e.kiteFace (0..1 its
 // visor open on its face), e.kiteFlail (s thrashing, grounded), e.kiteWeb { n, stuck, immune, x, y, flash }, e.kiteFx.marks, .bursts,
 // .globs { on, x, y, z, ax, ay }, .patches { on, x, y, t, life }.
-import { hashSeed } from "./random.js?v=r1566-f859519555ee";
-import { crocGround, LESSER_BEASTS } from "./croc-burrow.js?v=r1566-f859519555ee";
-import { TETHER } from "./beast-passives.js?v=r1566-f859519555ee"; // the Echo's numbers (pure data)
+import { hashSeed } from "./random.js?v=r1567-d9fe405364f0";
+import { crocGround, LESSER_BEASTS } from "./croc-burrow.js?v=r1567-d9fe405364f0";
+import { TETHER } from "./beast-passives.js?v=r1567-d9fe405364f0"; // the Echo's numbers (pure data)
 
 const TAU = Math.PI * 2;
 export const KITE_KIND = "kitefather";

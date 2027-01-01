@@ -1,9 +1,9 @@
-import { unharmablePerson } from "./townsfolk.js?v=r1566-f859519555ee"; // Tim (2026-11-20): no non-hostile person can be harmed
-import { stampAttackVisual } from "./action-motion.js?v=r1566-f859519555ee";
-import { hashSeed } from "./random.js?v=r1566-f859519555ee";
-import { hypot2 } from "./close-view-mesh.js?v=r1566-f859519555ee"; // Trick Shot's steering (allocation-free)
-import { ladderPerfect, ladderWindow, perfectMul, perfectMessage, windowOf, chargeRingSpec, drawChargeRing, CHARGE_RING_PASS } from "./charge-ring.js?v=r1566-f859519555ee"; // the shared charge ring and perfect window (2026-12-16)
-import { drawStarWave } from "./sky-hammer.js?v=r1566-f859519555ee"; // the Sky Crash's Starfall wave (its crest of light; lifted in Close View)
+import { unharmablePerson } from "./townsfolk.js?v=r1567-d9fe405364f0"; // Tim (2026-11-20): no non-hostile person can be harmed
+import { stampAttackVisual } from "./action-motion.js?v=r1567-d9fe405364f0";
+import { hashSeed } from "./random.js?v=r1567-d9fe405364f0";
+import { hypot2 } from "./close-view-mesh.js?v=r1567-d9fe405364f0"; // Trick Shot's steering (allocation-free)
+import { ladderPerfect, ladderWindow, perfectMul, perfectMessage, windowOf, chargeRingSpec, drawChargeRing, CHARGE_RING_PASS } from "./charge-ring.js?v=r1567-d9fe405364f0"; // the shared charge ring and perfect window (2026-12-16)
+import { drawStarWave } from "./sky-hammer.js?v=r1567-d9fe405364f0"; // the Sky Crash's Starfall wave (its crest of light; lifted in Close View)
 // Tool forms (release 533; Tim, 2026-10-28: "passive abilities... one can turn the blunderbuss's 3 shot cone spread into an
 // arc... another can turn the great sweep... like 3 swords that float with you... they shoot at the nearest enemy... nanobot
 // daggers... with a yellow sigil, so we can show that they are... physical").

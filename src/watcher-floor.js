@@ -14,7 +14,7 @@
 // Mobile: a broken tile is one object made once per arena tile (kept with the floor it came from); the passes use two typed buffers
 // made once. Each change makes one new tile array (so the Standard View's ground image and Close View's floor and wall caches, which
 // key on `map.tiles`, rebuild once), never per frame. Pure: no DOM, nothing random (hashSeed only).
-import { hashSeed } from "./random.js?v=r1566-f859519555ee";
+import { hashSeed } from "./random.js?v=r1567-d9fe405364f0";
 
 const BASE = new WeakMap(); // map -> the floor as laid (its version 1 tiles), what every break is cut from
 const VOIDS = new WeakMap(); // base -> one broken tile per index, made once

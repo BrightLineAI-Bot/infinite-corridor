@@ -4,7 +4,7 @@
 // Second pass (Tim, 2026-12-27: "it needs to actually change... the character's head needs to be a grotesque thing that doesn't
 // have eyes... alien and grotesque and organic"; "the antler crown should turn your head into a deer skull... like a hood... the
 // face portion a deer skull, the antlers coming up from the top"): both now REPLACE the head, as the crystal mask does: each is a
-// closed shell round the whole head (face, crown, back and her hair; crystal-mask-model.js?v=r1566-f859519555ee's rule), so nothing of her face shows.
+// closed shell round the whole head (face, crown, back and her hair; crystal-mask-model.js?v=r1567-d9fe405364f0's rule), so nothing of her face shows.
 //   antlerCrest  the Briar Stag's: a hood of dark hide drawn over the head and down the nape, its opening filled by a deer's skull
 //                for a face (a long muzzle, a brow ridge, dark sockets with a faint green light deep in them), two antlers rising
 //                through the hood, each forking at its tip into a mossed, faintly lit pair of tines. Gated (cosmetic-gate.ts 'far1000').

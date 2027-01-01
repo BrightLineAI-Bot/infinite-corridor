@@ -6,11 +6,11 @@
 // (benders-gourd-view.ts soakToSlots, inside the water's own slot budget); the field's ring and the burst stay on the floor here.
 // Reduced motion and safe mode: no flashes or flicker (the arcs and sparks held still, dimmer; the burst a thin ring), fewer sparks
 // on the low tier. Presentation only; no allocation a frame (one scratch path, the rule pools' own records).
-import { GOURD_STATIC } from "./gourd-static.js?v=r1566-f859519555ee";
-import { soaked } from "./cloudfront.js?v=r1566-f859519555ee";
-import { liftedView } from "./sky-hammer.js?v=r1566-f859519555ee";
-import { hypot2 } from "./close-view-mesh.js?v=r1566-f859519555ee";
-import { bloodWater, BLOOD_WATER } from "./bloodstorm.js?v=r1566-f859519555ee"; // the Bloodstorm (1541): Soaked's sheen in blood, the charge black with gold accents
+import { GOURD_STATIC } from "./gourd-static.js?v=r1567-d9fe405364f0";
+import { soaked } from "./cloudfront.js?v=r1567-d9fe405364f0";
+import { liftedView } from "./sky-hammer.js?v=r1567-d9fe405364f0";
+import { hypot2 } from "./close-view-mesh.js?v=r1567-d9fe405364f0";
+import { bloodWater, BLOOD_WATER } from "./bloodstorm.js?v=r1567-d9fe405364f0"; // the Bloodstorm (1541): Soaked's sheen in blood, the charge black with gold accents
 
 export const GOURD_STATIC_VIEW = Object.freeze({
   sheen: "#9fd8ff", gloss: "#f2fbff", core: "#f4fbff", glow: "#8fd3ff", deep: "#3d7dff", field: "#a9dcff",

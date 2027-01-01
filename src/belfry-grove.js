@@ -14,13 +14,13 @@
 //   hashed attempt (bounded by `retries`).
 // - The Heartwood Shrine: a small room of root and verdigris annex stone (treasure-annex-render.ts draws its tiles and altar).
 // Deterministic: hashSeed only. Version-pinned: `v` (the grove's record) chooses everything here; v1 is this release's.
-import { hashSeed } from "./random.js?v=r1566-f859519555ee";
-import { generateGroveAscent, groveSurfaces, groveReach, groveAscentRoute } from "./grove-ascent.js?v=r1566-f859519555ee";
-import { hauntSpawns } from "./haunts.js?v=r1566-f859519555ee";
-import { placeTurtleShell, shellCells } from "./turtle-shell.js?v=r1566-f859519555ee";
-import { deepSpecialRow } from "./the-deep.js?v=r1566-f859519555ee";
-import { BELFRY_GROVE, parseBelfryGroveId, groveFloorId, groveShrineId } from "./belfry-grove-state.js?v=r1566-f859519555ee";
-export * from "./belfry-grove-state.js?v=r1566-f859519555ee";
+import { hashSeed } from "./random.js?v=r1567-d9fe405364f0";
+import { generateGroveAscent, groveSurfaces, groveReach, groveAscentRoute } from "./grove-ascent.js?v=r1567-d9fe405364f0";
+import { hauntSpawns } from "./haunts.js?v=r1567-d9fe405364f0";
+import { placeTurtleShell, shellCells } from "./turtle-shell.js?v=r1567-d9fe405364f0";
+import { deepSpecialRow } from "./the-deep.js?v=r1567-d9fe405364f0";
+import { BELFRY_GROVE, parseBelfryGroveId, groveFloorId, groveShrineId } from "./belfry-grove-state.js?v=r1567-d9fe405364f0";
+export * from "./belfry-grove-state.js?v=r1567-d9fe405364f0";
 
 const W = 32, I = (x, y) => y * W + x, frac = (s) => (hashSeed(s) % 100000) / 100000;
 const H = (seed, v, base, k) => hashSeed(`${seed}:belfry-grove:v${v}:${base}:${k}`);

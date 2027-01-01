@@ -58,9 +58,9 @@
 // fixed hit list), the dash's hit list, bile pools and the lure's scratch; nothing allocates per frame. A new area, a town or her death
 // ends him (no heaps). Saved for exact resume at playerRuntime.corpseGolem (savedGolem / restoreGolem, additive at schema 14) with his
 // bile pools; wisps in flight and flashes end on a reload.
-import { remainsLay, remainsTake, remainsTown, REMAINS_KINDS as KIND } from './remains.js?v=r1566-f859519555ee';
-import { latticePassives } from './transit-lattice.js?v=r1566-f859519555ee';
-import { unharmablePerson } from './townsfolk.js?v=r1566-f859519555ee';
+import { remainsLay, remainsTake, remainsTown, REMAINS_KINDS as KIND } from './remains.js?v=r1567-d9fe405364f0';
+import { latticePassives } from './transit-lattice.js?v=r1567-d9fe405364f0';
+import { unharmablePerson } from './townsfolk.js?v=r1567-d9fe405364f0';
 
 const f = Object.freeze;
 // Records are made with fractional numbers so their fields hold doubles in place (no box a write), then zeroed.

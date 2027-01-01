@@ -31,9 +31,9 @@
 // Bounded: every pool is made once (game.remains) and reused oldest first; nothing allocates per frame. Saved for exact resume at
 // playerRuntime.remains (savedRemains / restoreRemains, additive at schema 14): heaps, marks, lances, kicked heaps, the chain queue,
 // the burst window and the boss trackers, in the area they belong to; flashes are presentation and end on a reload.
-import { unharmablePerson } from './townsfolk.js?v=r1566-f859519555ee';
-import { HAMLET } from './settlements.js?v=r1566-f859519555ee';
-import { townAt } from './hometowns.js?v=r1566-f859519555ee';
+import { unharmablePerson } from './townsfolk.js?v=r1567-d9fe405364f0';
+import { HAMLET } from './settlements.js?v=r1567-d9fe405364f0';
+import { townAt } from './hometowns.js?v=r1567-d9fe405364f0';
 
 const f = Object.freeze;
 export const REMAINS = f({
@@ -49,7 +49,7 @@ export const REMAINS = f({
   bomb: f({ share: 1, exp: .85, perWeight: .25, maxRadius: 3, maxWeight: 6 }),
   boss: f({ tenth: .1, gap: 3, offset: .9 }),
   flash: f({ burst: .45, rise: .5, crack: .35, kick: .3, merge: .5 }),
-  look: f({ bone: '#e9dfc6', boneShade: '#b9a989', husk: '#9c917c', huskShade: '#6e6656', gold: '#c9a048', goldLit: '#f2d27e', ash: '#5a5448', // one palette with charnel-censer.js?v=r1566-f859519555ee's look: bone, brass-gold, ember, ash
+  look: f({ bone: '#e9dfc6', boneShade: '#b9a989', husk: '#9c917c', huskShade: '#6e6656', gold: '#c9a048', goldLit: '#f2d27e', ash: '#5a5448', // one palette with charnel-censer.js?v=r1567-d9fe405364f0's look: bone, brass-gold, ember, ash
     mark: '#cdb36d', markDeep: '#5e4a22', lance: '#f2ead4', lanceTrail: 'rgba(217,180,90,.55)', burst: '#ffe6a0', burstDeep: '#a8743a' }),
 });
 const R = REMAINS;

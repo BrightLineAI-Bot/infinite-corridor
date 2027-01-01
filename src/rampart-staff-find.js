@@ -9,10 +9,10 @@
 // Phase 2 (the Skull Clamp): the Clamp gets its own find on its own key, at least `apart` sections from this one, and each find then
 // gives a lead toward the other while that one waits (leads.ts, a new rumour kind), as the Blade and the Injector do. `apart` is
 // recorded here so the Clamp's rule reads it.
-import { homePass, registerFindObject } from './relic-hunter.js?v=r1566-f859519555ee'; // re-homing's pass-on (2026-12-21)
-import { hashSeed } from './random.js?v=r1566-f859519555ee';
-import { FIND_PLACE, reachableFindTile, settleFindSpot } from './landscape.js?v=r1566-f859519555ee';
-import { ensureRampartStaff, RAMPART_ITEM } from './items.js?v=r1566-f859519555ee';
+import { homePass, registerFindObject } from './relic-hunter.js?v=r1567-d9fe405364f0'; // re-homing's pass-on (2026-12-21)
+import { hashSeed } from './random.js?v=r1567-d9fe405364f0';
+import { FIND_PLACE, reachableFindTile, settleFindSpot } from './landscape.js?v=r1567-d9fe405364f0';
+import { ensureRampartStaff, RAMPART_ITEM } from './items.js?v=r1567-d9fe405364f0';
 
 export const RAMPART_FIND = Object.freeze({
   v: 1,

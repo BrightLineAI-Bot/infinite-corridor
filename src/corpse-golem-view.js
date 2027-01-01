@@ -26,8 +26,8 @@
 // in both views while the fall flash lasts (golemFalling).
 // The forming: the heaps' flesh and bones fly in and he rises out of them. The detonation: a red burst flinging bones and lumps of
 // him. His fall: he slumps into his heaps.
-import { CORPSE_GOLEM as G0 } from './corpse-golem.js?v=r1566-f859519555ee';
-import { registerRemainsForm, remainsCvGolemSlot } from './remains-cv.js?v=r1566-f859519555ee';
+import { CORPSE_GOLEM as G0 } from './corpse-golem.js?v=r1567-d9fe405364f0';
+import { registerRemainsForm, remainsCvGolemSlot } from './remains-cv.js?v=r1567-d9fe405364f0';
 
 const L = G0.look, TAU = Math.PI * 2, UP = G0.view.upper;
 const clamp = (x, lo = 0, hi = 1) => Math.max(lo, Math.min(hi, Number.isFinite(x) ? x : lo));

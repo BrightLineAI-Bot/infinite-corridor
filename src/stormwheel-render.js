@@ -16,10 +16,10 @@
 // while its thunder carries), and drawStormAtlas puts its cloud on the Atlas. Eyewall, its Echo, is drawn by drawEyewall. In Close
 // View's floor capture (opts.capture) the clouds and the heart are the 3D ones, so only the ground's part is painted. Drawing only;
 // nothing here feeds back into the game. Colour strings are precomputed; no allocation per frame.
-import { drawBeastTells } from "./beast-tells.js?v=r1566-f859519555ee";
-import { STORMWHEEL, STORMWHEEL_CAPS, STORM_FRONT, STORMWHEEL_ID, EYEWALL, isStormwheel } from "./stormwheel.js?v=r1566-f859519555ee";
-import { createStormwheelPose, stormwheelPose, STORMWHEEL_FORM } from "./stormwheel-rig.js?v=r1566-f859519555ee";
-import { stormwheelPoseDefaults, stormFrontCentre, stormFrontMemo } from "./stormwheel-moves.js?v=r1566-f859519555ee";
+import { drawBeastTells } from "./beast-tells.js?v=r1567-d9fe405364f0";
+import { STORMWHEEL, STORMWHEEL_CAPS, STORM_FRONT, STORMWHEEL_ID, EYEWALL, isStormwheel } from "./stormwheel.js?v=r1567-d9fe405364f0";
+import { createStormwheelPose, stormwheelPose, STORMWHEEL_FORM } from "./stormwheel-rig.js?v=r1567-d9fe405364f0";
+import { stormwheelPoseDefaults, stormFrontCentre, stormFrontMemo } from "./stormwheel-moves.js?v=r1567-d9fe405364f0";
 
 const TAU = Math.PI * 2, U = STORMWHEEL, F = STORMWHEEL_FORM;
 // An original palette: slate and soot for the cloud, steel-blue rain, ice blues and white for the heart, a pale gold-white for the bolts,

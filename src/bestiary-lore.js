@@ -15,11 +15,11 @@
 // - The save: `save.codex.kills` (kills per kind) and `save.codex.moves` (move ids seen per kind), additive at schema 14, written
 //   only when there is something to keep, normalised and backfilled by story.ts ensureCodexResearch. Nothing here runs per frame:
 //   Game marks creatures seen on a half-second cadence (noteCodexSeen), a kill once (noteCodexKill), a move as it starts.
-import { MONSTER_PACK, ATTACK_MODULES, MOVEMENT_MODES, BRAINS, AEROMANTLE_KIND } from "./monster-pack.js?v=r1566-f859519555ee";
-import { SEA_CREATURES } from "./sea-creatures.js?v=r1566-f859519555ee";
-import { FAR_REALMS } from "./far-realms.js?v=r1566-f859519555ee";
-import { bestiaryFamily, bestiaryKills } from "./atlas-view.js?v=r1566-f859519555ee";
-import { REND_LORE } from "./rendhorn.js?v=r1566-f859519555ee"; // the Rendhorn (2026-12-31): its three tiers live with its data
+import { MONSTER_PACK, ATTACK_MODULES, MOVEMENT_MODES, BRAINS, AEROMANTLE_KIND } from "./monster-pack.js?v=r1567-d9fe405364f0";
+import { SEA_CREATURES } from "./sea-creatures.js?v=r1567-d9fe405364f0";
+import { FAR_REALMS } from "./far-realms.js?v=r1567-d9fe405364f0";
+import { bestiaryFamily, bestiaryKills } from "./atlas-view.js?v=r1567-d9fe405364f0";
+import { REND_LORE } from "./rendhorn.js?v=r1567-d9fe405364f0"; // the Rendhorn (2026-12-31): its three tiers live with its data
 
 export const RESEARCH = Object.freeze({
   // kills for ranks 1..4 (rank 0: seen). `great`: the Calamities, the elites, a unique creature, a sea boss.

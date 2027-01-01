@@ -21,7 +21,7 @@
 // and tags), world-beast row (GNOMON_PROFILE), pool joining (GNOMON_POOL), and its Echo, Hour Stone (HOUR_STONE, HOUR_STONE_ECHO). Its
 // material, Gnomon Glass, is boss-skins.ts BOSS_MATERIALS's (the first kill and every kill after). The runtime is gnomon-moves.ts, the
 // game hooks gnomon-hooks.ts, the shared pose gnomon-rig.ts, the art gnomon-render.ts and close-view-beast-gnomon.ts.
-import { BEAST_TELL_KINDS } from "./beast-tells.js?v=r1566-f859519555ee";
+import { BEAST_TELL_KINDS } from "./beast-tells.js?v=r1567-d9fe405364f0";
 
 export const GNOMON_KIND = "gnomon";
 export const GNOMON_ID = "gnomon"; // its world-beast id (WORLD_BEASTS key), its pack kind and its Echo's id

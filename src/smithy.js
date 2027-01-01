@@ -8,11 +8,11 @@
 // - Socket: one extra glyph socket on a weapon, tool or armor (item.extraSockets, once per item).
 // - Masterwork: one rank past the tier's upgrade cap (item.masterwork, once per item; items.ts itemCap).
 // The item fields are additive and kept by normalizeItemUpgrade. Pure rules: no DOM.
-import { hashSeed, rng } from "./random.js?v=r1566-f859519555ee";
-import { AFFIX_POOLS, rollAffixValue, itemTier, ITEM_TIERS, normalizeItemUpgrade, isMoonbeam } from "./items.js?v=r1566-f859519555ee";
-import { RELIC_TRADE } from "./relic-trade.js?v=r1566-f859519555ee"; // first finds: the named relics (relic weapons, tools and armour)
-import { relicArmorOf } from "./relic-armor.js?v=r1566-f859519555ee";
-import { normalizeSockets, socketCount, socketsShown, FIFTH_SOCKET, GLYPHS } from "./glyphs.js?v=r1566-f859519555ee";
+import { hashSeed, rng } from "./random.js?v=r1567-d9fe405364f0";
+import { AFFIX_POOLS, rollAffixValue, itemTier, ITEM_TIERS, normalizeItemUpgrade, isMoonbeam } from "./items.js?v=r1567-d9fe405364f0";
+import { RELIC_TRADE } from "./relic-trade.js?v=r1567-d9fe405364f0"; // first finds: the named relics (relic weapons, tools and armour)
+import { relicArmorOf } from "./relic-armor.js?v=r1567-d9fe405364f0";
+import { normalizeSockets, socketCount, socketsShown, FIFTH_SOCKET, GLYPHS } from "./glyphs.js?v=r1567-d9fe405364f0";
 
 export const SMITHY = {
   unlock: { salvage: 1, reforge: 1, socket: 2, masterwork: 3 },

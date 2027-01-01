@@ -18,7 +18,7 @@
 // Its ground: the marked lanes, the closing Tangle ring, the Line Sweep's and the Bite's arcs, the reeled tether's glow (DANGER pink
 // while marked), the grounded sides, the kites' and globs' shadows, cut-silk shreds and the flash; the Lamp Flash's dazzle over the
 // whole view (drawKiteGlare), and the Tether Echo's lines (drawTetherLines). Reads only the pose contract (kitefather.ts); pure drawing.
-import { KITE, KITE_KIND, kiteHeading, kiteTetherPoints, kiteGlareNow } from "./kitefather.js?v=r1566-f859519555ee";
+import { KITE, KITE_KIND, kiteHeading, kiteTetherPoints, kiteGlareNow } from "./kitefather.js?v=r1567-d9fe405364f0";
 
 const TAU = Math.PI * 2;
 export const KITE_ART = Object.freeze({ chitin: "#2e2a28", chitinLit: "#4c4540", chitinRim: "#7a7068", cream: "#e8dec6", creamLit: "#fff6e2", creamDark: "#b8ab90", red: "#a8382e", redLit: "#d0564a", redDark: "#6e221c",
