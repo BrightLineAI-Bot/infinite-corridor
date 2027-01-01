@@ -123,7 +123,7 @@ import { trophyStats, applyRoundStatus, applyCoat, bossForgeReached, layForgeTab
 import { HOD_MORTAR, fireHodMortar, tickHodMortar, mortarChargePress } from "./hod-mortar.ts";
 import { FORGE_MOUNTS, forgeControls, forgeMountPress, tickForgeMount, beginForgeHop, keelLiftOk, keelFuelRecord, keelLevels, keelBoostHeld, forgeStepUp, forgeMountDeath, forgeReadiness, courseBetween, courseStrike } from "./forge-mounts.ts"; // the Boss Forge's mounts (phase 3, 2026-12-29): the Hodback and the Little Keel // the Boss Forge's Hod Mortar (phase 2, 2026-12-28)
 import { TRICK_SHOT, steerTrickShard, shardCap, carbineProcCtx, carbineThrough, TOOL_RANGE, RANGED_OCCLUSION, toolRange, shotClearance, shotPiercesTerrain, sightLineZ, sightBlocked, ARC_WAVE, arcWaveLife, sharedShotCount, retireArcWaves, isArcCrescent, arcWaveEcho, arcWaveTouches, MIRAGE, GOLEM, CLUSTER, SUNBURST, ORRERY, ORRERY_STARS, savedStars, restoreStars, orreryPress, tickOrrery, orreryOnHit, ROUNDS, usesRounds, spendRound, roundDamage, roundIronCost, roundsLabel, grantEmpoweredRounds, roundsFindRoll, roundsFindFlag, canFireRound, toolEchoes, ordinaryRounds, CARBINE, carbineBase, carbineShare, carbinePierce, carbineRounds, carbineAffordedHold, carbineCharged, carbineFill, CONTINUOUS_ASSAULT, assaultCharged, CLONE_CARBINE, cloneCarbineBoost, cloneCarbineRatio, ROUND_KINDS, specialRounds, KILL_SHOT } from "./tool-forms.ts"; // and the Aether Orrery (a magic tool)
-import { FRACTURED, fracturedMode, densityPacks, packSpawns, applyFracturedRank, rankXp, rankVitals, FRACTURE_WARDEN, fractureKey, fractureRecord, fractureSealed, fractureNeed, fractureKill, wardenBody, wardenAttacks, RESPAWN, respawnPlace, respawnFloorOk, respawnDue, respawnPack, respawnDropRate } from "./fractured.ts";
+import { FRACTURED, waveRest, fracturedMode, densityPacks, packSpawns, applyFracturedRank, rankXp, rankVitals, FRACTURE_WARDEN, fractureKey, fractureRecord, fractureSealed, fractureNeed, fractureKill, wardenBody, wardenAttacks, RESPAWN, respawnPlace, respawnFloorOk, respawnDue, respawnPack, respawnDropRate } from "./fractured.ts";
 import { tickAffixes, rollAffixes, phaseShielded, PHASE_SHIELD } from "./affixes.ts";
 import { stalkerCaught, stalkerTrapAttempt, STALKER, ensureStalker, stalkerUnlocked, stalkerTrack, stalkerWarning, stalkerNewSection, stalkerEngaged, stalkerLost, stalkerWaitAtDoor, stalkerDoorHere, stalkerPlayerFell, stalkerSlain, stalkerVitals, stalkerLair, stalkerEscaped, ambushSpots, updateStalker } from "./stalker.ts"; // release 678: the Stalker
 import { applyBossKit, tickBossKit } from "./boss-kit.ts";
@@ -15639,35 +15639,105 @@ export class Game {
   // One frame of Fractured mode (release 671): after a doorway's grace a wave of several packs comes in from just out of sight
   // on different sides; once it is all down the next waits `rest` s, and one left standing is joined by the next after `press`
   // s; never past `cap` wave creatures alive nor `hardCap` in all. Runtime only (`fracState`), reset with the area.
+  // Fracture pacing (FRACTURED.flow, Tim 2026-12-31): the rest is a 3-second breath (waveRest); a wave creature left off the screen is
+  // withdrawn so it cannot hold the wave standing; waves come in only on floor the Wayfarer can walk to, with a nearest-spot
+  // fallback; a crowded area sends its own creatures in when there is no room for a wave.
   tickFractured(now) {
     if (this.enemies.some((e) => e.fracReinforcement && e.dead)) { for (const e of this.enemies) if (e.fracReinforcement && e.dead) e.fracGoneAt ??= now; this.enemies = this.enemies.filter((e) => !(e.fracReinforcement && e.dead && now - e.fracGoneAt > FRACTURED.corpse * 1000)); } // the 659 review: fallen reinforcements are cleared away
     const mode = this.fracturedHere(); if (!mode) { this.fracState = null; return; }
-    const key = this.fractureAreaKey(), F = FRACTURED, p = this.player;
+    const key = this.fractureAreaKey(), F = FRACTURED, L = F.flow, p = this.player;
     let st = this.fracState; if (!st || st.key !== key) st = this.fracState = { key, nextAt: now + F.grace * 1000, n: 0, wave: false };
     const hostile = this.enemies.filter((e) => !e.dead && !e.ambient && !e.passiveBehavior && !e.retreating && !e.astralAllyOf && e.kind !== "npc");
-    const brought = hostile.filter((e) => e.fracReinforcement && !e.fracWardenAdd).length;
+    const dt = Math.max(0, Math.min(L.step, (now - (st.at ?? now)) / 1000)); st.at = now; // this frame's share of the stragglers' clocks (a pause or a jump counts at most `step`)
+    let brought = 0, gone = 0; // wave creatures still in it; stragglers withdrawn this frame (fracture pacing)
+    for (const e of hostile) {
+      if (!e.fracReinforcement) continue;
+      const d = Math.hypot(e.x - p.x, e.y - p.y), age = (e.fracAge = (Number(e.fracAge) || 0) + dt), far = age >= L.arrive && d > L.far;
+      e.fracFar = far ? (Number(e.fracFar) || 0) + dt : 0;
+      if (d < (e.fracBest ?? Infinity) - L.stuck.by) { e.fracBest = d; e.fracStall = 0; } else e.fracStall = (Number(e.fracStall) || 0) + dt;
+      if (e.fracFar >= L.straggle || (age >= L.arrive && d > L.stuck.beyond && e.fracStall >= L.stuck.for)) { e.dead = true; e.hp = 0; e.noRewards = true; e.rewarded = true; e.fracWithdrawn = true; e.fracGoneAt = now - F.corpse * 1000 - 1; gone++; continue; } // off the screen too long, or caught short of her (a wall between): back into the fracture (never saved, no reward, no meter)
+      if (!e.fracWardenAdd) brought++;
+    }
+    const live = hostile.length - gone;
     const P = F.pace, pace = Math.max(0, Math.min(P.max, this.fracPace || 0));
-    if (st.wave && brought === 0) { // the wave is broken: a rest, shorter the faster you broke it (the pace)
+    if (st.wave && brought === 0) { // the wave is broken: a breath, shorter the faster you broke it (the pace)
       const took = (now - (st.waveAt || now)) / 1000, next = took <= P.fast ? Math.min(P.max, pace + 1) : took >= P.slow ? Math.max(0, pace - 1) : pace; this.fracPace = next;
-      st.wave = false; st.nextAt = now + mode.rest * P.rest[next] * 1000; this.message = next > pace ? F.messages.quicken(next) : next < pace ? F.messages.ease(next) : F.messages.lull;
+      st.wave = false; st.nextAt = now + (gone ? L.minRest /* its stragglers just withdrawn: the same 3-second breath */ : waveRest(mode, next)) * 1000; this.message = next > pace ? F.messages.quicken(next) : next < pace ? F.messages.ease(next) : F.messages.lull;
     }
     if (this.tickFractureWarden(now, mode, key, st, hostile)) return; // release 666: the meter's Warden and its calls
     if (now < st.nextAt) return;
-    const room = Math.min(mode.cap + P.cap * pace - brought, mode.hardCap - hostile.length); if (room < mode.pack[0]) { st.nextAt = now + 2000; return; }
+    const room = Math.min(mode.cap + P.cap * pace - brought, mode.hardCap - live);
+    if (room < mode.pack[0]) { if (mode.hardCap - live < mode.pack[0]) this.fracRouse(hostile); st.nextAt = now + L.retry * 1000; return; } // no room: a crowded area sends its own in
+    const B = this.fracReach(); if (!B) { st.nextAt = now + L.retry * 1000; return; }
     st.n++; const elite = st.n % mode.surgeEvery === 0, h = hashSeed(`${this.save.seed}:frac-wave:${key}:${st.n}`);
-    const w = mapWidth(this.map, this.area), [d0, d1] = F.spawnDistance, kinds = [...new Set(this.enemies.filter((e) => e.fractured || fracturedOrdinary(e)).map((e) => e.kind))].filter((k) => !neverInPacks(k)); // 2026-12-21: never a Bailiff or a lesser beast (monster-pack.ts neverInPacks)
+    const w = mapWidth(this.map, this.area), [d0, d1] = F.spawnDistance, kinds = [...new Set(this.enemies.filter((e) => (e.fractured || fracturedOrdinary(e)) && !e.seaKind /* fracture pacing: never a sea kind on land */).map((e) => e.kind))].filter((k) => !neverInPacks(k)); // 2026-12-21: never a Bailiff or a lesser beast (monster-pack.ts neverInPacks)
     const packs = mode.packs[0] + h % (mode.packs[1] - mode.packs[0] + 1) + P.packs * pace; let left = room, came = 0, rare = false;
+    const open = (x, y) => this.fracSpot(B, x, y, w);
     for (let k = 0; k < packs && left >= 2; k++) {
       const hk = hashSeed(`${this.save.seed}:frac-wave:${key}:${st.n}:p${k}`), base = (h >>> 4) % 628 / 100 + k * 6.283 / packs; // packs spread round the Wayfarer
-      let at = null; for (let i = 0; i < 24 && !at; i++) { const a = base + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * .3, r = d0 + ((hk >>> 12) + i * 7) % (d1 - d0 + 1), x = Math.round(p.x + Math.cos(a) * r), y = Math.round(p.y + Math.sin(a) * r); if (x > 0 && y > 0 && x < w - 1 && y < (this.map.height || w) - 1 && this.fracturedOpen(x, y, w)) at = { x, y }; }
+      let at = null; for (let i = 0; i < 24 && !at; i++) { const a = base + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * .3, r = d0 + ((hk >>> 12) + i * 7) % (d1 - d0 + 1), x = Math.round(p.x + Math.cos(a) * r), y = Math.round(p.y + Math.sin(a) * r); if (open(x, y)) at = { x, y }; }
+      at ||= this.fracNearest(B, p.x + Math.cos(base) * d0, p.y + Math.sin(base) * d0, w); // fracture pacing: nowhere at the angles, the nearest floor she can reach
       if (!at) continue;
       const size = Math.min(left, mode.pack[0] + hk % (mode.pack[1] - mode.pack[0] + 1) + (elite ? mode.surge : 0) + Math.floor(P.size * pace)), roll = ((hk >>> 9) % 1000) / 1000;
       const rank = elite ? (roll < .35 ? "rare" : "champion") : roll < mode.rare * .5 ? "rare" : roll < mode.champion ? "champion" : null; rare ||= rank === "rare";
-      const pack = packSpawns(`${this.save.seed}:frac-wave:${key}:${st.n}:p${k}`, kinds.length ? kinds : F.fallback, at.x, at.y, size, rank, (x, y) => this.fracturedOpen(x, y, w), `frac-r-${(this.fracSeq = (this.fracSeq || 0) + 1)}`, { fracReinforcement: true });
-      for (const q of pack.slice(0, left)) { const c = markArrival(this.scaleToRegion(this.createEnemyFromSpawn(q))); c.aggro = true; this.enemies.push(c); left--; came++; } // never past the room (657: a shaman counts)
+      const pack = packSpawns(`${this.save.seed}:frac-wave:${key}:${st.n}:p${k}`, kinds.length ? kinds : F.fallback, at.x, at.y, size, rank, open, `frac-r-${(this.fracSeq = (this.fracSeq || 0) + 1)}`, { fracReinforcement: true });
+      for (const q of pack.slice(0, left)) { const c = markArrival(this.scaleToRegion(this.createEnemyFromSpawn(q))); c.aggro = true; this.enemies.push(c); B.keep[q.y * w + q.x] = B.gen; left--; came++; } // never past the room (657: a shaman counts); its tiles are taken for the next pack
     }
-    st.nextAt = now + (came ? mode.press * P.press[pace] : 2) * 1000; // a wave left standing is joined by the next
+    st.nextAt = now + (came ? mode.press * P.press[pace] : L.retry) * 1000; // a wave left standing is joined by the next
     if (came) { if (!st.wave) st.waveAt = now; st.wave = true; this.message = elite ? F.messages.elite : rare ? F.messages.rare : F.messages.wave; }
+  }
+  // Fracture pacing (FRACTURED.flow): the floor round the Wayfarer that a wave or the Warden may come in on. One flood from her
+  // tile over open, safe floor, at most `flow.reach` tiles each way (so at most (2 reach + 1)² tiles), into buffers kept on the
+  // game (grown only with the map; a generation stamp instead of clearing). `keep` marks the tiles round every object. Called
+  // once a wave, never a frame. Null with no map.
+  fracReach() {
+    const map = this.map, w = mapWidth(map, this.area), tiles = map?.tiles || [], h = map?.height || Math.round(tiles.length / w);
+    if (!tiles.length || !(w > 0)) return null;
+    const R = FRACTURED.flow.reach, n = w * h, side = 2 * R + 1;
+    let B = this._fracReach; if (!B || B.mark.length < n || B.queue.length < side * side) B = this._fracReach = { mark: new Uint16Array(n), keep: new Uint16Array(n), dist: new Uint16Array(n), queue: new Int32Array(side * side), gen: 0, tail: 0, px: 0, py: 0 };
+    if (++B.gen > 65535) { B.mark.fill(0); B.keep.fill(0); B.gen = 1; }
+    const g = B.gen, p = this.player, px = Math.round(p.x), py = Math.round(p.y); B.tail = 0; B.px = px; B.py = py;
+    if (!(px >= 0 && py >= 0 && px < w && py < h)) return B;
+    for (const o of map.objects || []) { if (!Number.isFinite(o?.x) || !Number.isFinite(o?.y)) continue; const ox = Math.round(o.x), oy = Math.round(o.y); for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const x = ox + dx, y = oy + dy; if (x >= 0 && y >= 0 && x < w && y < h) B.keep[y * w + x] = g; } }
+    B.mark[py * w + px] = g; B.dist[py * w + px] = 0; B.queue[B.tail++] = py * w + px;
+    for (let head = 0; head < B.tail; head++) {
+      const i = B.queue[head], x = i % w, y = (i - x) / w;
+      for (let d = 0; d < 4; d++) {
+        const nx = x + (d === 0 ? 1 : d === 1 ? -1 : 0), ny = y + (d === 2 ? 1 : d === 3 ? -1 : 0), j = ny * w + nx;
+        if (nx < 1 || ny < 1 || nx >= w - 1 || ny >= h - 1 || Math.abs(nx - px) > R || Math.abs(ny - py) > R || B.mark[j] === g) continue;
+        const t = tiles[j]; if (!t || t.hole || !footprintOpen(map, w, nx, ny) || footprintHazard(map, w, nx, ny)) continue;
+        B.mark[j] = g; B.dist[j] = B.dist[i] + 1; B.queue[B.tail++] = j;
+      }
+    }
+    return B;
+  }
+  // A tile a wave creature may come in on: reached by the flood, open and safe (fracturedOpen: no lethal ground, no canopy, 4
+  // tiles off the Wayfarer), not a doorway, a plate or beside an object; `direct` (the default), also a walk of at most
+  // `flow.detour` times the straight line (+2), so a creature that steers straight at her is not caught behind a wall.
+  fracSpot(B, x, y, w = mapWidth(this.map, this.area), direct = true) {
+    if (!B || x < 1 || y < 1 || x >= w - 1) return false; const i = y * w + x;
+    if (B.mark[i] !== B.gen || B.keep[i] === B.gen) return false; const t = this.map.tiles[i];
+    if (direct && B.dist[i] > Math.hypot(x - B.px, y - B.py) * FRACTURED.flow.detour + 2) return false;
+    return !!t && !t.doorway && !t.plate && this.fracturedOpen(x, y, w);
+  }
+  // The fallback: of the flooded tiles, the spot nearest (tx, ty), a direct one if there is any; null when there is none.
+  fracNearest(B, tx, ty, w = mapWidth(this.map, this.area)) {
+    for (const direct of [true, false]) {
+      let best = -1, bd = Infinity;
+      for (let k = 0; k < (B?.tail || 0); k++) { const i = B.queue[k], x = i % w, y = (i - x) / w, d = (x - tx) ** 2 + (y - ty) ** 2; if (d < bd && this.fracSpot(B, x, y, w, direct)) { bd = d; best = i; } }
+      if (best >= 0) return { x: best % w, y: (best - best % w) / w };
+    }
+    return null;
+  }
+  // No room under `hardCap` (a crowded area): the nearest `flow.rouse` unroused ordinary creatures of the area are set hunting
+  // the Wayfarer, so the crowd comes to her and the waves find room as it falls. A selection, no sort. Returns how many.
+  fracRouse(hostile) {
+    const p = this.player; let n = 0;
+    for (; n < FRACTURED.flow.rouse; n++) {
+      let best = null, bd = Infinity; for (const e of hostile) { if (e.aggro || e.dead || e.seaKind || e.fracWarden || !fracturedOrdinary(e)) continue; const d = Math.hypot(e.x - p.x, e.y - p.y); if (d < bd) { bd = d; best = e; } }
+      if (!best) break; best.aggro = true;
+    }
+    return n;
   }
   // Release 666 (fractured.ts FRACTURE_WARDEN): with the meter full and no Warden up, one steps through just off the Wayfarer
   // (after the doorway's grace); while it lives, ordinary waves wait and it calls packs of the area's creatures round itself
@@ -15678,8 +15748,7 @@ export class Game {
     const warden = this.enemies.find((e) => e.fracWarden && !e.dead), p = this.player, w = mapWidth(this.map, this.area);
     if (!warden) {
       if (now < (st.wardenAt ??= now + 2500) || this.enemies.some((e) => e.fracWarden && e.dead && !e.rewarded)) return true;
-      const h = hashSeed(`${this.save.seed}:fracture-warden:${key}:${st.tries = (st.tries || 0) + 1}`), [d0, d1] = W.spawnDistance;
-      let at = null; for (let i = 0; i < 24 && !at; i++) { const a = ((h >>> 4) + i * 2.399) % 6.283, r = d0 + ((h >>> 12) + i * 3) % (d1 - d0 + 1), x = Math.round(p.x + Math.cos(a) * r), y = Math.round(p.y + Math.sin(a) * r); if (x > 0 && y > 0 && x < w - 1 && y < (this.map.height || w) - 1 && this.fracturedOpen(x, y, w)) at = { x, y }; }
+      const h = hashSeed(`${this.save.seed}:fracture-warden:${key}:${st.tries = (st.tries || 0) + 1}`), at = this.fracWardenSpot(h, w); // fracture pacing: on floor she can reach, with a nearest-spot fallback
       if (!at) { st.wardenAt = now + 500; return true; }
       const kinds = [...new Set(this.enemies.filter((e) => e.fractured || fracturedOrdinary(e)).map((e) => e.kind))], body = wardenBody(this.save.seed, key, kinds, (k) => !!MONSTER_PACK[k] && !MONSTER_PACK[k].unique && !MONSTER_PACK[k].minion && !MONSTER_PACK[k].prototypeOnly);
       const c = this.createEnemyFromSpawn({ id: `frac-warden-${hashSeed(key)}-${st.tries}`, kind: body, x: at.x, y: at.y, traits: [], fracWarden: true, fracKey: key });
@@ -15687,17 +15756,29 @@ export class Game {
       this.message = W.messages.tear; this.defeatNotice = { title: "A FRACTURE WARDEN", detail: `${MONSTER_PACK[body]?.name || body} · it calls more through the fracture`, kind: "danger" };
       return true;
     }
+    { // fracture pacing: a Warden left off the screen (stuck, or outrun) is brought back to the Wayfarer, so the seal never waits on a search
+      const L = FRACTURED.flow, dt = Math.max(0, Math.min(L.step, (now - (st.wardenSeen ?? now)) / 1000)), age = (warden.fracAge = (Number(warden.fracAge) || 0) + dt); st.wardenSeen = now;
+      warden.fracFar = age >= L.arrive && Math.hypot(warden.x - p.x, warden.y - p.y) > L.far ? (Number(warden.fracFar) || 0) + dt : 0;
+      if (warden.fracFar >= L.straggle) { const at = this.fracWardenSpot(hashSeed(`${this.save.seed}:fracture-warden:${key}:back:${st.backs = (st.backs || 0) + 1}`), w); if (at) { warden.x = at.x; warden.y = at.y; if (warden.ai) { warden.ai.homeX = at.x; warden.ai.homeY = at.y; } warden.fracAge = 0; warden.fracFar = 0; markArrival(warden); } }
+    }
     const adds = this.enemies.filter((e) => !e.dead && e.fracWardenAdd).length;
     if (now >= (st.wardenCall || 0) && adds < W.adds.cap) {
       const h = hashSeed(`${this.save.seed}:fracture-call:${key}:${st.calls = (st.calls || 0) + 1}`), [lo, hi] = W.adds.size, size = Math.min(W.adds.cap - adds, lo + h % (hi - lo + 1));
       st.wardenCall = now + (W.adds.every[0] + (h >>> 5) % (W.adds.every[1] - W.adds.every[0] + 1)) * 1000;
-      const kinds = [...new Set(this.enemies.filter((e) => !e.fracWarden && (e.fractured || fracturedOrdinary(e))).map((e) => e.kind))].filter((k) => !neverInPacks(k)); // 2026-12-21: as the waves
+      const kinds = [...new Set(this.enemies.filter((e) => !e.fracWarden && !e.seaKind && (e.fractured || fracturedOrdinary(e))).map((e) => e.kind))].filter((k) => !neverInPacks(k)); // 2026-12-21: as the waves (and, fracture pacing, never a sea kind)
       const rank = st.calls % W.adds.championEvery === 0 ? "champion" : null;
       const pack = packSpawns(`${this.save.seed}:fracture-call:${key}:${st.calls}`, kinds.length ? kinds : FRACTURED.fallback, warden.x, warden.y, size, rank, (x, y) => this.fracturedOpen(x, y, w), `frac-wa-${(this.fracSeq = (this.fracSeq || 0) + 1)}`, { fracReinforcement: true, fracWardenAdd: true });
       for (const q of pack.filter((q) => !q.fracShaman).slice(0, size)) { const e = markArrival(this.scaleToRegion(this.createEnemyFromSpawn(q))); Object.assign(e, { aggro: true, fracWardenAdd: true }); this.enemies.push(e); }
       if (pack.length) this.message = W.messages.call;
     }
     return true;
+  }
+  // Where the Warden steps through (or is brought back to): FRACTURE_WARDEN.spawnDistance from the Wayfarer at hashed angles, on
+  // floor she can reach (fracReach), else the reachable spot nearest the first angle.
+  fracWardenSpot(h, w = mapWidth(this.map, this.area)) {
+    const B = this.fracReach(), p = this.player, [d0, d1] = FRACTURE_WARDEN.spawnDistance; if (!B) return null;
+    for (let i = 0; i < 24; i++) { const a = ((h >>> 4) + i * 2.399) % 6.283, r = d0 + ((h >>> 12) + i * 3) % (d1 - d0 + 1), x = Math.round(p.x + Math.cos(a) * r), y = Math.round(p.y + Math.sin(a) * r); if (this.fracSpot(B, x, y, w)) return { x, y }; }
+    const a = (h >>> 4) % 6.283; return this.fracNearest(B, p.x + Math.cos(a) * d0, p.y + Math.sin(a) * d0, w);
   }
   // Release 668 (boss-kit.ts): a guardian or elite calls `n` of the area's ordinary creatures round itself. They are summons
   // (no rewards; they go when it falls), tuned for the area like any spawn. Returns how many came.
