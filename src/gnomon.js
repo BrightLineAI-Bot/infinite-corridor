@@ -21,7 +21,7 @@
 // and tags), world-beast row (GNOMON_PROFILE), pool joining (GNOMON_POOL), and its Echo, Hour Stone (HOUR_STONE, HOUR_STONE_ECHO). Its
 // material, Gnomon Glass, is boss-skins.ts BOSS_MATERIALS's (the first kill and every kill after). The runtime is gnomon-moves.ts, the
 // game hooks gnomon-hooks.ts, the shared pose gnomon-rig.ts, the art gnomon-render.ts and close-view-beast-gnomon.ts.
-import { BEAST_TELL_KINDS } from "./beast-tells.js?v=r1567-d9fe405364f0";
+import { BEAST_TELL_KINDS } from "./beast-tells.js?v=r1571-0d14eaace995";
 
 export const GNOMON_KIND = "gnomon";
 export const GNOMON_ID = "gnomon"; // its world-beast id (WORLD_BEASTS key), its pack kind and its Echo's id
@@ -154,13 +154,13 @@ export const HOURS = Object.freeze(["guardian", "lightning", "fire", "lava", "ic
 // frost's ring, the wind's band, the swords' flight, the grenades' landing rings; the clockwork walk to her and wind up before they jab.
 export const HOUR_STRIKES = Object.freeze({
   lightning: Object.freeze({ warn: .65, live: .3, half: .5, length: 15 }),
-  fire: Object.freeze({ patches: 4, step: 1.25, warn: .62 /* .55 before the world-beast tell floor (beast-tells.ts, 2026-12-31) */, stride: .12, burn: 1.4, radius: .75, tick: .5 }),
+  fire: Object.freeze({ patches: 4, step: 1.25, warn: .55, stride: .12, burn: 1.4, radius: .75, tick: .5 }),
   lava: Object.freeze({ pools: 2, spread: 1.4, warn: .85, burn: 4.5, radius: 1.05, tick: .5 }),
   ice: Object.freeze({ warn: .9, radius: 1.5, slow: .5, slowFor: 1.5 }),
-  wind: Object.freeze({ warn: .62 /* .6 before the tell floor */, live: .6, half: 1.4, length: 13, push: 7 }),
+  wind: Object.freeze({ warn: .6, live: .6, half: 1.4, length: 13, push: 7 }),
   swords: Object.freeze({ blades: 5, spread: .5, speed: 9, range: 15, radius: .4 }),
   grenades: Object.freeze({ count: 3, spread: 1.7, flight: .8, fuse: .55, radius: 1.25 }),
-  clockwork: Object.freeze({ count: 2, speed: 1.7, reach: 1, windup: .62 /* .55 before the tell floor */, gap: 1.3, life: 9, cracks: 2, size: .45 }),
+  clockwork: Object.freeze({ count: 2, speed: 1.7, reach: 1, windup: .55, gap: 1.3, life: 9, cracks: 2, size: .45 }),
   guardian: Object.freeze({ count: 1, speed: 1.4, reach: 1.7, windup: .95, gap: 1.6, life: 15, cracks: 6, size: .9, radius: 1.5 }),
 });
 

@@ -8,9 +8,9 @@
 // Effects: "embers", "fog" and "signal" are drawn as overlay layers when the plan allows two or more layers (medium and
 // high quality); "fade" on the last shot is the closing fade every story scene has. STORY_EFFECTS_UNDRAWN lists the
 // effects that draw nothing in pixels yet. Pure data and functions; DOM only when a player is created.
-import { SCENE_DEFINITIONS, sceneDefinition } from "./scenes.js?v=r1567-d9fe405364f0";
-import { createScenePlayer, sequenceStats, endStep } from "./pixel-scene.js?v=r1567-d9fe405364f0";
-import { PIXEL_SCENES, PIXEL_SEQUENCES, GAME_STORY_SCENES, storyScene } from "./pixel-scenes.js?v=r1567-d9fe405364f0";
+import { SCENE_DEFINITIONS, sceneDefinition } from "./scenes.js?v=r1571-0d14eaace995";
+import { createScenePlayer, sequenceStats, endStep } from "./pixel-scene.js?v=r1571-0d14eaace995";
+import { PIXEL_SCENES, PIXEL_SEQUENCES, GAME_STORY_SCENES, storyScene } from "./pixel-scenes.js?v=r1571-0d14eaace995";
 
 export const STORY_VIEW = { w: 180, h: 320 };
 const R = Math.round;
@@ -42,7 +42,7 @@ function sceneFor(name, variant, effect, layers) {
 }
 const SEQ_CACHE = new Map();
 // A scenes.ts plan -> a pixel sequence (cached by everything that shapes it). Shots keep the plan's durations, so the
-// sequence's shot starts line up with main.js?v=r1567-d9fe405364f0's shot clock. The title shows over the first shot; each shot's caption at
+// sequence's shot starts line up with main.js?v=r1571-0d14eaace995's shot clock. The title shows over the first shot; each shot's caption at
 // the foot; shots of one painting continue its clock and cut, others fade; every story ends in a short fade.
 // A shot may also carry the sequence's own fields (2026-12-29, Omnividence): `captions` (timed, styled by the plan's
 // `captionStyles`; then `caption` is only the screen-reader line), `transition`, `key`, `inserts` and `flashes`.

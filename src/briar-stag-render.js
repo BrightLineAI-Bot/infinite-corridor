@@ -1,6 +1,7 @@
 // The Briar Stag's body and effects (release 705). Drawing only: nothing here changes combat state.
 // q: the shared pack paint context { k, b, u, s, t, flip, e } (monster-render.ts paintPackMonster). `now` (ms) drives the gait and flicker.
-import { STAG, DANGER } from "./monster-pack.js?v=r1567-d9fe405364f0";
+import { drawWarnAt } from "./beast-tells-draw.js?v=r1571-0d14eaace995"; // beast tells stage 2: its spots' warnings in the one look
+import { STAG, DANGER } from "./monster-pack.js?v=r1571-0d14eaace995";
 
 const TAU = Math.PI * 2;
 export const STAG_ART = {
@@ -170,11 +171,12 @@ function spike(ctx, x, y, h, w, k, A = STAG_ART) { // a root spike `h` tall, `k`
   ctx.strokeStyle = "#6e5236"; ctx.lineWidth = Math.max(1, w * .18); ctx.beginPath(); ctx.moveTo(x - w * .3, y - hh * .15); ctx.lineTo(x - w * .05, y - hh * .8); ctx.stroke();
   ctx.fillStyle = "#4a3624"; ctx.beginPath(); ctx.ellipse(x, y, w * 1.4, w * .45, 0, 0, TAU); ctx.fill();
 }
-function warn(ctx, x, y, r, progress) {
-  ctx.fillStyle = DANGER.fill; ctx.strokeStyle = DANGER.edge; ctx.lineWidth = 1.5; ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.ellipse(x, y, r, r * .6, 0, 0, TAU); ctx.fill(); ctx.stroke(); ctx.setLineDash([]);
-  ctx.fillStyle = DANGER.fillStrong; ctx.beginPath(); ctx.ellipse(x, y, r * progress, r * .6 * progress, 0, 0, TAU); ctx.fill();
-}
+// A spot's warning (beast tells stage 2): the one look (beast-tells-draw.ts drawWarnAt: the pink, filling toward impact, a true circle as
+// its blow is); WS the tile size of the effects pass under way.
+let WS = 32;
+const warn = (ctx, x, y, r, progress) => drawWarnAt(ctx, x, y, r, progress, WS);
 export function drawStagEffect(ctx, f, s, now, { reduceMotion = false } = {}) {
+  WS = s; // (warn's tile size)
   const A = STAG_ART, x = (f.x + .5) * s, y = (f.y + .62) * s, r = (Number(f.radius) || .5) * s, life = Math.max(0, Number(f.life) || 0), age = Number(f.age) || 0;
   ctx.save();
   if (f.kind === "briar") {

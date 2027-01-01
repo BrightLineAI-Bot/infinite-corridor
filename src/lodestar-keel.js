@@ -27,7 +27,7 @@
 // tags), world-beast row (KEEL_PROFILE), pool joining (KEEL_POOL), its flyers' pack row (KEEL_FLYER_PACK), its material (boss-skins.ts
 // BOSS_MATERIALS.lodeIron) and its Echo, Lodestone (LODESTONE, LODESTONE_ECHO). The runtime is lodestar-keel-moves.ts, the game hooks
 // lodestar-keel-hooks.ts, the art lodestar-keel-render.ts and close-view-beast-keel.ts.
-import { BEAST_TELL_KINDS } from "./beast-tells.js?v=r1567-d9fe405364f0";
+import { BEAST_TELL_KINDS } from "./beast-tells.js?v=r1571-0d14eaace995";
 
 export const KEEL_KIND = "lodestarKeel";
 export const KEEL_ID = "lodestarKeel"; // its world-beast id (WORLD_BEASTS key) and its Echo's id
@@ -116,7 +116,7 @@ export const KEEL = Object.freeze({
   rockets: Object.freeze({ rockets: 6, ring: 2.8, onHer: 3, stagger: .17, flight: .9, radius: .85, pad: .1 }),
   // Lance Bays (lasers): `beams` beams from its girdle, the middle one at her (tracked for `track` of the wind-up), the others `spread`
   // radians either side, each `length` long, `half` wide; they fire `fire` s, `volleys` times, `between` s of fresh warning between
-  laser: Object.freeze({ beams: 3, spread: .42, length: 9, half: .32, pad: .08, track: .6, fire: .4, volleys: 2, between: .62 /* .55 before the world-beast tell floor (beast-tells.ts, 2026-12-31) */ }),
+  laser: Object.freeze({ beams: 3, spread: .42, length: 9, half: .32, pad: .08, track: .6, fire: .4, volleys: 2, between: .55 }),
   // Hangar Doors: its girdle's doors swing open (`open` of the wind-up) and let out `flyers` jetpack flyers (`capsized` after Capsize),
   // never more than KEEL_CAPS.flyers alive. Not picked while that many are out.
   doors: Object.freeze({ flyers: 2, capsized: 3 }),

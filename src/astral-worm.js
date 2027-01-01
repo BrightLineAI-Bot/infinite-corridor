@@ -1,5 +1,5 @@
-import { hashSeed } from './random.js?v=r1567-d9fe405364f0';
-import { WORLD_BOSS_PACE } from './boss-kit.js?v=r1567-d9fe405364f0';
+import { hashSeed } from './random.js?v=r1571-0d14eaace995';
+import { WORLD_BOSS_PACE } from './boss-kit.js?v=r1571-0d14eaace995';
 // Registered natural encounter source on the reviewed r251/Gate baseline; not yet released.
 // All numbers are provisional design proposals, not owner-specified balance.
 export const ASTRAL = Object.freeze({

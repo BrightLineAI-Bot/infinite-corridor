@@ -11,10 +11,11 @@
 // (lanes, rings, the Arc Link's lines, the Lodestone's cone), the relay's catch spots (amber), rounds in flight, grenades in the air
 // with their landing ring and fuse, bursts; and the sentry. Reads only the pose contract; nothing allocated per frame beyond canvas
 // calls (scratch at module scope).
-import { BRUISER, BRUISERS, BRUISER_EMPOWERED, isBruiser, isBruiserTurret } from "./bruisers.js?v=r1567-d9fe405364f0";
-import { bruHeading, empBall } from "./bruiser-moves.js?v=r1567-d9fe405364f0";
-import { bruiserJoints, bruPosture, BRU_BODY, BRU_JOINTS, SPINDLE_POINTS } from "./bruiser-rig.js?v=r1567-d9fe405364f0";
-import { boardOf } from "./bruiser-squad.js?v=r1567-d9fe405364f0";
+import { BRUISER, BRUISERS, BRUISER_EMPOWERED, isBruiser, isBruiserTurret } from "./bruisers.js?v=r1571-0d14eaace995";
+import { drawBeastTells } from "./beast-tells-draw.js?v=r1571-0d14eaace995";
+import { bruHeading, empBall } from "./bruiser-moves.js?v=r1571-0d14eaace995";
+import { bruiserJoints, bruPosture, BRU_BODY, BRU_JOINTS, SPINDLE_POINTS } from "./bruiser-rig.js?v=r1571-0d14eaace995";
+import { boardOf } from "./bruiser-squad.js?v=r1571-0d14eaace995";
 
 const TAU = Math.PI * 2;
 export const BRUISER_ART = Object.freeze({
@@ -354,24 +355,20 @@ export function drawBruiserGround(ctx, e, s, now, opts = {}) {
 function drawGround(ctx, e, s, now, opts) {
   const F2 = e.bruFx; if (!F2 || (!isBruiser(e) && !isBruiserTurret(e))) return; const quiet = !!opts.quiet, t = quiet ? 0 : now / 1000, lw = Math.max(1, s * .03); GS = s;
   if (e.bruEmp) drawEmpGround(ctx, e, s, t, quiet);
+  drawBeastTells(ctx, F2.marks, "bruiser", s, now, quiet, !!opts.capture); // every warning of its rounds, lines, rings, grenades and bursts (beast-tells.ts, the one drawing path)
   for (const q of F2.hz) { if (!q.on) continue;
     if (q.kind === "catch") { DASH[0] = s * .12; DASH[1] = s * .08; ctx.strokeStyle = BRUISER_CATCH.edge; ctx.fillStyle = BRUISER_CATCH.fill; ctx.lineWidth = lw; ctx.setLineDash?.(DASH); ctx.beginPath(); ctx.arc(gx(q.x), gy(q.y), q.r * s, 0, TAU); ctx.fill(); ctx.stroke(); ctx.setLineDash?.(NO_DASH);
       ctx.beginPath(); ctx.moveTo(gx(q.x) - q.r * s * .4, gy(q.y)); ctx.lineTo(gx(q.x) + q.r * s * .4, gy(q.y)); ctx.moveTo(gx(q.x), gy(q.y) - q.r * s * .4); ctx.lineTo(gx(q.x), gy(q.y) + q.r * s * .4); ctx.stroke(); continue; } // a crosshair: a robot will stand here
-    const warn = q.warn > 0, a = warn ? 1 - q.warn / (q.total || 1) : 1;
-    ctx.fillStyle = warn && a > .7 ? D.fillStrong : D.fill; ctx.strokeStyle = D.edge; ctx.lineWidth = lw;
-    if (q.kind === "ring") { ctx.beginPath(); ctx.arc(gx(q.x), gy(q.y), q.r * s, 0, TAU); ctx.fill(); ctx.stroke(); if (warn) { ctx.beginPath(); ctx.arc(gx(q.x), gy(q.y), q.r * s * a, 0, TAU); ctx.stroke(); } continue; }
-    if (q.kind === "lane") { if (!warn && q.t > .05) continue; const px = -q.ay * q.w * s, py = q.ax * q.w * s, x0 = gx(q.x), y0 = gy(q.y), x1 = gx(q.x + q.ax * q.len), y1 = gy(q.y + q.ay * q.len); ctx.beginPath(); ctx.moveTo(x0 + px, y0 + py); ctx.lineTo(x1 + px, y1 + py); ctx.lineTo(x1 - px, y1 - py); ctx.lineTo(x0 - px, y0 - py); ctx.closePath(); ctx.fill(); ctx.stroke();
-      if (warn && a > .6) { ctx.strokeStyle = "rgba(255,230,245,.8)"; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke(); } continue; } // the last beat: the line of fire itself lights
-    if (q.kind === "line") { const dx = q.x2 - q.x, dy = q.y2 - q.y, m = Math.hypot(dx, dy) || 1, px = -dy / m * q.w * s, py = dx / m * q.w * s; ctx.beginPath(); ctx.moveTo(gx(q.x) + px, gy(q.y) + py); ctx.lineTo(gx(q.x2) + px, gy(q.y2) + py); ctx.lineTo(gx(q.x2) - px, gy(q.y2) - py); ctx.lineTo(gx(q.x) - px, gy(q.y) - py); ctx.closePath(); ctx.fill(); ctx.stroke();
-      if (!warn) for (let pass = 0; pass < 2; pass++) { ctx.strokeStyle = pass ? "#ffffff" : C.core; ctx.lineWidth = Math.max(pass ? 1 : 2, s * (pass ? .025 : .07)); ctx.beginPath(); ctx.moveTo(gx(q.x), gy(q.y) - .6 * s); for (let i = 1; i <= 7; i++) { const j = quiet ? 0 : Math.sin(t * 40 + i * 2.1 + pass) * .12 * s; ctx.lineTo(gx(q.x + dx * i / 7) - dy / m * j, gy(q.y + dy * i / 7) - .6 * s + dx / m * j); } ctx.stroke(); }
-      continue; } }
+    const warn = q.warn > 0; // (the warnings of rings, lanes and lines are its tells, drawn above)
+    if (q.kind === "line" && !warn) { const dx = q.x2 - q.x, dy = q.y2 - q.y, m = Math.hypot(dx, dy) || 1; // the current running: a crackling bolt along the line
+      for (let pass = 0; pass < 2; pass++) { ctx.strokeStyle = pass ? "#ffffff" : C.core; ctx.lineWidth = Math.max(pass ? 1 : 2, s * (pass ? .025 : .07)); ctx.beginPath(); ctx.moveTo(gx(q.x), gy(q.y) - .6 * s); for (let i = 1; i <= 7; i++) { const j = quiet ? 0 : Math.sin(t * 40 + i * 2.1 + pass) * .12 * s; ctx.lineTo(gx(q.x + dx * i / 7) - dy / m * j, gy(q.y + dy * i / 7) - .6 * s + dx / m * j); } ctx.stroke(); } } }
   for (const q of F2.shots) { if (!q.on) continue; const m = Math.hypot(q.vx, q.vy) || 1, L = q.r > .2 ? .45 : .35, x = gx(q.x), y = gy(q.y) - .55 * s; ctx.lineCap = "round";
     ctx.strokeStyle = q.r > .2 ? "rgba(255,170,80,.45)" : "rgba(124,240,255,.4)"; ctx.lineWidth = Math.max(3, q.r * s * 1.8); ctx.beginPath(); ctx.moveTo(x - q.vx / m * L * s, y - q.vy / m * L * s); ctx.lineTo(x, y); ctx.stroke(); // the tracer's glow
     ctx.strokeStyle = q.r > .2 ? C.muzzle : C.core; ctx.lineWidth = Math.max(2, q.r * s * .8); ctx.beginPath(); ctx.moveTo(x - q.vx / m * L * .7 * s, y - q.vy / m * L * .7 * s); ctx.lineTo(x, y); ctx.stroke(); disc(ctx, x, y, q.r * s * .5, C.flash);
     oval(ctx, x, gy(q.y), q.r * s * .6, q.r * s * .25, 0, "rgba(0,0,0,.18)"); } // its shadow, so its height reads
   for (const q of F2.nades) { if (!q.on) continue; const fly = q.stage === "fly", u = fly ? Math.min(1, q.t / (q.flight || 1)) : 1, fuse = fly ? 0 : Math.min(1, q.t / (q.fuse || 1));
-    // the landing ring, marked from the throw; once down it tightens on its fuse, ticking faster as it burns
-    ctx.fillStyle = fuse > .6 ? D.fillStrong : D.fill; ctx.strokeStyle = D.edge; ctx.lineWidth = lw; ctx.beginPath(); ctx.arc(gx(q.x1), gy(q.y1), q.r * s, 0, TAU); ctx.fill(); ctx.stroke();
+    // (the landing ring, marked from the throw, is its tell, drawn above); once down a ring tightens on its fuse, ticking faster as it burns
+    ctx.strokeStyle = D.edge; ctx.lineWidth = lw;
     if (!fly) { ctx.lineWidth = lw * 1.5; ctx.beginPath(); ctx.arc(gx(q.x1), gy(q.y1), q.r * s * (1 - fuse * .85), 0, TAU); ctx.stroke(); for (let i = 0; i < 8; i++) { const a2 = i * TAU / 8; ctx.beginPath(); ctx.moveTo(gx(q.x1) + Math.cos(a2) * q.r * s * .9, gy(q.y1) + Math.sin(a2) * q.r * s * .9); ctx.lineTo(gx(q.x1) + Math.cos(a2) * q.r * s, gy(q.y1) + Math.sin(a2) * q.r * s); ctx.stroke(); } }
     const px2 = q.x0 + (q.x1 - q.x0) * u, py2 = q.y0 + (q.y1 - q.y0) * u, z = fly ? Math.sin(Math.PI * u) * BRUISER.grenade.arc + .5 * (1 - u) : 0;
     oval(ctx, gx(px2), gy(py2), .12 * s, .05 * s, 0, "rgba(0,0,0,.3)");

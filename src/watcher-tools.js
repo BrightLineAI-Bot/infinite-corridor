@@ -21,10 +21,10 @@
 // Save (additive, schema 14; ensureWatcher keeps unknown fields): watcher.ways.tools, watcher.sites.tools.v (+ `from` when moved).
 // Pure rules: no DOM, nothing per frame (thinWaterAt is called by the game only on a frame that steps into deep water on the mere's
 // own section, and allocates nothing).
-import { hashSeed } from "./random.js?v=r1567-d9fe405364f0";
-import { LETHAL_KINDS } from "./landscape.js?v=r1567-d9fe405364f0";
-import { ensureWatcher, watcherBeat, WATCHER_ARC } from "./watcher-arc.js?v=r1567-d9fe405364f0";
-import { pinSectionSite, slashPassed } from "./watcher-slash.js?v=r1567-d9fe405364f0";
+import { hashSeed } from "./random.js?v=r1571-0d14eaace995";
+import { LETHAL_KINDS } from "./landscape.js?v=r1571-0d14eaace995";
+import { ensureWatcher, watcherBeat, WATCHER_ARC } from "./watcher-arc.js?v=r1571-0d14eaace995";
+import { pinSectionSite, slashPassed } from "./watcher-slash.js?v=r1571-0d14eaace995";
 
 const f = Object.freeze;
 export const WATCHER_TOOLS = f({

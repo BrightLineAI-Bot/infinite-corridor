@@ -11,11 +11,11 @@
 // Calm (Reduced Motion, Safe Mode): no shake, no flash, nothing drifting; each shot's keyframe is its best still. Bounded like
 // the rest: every painting inside PAINT's caps, painted once while play is calm (generators yield between paintings), scenes
 // inside the capture caps (16 layers, 48 colours, 110000 pixels). Deterministic: constants and value noise only.
-import { paintBody, paintRock, paintBand, paintAshlar, gridSprite, gridBody, bodyActor, blank, PAINT_WORK } from "./capture-scene-paint.js?v=r1567-d9fe405364f0";
+import { paintBody, paintRock, paintBand, paintAshlar, gridSprite, gridBody, bodyActor, blank, PAINT_WORK } from "./capture-scene-paint.js?v=r1571-0d14eaace995";
 const postWork = (n) => { PAINT_WORK.by.post = (PAINT_WORK.by.post || 0) + n; }; // this module's own per-pixel passes, in the painter's work count
-import { smokeOf, sculptRig, sweptTail, scaleParts } from "./capture-scene-art-3.js?v=r1567-d9fe405364f0";
-import { seqOf, nameCaption } from "./capture-scene-kit.js?v=r1567-d9fe405364f0";
-import { wayfarerSprite } from "./pixel-figures.js?v=r1567-d9fe405364f0";
+import { smokeOf, sculptRig, sweptTail, scaleParts } from "./capture-scene-art-3.js?v=r1571-0d14eaace995";
+import { seqOf, nameCaption } from "./capture-scene-kit.js?v=r1571-0d14eaace995";
+import { wayfarerSprite } from "./pixel-figures.js?v=r1571-0d14eaace995";
 
 const f = Object.freeze, W0 = 180, H0 = 320;
 // A painted body into a palette-name grid at (ox, oy) (only where it has pixels).

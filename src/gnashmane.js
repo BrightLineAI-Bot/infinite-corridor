@@ -41,8 +41,8 @@
 //   e.gnashAir (tiles above the ground), e.gnashJaw (0 shut .. 1 wide), e.gnashMane (0 flat .. 1 bristling), e.gnashSplay (0 standing
 //   .. 1 low and splayed, the slither), e.gnashWeave (-1 .. 1: the slither's side to side), e.gnashSide (-1 left shoulder, 1 right),
 //   e.gnashRear (0 .. 1 reared up), e.gnashMove (0 .. 1: the gait), e.gnashHeading { x, y }, e.gnashFx (the pools).
-import { hashSeed } from "./random.js?v=r1567-d9fe405364f0";
-import { ensureRot, healthCeiling } from "./water-traversal.js?v=r1567-d9fe405364f0"; // the rot (save.rot: maximum health lost until she rests)
+import { hashSeed } from "./random.js?v=r1571-0d14eaace995";
+import { ensureRot, healthCeiling } from "./water-traversal.js?v=r1571-0d14eaace995"; // the rot (save.rot: maximum health lost until she rests)
 
 const TAU = Math.PI * 2;
 export const GNASH_KIND = "gnashmane";

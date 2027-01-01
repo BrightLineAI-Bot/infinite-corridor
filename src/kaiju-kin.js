@@ -11,10 +11,10 @@
 // and marked e.kinJoinOf (the host's id), e.kaijuJoin. It carries noRewards; felled, game.ts kinJoinerReward pays it (its Echo once, its Forge-Iron, half the bounty), once a body. When its kin falls, escapes or is gone it lingers,
 // then turns away, fading. Bounded: one Joka, never past KAIJU_JOIN.maxKin joiners or KAIJU_JOIN.maxActors creatures; nothing allocated
 // per frame while nothing arrives.
-import { hashSeed } from "./random.js?v=r1567-d9fe405364f0";
-import { WORLD_BEASTS, NEW_BEAST_KIN, tuneWorldBeast, beastUnlocked } from "./world-beasts.js?v=r1567-d9fe405364f0";
-import { KAIJU_JOIN, KAIJU_ID, KAIJU_KIND } from "./kaiju.js?v=r1567-d9fe405364f0";
-import { clearKaijuPools } from "./kaiju-moves.js?v=r1567-d9fe405364f0";
+import { hashSeed } from "./random.js?v=r1571-0d14eaace995";
+import { WORLD_BEASTS, NEW_BEAST_KIN, tuneWorldBeast, beastUnlocked } from "./world-beasts.js?v=r1571-0d14eaace995";
+import { KAIJU_JOIN, KAIJU_ID, KAIJU_KIND } from "./kaiju.js?v=r1571-0d14eaace995";
+import { clearKaijuPools } from "./kaiju-moves.js?v=r1571-0d14eaace995";
 
 const frac = (key) => (hashSeed(key) % 100000) / 100000;
 // A host the Joka answers: one of its kin (not itself) on its own hunt (not a joiner), alive and roused.

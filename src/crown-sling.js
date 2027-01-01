@@ -21,13 +21,14 @@
 // SAVE (additive at schema 14; ensureCrownSling from freshSave and migrateSave; unknown fields kept):
 //   save.crownSling = { v: 1, launches, log: [{ from: [rx, ry], to: [rx, ry], aim, steps, cost, tree, region?, crown? }] (the last `log`) }.
 // The plan is runtime only (game.crownSlingPlan). No generator change: the sling object is laid at load, after everything else.
-import { watcherFellings } from "./stages.js?v=r1567-d9fe405364f0";
-import { sectionRegion, DEEP_WATER, LETHAL_KINDS, reachableFrom, LANDSCAPE_VERSION } from "./landscape.js?v=r1567-d9fe405364f0";
-import { worldBeastsHeld } from "./world-beasts.js?v=r1567-d9fe405364f0";
-import { siteSections } from "./watcher-gate.js?v=r1567-d9fe405364f0";
-import { ridingMount } from "./beast-mounts.js?v=r1567-d9fe405364f0";
-import { aboard } from "./boats.js?v=r1567-d9fe405364f0";
-import { striderRiding } from "./strider-rig.js?v=r1567-d9fe405364f0";
+import { watcherFellings } from "./stages.js?v=r1571-0d14eaace995";
+import { sectionRegion, DEEP_WATER, LETHAL_KINDS, reachableFrom, LANDSCAPE_VERSION } from "./landscape.js?v=r1571-0d14eaace995";
+import { worldBeastsHeld } from "./world-beasts.js?v=r1571-0d14eaace995";
+import { siteSections } from "./watcher-gate.js?v=r1571-0d14eaace995";
+import { ridingMount } from "./beast-mounts.js?v=r1571-0d14eaace995";
+import { aboard } from "./boats.js?v=r1571-0d14eaace995";
+import { striderRiding } from "./strider-rig.js?v=r1571-0d14eaace995";
+import { rendCallMoved } from "./rendhorn-call.js?v=r1571-0d14eaace995"; // the Shatterstar's Rendhorn is slung with her (Tim, 2027-01-01)
 
 const f = Object.freeze;
 export const CROWN_SLING = f({
@@ -348,11 +349,12 @@ export function looseCrownSling(g, req) {
   const F = CROWN_SLING.flight, now = g.lastUpdateNow || 0;
   g.player.invulnerableUntil = Math.max(g.player.invulnerableUntil || 0, now + F.riseMs + F.cloudMs + F.fallMs); // she is in the air; the overlay pauses the game too
   g.slingGrace = CROWN_SLING.landing.graceMs; // and a breath more once the flight is over (game.ts updateFrame applies it)
-  g.slingFlight = { dir: plan.dir, sections: plan.sections, tree: plan.tree, region: plan.region, cue };
+  const rend = rendCallMoved(g, "fly"); // the Rendhorn, if he walks with her, flies with her and comes down beside her on the far crown (rendhorn-call.ts)
+  g.slingFlight = { dir: plan.dir, sections: plan.sections, tree: plan.tree, region: plan.region, cue, rend };
   g.crownSlingPlan = null;
   g.message = `${plan.tree ? T.landedTree(plan.dir, plan.sections, g.rx, g.ry) : T.landedGround(plan.dir, plan.sections, g.rx, g.ry)}${cue ? ` ${cue}` : ""}`;
   g.sync();
-  return { ok: true, message: g.message, to: { rx: g.rx, ry: g.ry }, tree: plan.tree, cost: plan.cost, mark: plan.mark };
+  return { ok: true, message: g.message, to: { rx: g.rx, ry: g.ry }, tree: plan.tree, cost: plan.cost, mark: plan.mark, rend };
 }
 
 // ------------------------------------------------------------------------------------------------ the sling on the crown

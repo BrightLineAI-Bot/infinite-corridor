@@ -18,9 +18,9 @@
 // Drawing only; nothing here feeds back into the game. Colours are REND_INK's (alpha by globalAlpha); the pose's joints are one
 // preallocated table written each draw, projected into another, and the draw order one preallocated list sorted in place; nothing is
 // allocated per frame. Reduced motion or safe mode (`quiet`): nothing moves with the clock (no flap, no flicker), the figure holds its pose.
-import { drawBeastTells } from "./beast-tells.js?v=r1567-d9fe405364f0";
-import { REND, REND_VIEW, REND_ART, BEAST_SHIFT, isRendhorn } from "./rendhorn.js?v=r1567-d9fe405364f0";
-import { drawPackMonster } from "./monster-render.js?v=r1567-d9fe405364f0"; // the Questing Beast's own drawing, for the shift between the two (drawBeastShift)
+import { drawBeastTells } from "./beast-tells-draw.js?v=r1571-0d14eaace995";
+import { REND, REND_VIEW, REND_ART, BEAST_SHIFT, isRendhorn } from "./rendhorn.js?v=r1571-0d14eaace995";
+import { drawPackMonster } from "./monster-render.js?v=r1571-0d14eaace995"; // the Questing Beast's own drawing, for the shift between the two (drawBeastShift)
 
 const TAU = Math.PI * 2, U = REND, V = REND_VIEW, A = REND_ART;
 const clamp01 = (v) => v < 0 ? 0 : v > 1 ? 1 : v;
@@ -493,7 +493,7 @@ export function drawRendhornGround(ctx, e, s, now, opts = null) {
     ctx.globalAlpha = ga * fade * fl; ctx.fillStyle = A.lava; ctx.beginPath(); ctx.ellipse(cx + R * .12 * (h - .5), cy, R * (.35 + .35 * life) * sx * .8, R * (.22 + .18 * life) * sy * 1.2, rot * .3, 0, TAU); ctx.fill();
     ctx.globalAlpha = ga * fade * fl * .9; ctx.fillStyle = A.lavaCore; ctx.beginPath(); ctx.ellipse(cx, cy, R * .22 * life + 1, R * .12 * life + 1, rot * .3, 0, TAU); ctx.fill(); }
   ctx.globalAlpha = ga;
-  drawBeastTells(ctx, Fx.marks, "rendhorn", s, now, quiet); // every warning before a blow (beast-tells.ts, the one drawing path)
+  if (!opts?.ally) drawBeastTells(ctx, Fx.marks, "rendhorn", s, now, quiet); // every warning before a blow (beast-tells.ts, the one drawing path); the called Rendhorn's blows are not hers to dodge, so none are marked (rendhorn-call.ts)
   // the wave: a band of torn earth running out
   const v = Fx.wave; if (v.on) { const c = scr(v.x, v.y, 0); ctx.strokeStyle = "#c9a070"; ctx.lineWidth = Math.max(2, U.wave.band * s * .9); ctx.globalAlpha = ga * .75; ctx.beginPath(); ctx.ellipse(c.x, c.y, v.r * s, v.r * s, 0, 0, TAU); ctx.stroke();
     ctx.strokeStyle = A.lavaCore; ctx.lineWidth = Math.max(1, s * .06); ctx.stroke(); ctx.globalAlpha = ga; }
@@ -599,5 +599,32 @@ export function drawBeastShiftGround(ctx, e, s, now, opts = null) {
       ctx.moveTo(cx + Math.cos(a) * s * .3, cy + Math.sin(a) * s * .15); ctx.lineTo(cx + Math.cos(a + j) * L * .55, cy + Math.sin(a + j) * L * .55 * .5); ctx.lineTo(cx + Math.cos(a - j * .5) * L, cy + Math.sin(a - j * .5) * L * .5); }
     ctx.stroke(); }
   if (S.t > B_.time) { const w = Math.min(1, (S.t - B_.time) / B_.after), r = R * (.25 + .85 * w); ctx.globalAlpha = ga * (1 - w); ctx.strokeStyle = "#c9a070"; ctx.lineWidth = Math.max(2, s * .3 * (1 - w * .6)); ctx.beginPath(); ctx.ellipse(cx, cy, r, r * .5, 0, 0, TAU); ctx.stroke(); ctx.strokeStyle = F.core; ctx.lineWidth = Math.max(1, s * .07); ctx.stroke(); }
+  ctx.restore(); return true;
+}
+
+// ---------------------------------------------------------------- the Shatterstar's answer (rendhorn-call.ts REND_CALL)
+// The called Rendhorn is the same figure (drawRendhorn) with its ground (drawRendhornGround, `ally`: no warnings drawn). Under it a faint
+// ember-gold ring, its one ally mark, kept low and quiet so it stays the beast it is. Its landing: a ring of torn earth thrown out to the
+// shockwave's reach, the ground's own colours. The horn's note round her: two thin rings widening and fading. Drawing only; nothing allocated.
+export const CALL_LOOK = f_({ ring: "rgba(255,196,96,.42)", ringCore: "rgba(255,236,190,.5)", ringR: .95, shock: "#c9a070", shockCore: "rgba(255,210,122,.8)", note: "rgba(255,170,70,.8)", noteCore: "rgba(255,244,214,.95)", noteR: 3.4 });
+export function drawCallMark(ctx, e, s, now, k = 1, quiet = false) {
+  if (!e || !(k > 0)) return false; S_ = s; OX = 0; OY = 0; const c = scr(Number(e.x) || 0, Number(e.y) || 0, 0), cx = c.x, cy = c.y, R = CALL_LOOK.ringR * s, pulse = quiet ? 1 : .85 + .15 * Math.sin(now / 420);
+  ctx.save(); ctx.globalAlpha *= k * pulse; ctx.strokeStyle = CALL_LOOK.ring; ctx.lineWidth = Math.max(1.5, s * .07); ctx.beginPath(); ctx.ellipse(cx, cy, R, R * .42, 0, 0, TAU); ctx.stroke();
+  ctx.strokeStyle = CALL_LOOK.ringCore; ctx.lineWidth = Math.max(1, s * .022); ctx.stroke(); ctx.restore(); return true;
+}
+// `k` 0..1 through the shockwave; `r` its reach in tiles.
+export function drawCallShock(ctx, x, y, s, k, r, quiet = false) {
+  if (!(k >= 0 && k < 1)) return false; S_ = s; OX = 0; OY = 0; const c = scr(x, y, 0), cx = c.x, cy = c.y, R = r * s * (quiet ? 1 : .25 + .75 * (1 - (1 - k) * (1 - k)));
+  ctx.save(); ctx.globalAlpha *= (1 - k) * .85; ctx.strokeStyle = CALL_LOOK.shock; ctx.lineWidth = Math.max(2, s * .2 * (1 - k) + 1); ctx.beginPath(); ctx.ellipse(cx, cy, R, R * .5, 0, 0, TAU); ctx.stroke();
+  ctx.strokeStyle = CALL_LOOK.shockCore; ctx.lineWidth = Math.max(1, s * .05); ctx.stroke(); ctx.restore(); return true;
+}
+// The horn's note round her at (x, y) (entity space, as the beast's), `k` 0..1 through it: three rings of warm light widening from her
+// and fading, each with a bright core line. Reduced motion: one still ring, fading.
+export function drawCallNote(ctx, x, y, s, k, quiet = false) {
+  if (!(k >= 0 && k < 1)) return false; S_ = s; OX = 0; OY = 0; const c = scr(x, y, 0), cx = c.x, cy = c.y - s * .35, L = CALL_LOOK;
+  ctx.save();
+  for (let i = 0; i < (quiet ? 1 : 3); i++) { const q = quiet ? .55 : clamp01(k * 1.6 - i * .3); if (!(q > 0 && q < 1)) continue; const R = L.noteR * s * (.25 + .75 * q), a = quiet ? 1 - k : 1 - q;
+    ctx.globalAlpha = a * .9; ctx.strokeStyle = L.note; ctx.lineWidth = Math.max(2, s * .12 * (1 - q * .6)); ctx.beginPath(); ctx.ellipse(cx, cy, R, R * .5, 0, 0, TAU); ctx.stroke();
+    ctx.globalAlpha = a; ctx.strokeStyle = L.noteCore; ctx.lineWidth = Math.max(1, s * .035); ctx.stroke(); }
   ctx.restore(); return true;
 }

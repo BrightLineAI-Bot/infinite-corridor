@@ -16,11 +16,11 @@
 // A journey that already holds the Injector from the reliquary never gets the site.
 //
 // THE PAIR'S LEADS: finding either gives a lead (leads.ts, rumour kind "bladePair") toward the other's site while that one waits.
-import { homePass, registerFindObject } from './relic-hunter.js?v=r1567-d9fe405364f0'; // re-homing's pass-on (2026-12-21)
-import { hashSeed } from './random.js?v=r1567-d9fe405364f0';
-import { FIND_PLACE, reachableFindTile, settleFindSpot } from './landscape.js?v=r1567-d9fe405364f0';
-import { ensureTrephiningBlade, INJECTOR_ITEM, TREPHINING_ITEM } from './items.js?v=r1567-d9fe405364f0';
-import { chooseBladeFind, injectorItem, INJECTOR_RECIPE } from './trephining-blade-find.js?v=r1567-d9fe405364f0';
+import { homePass, registerFindObject } from './relic-hunter.js?v=r1571-0d14eaace995'; // re-homing's pass-on (2026-12-21)
+import { hashSeed } from './random.js?v=r1571-0d14eaace995';
+import { FIND_PLACE, reachableFindTile, settleFindSpot } from './landscape.js?v=r1571-0d14eaace995';
+import { ensureTrephiningBlade, INJECTOR_ITEM, TREPHINING_ITEM } from './items.js?v=r1571-0d14eaace995';
+import { chooseBladeFind, injectorItem, INJECTOR_RECIPE } from './trephining-blade-find.js?v=r1571-0d14eaace995';
 
 export const INJECTOR_FIND = Object.freeze({
   v: 1,

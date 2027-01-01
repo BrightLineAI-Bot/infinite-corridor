@@ -6,11 +6,11 @@
 // THE CENSER (original): a thurible of bone and brass: a brass bowl ringed with a cage of pale bone ribs under a domed lid, an ember
 // glowing through the gaps, hung on a dark chain from a short bone grip. At rest it sways below her hand; in the chain it whirls out
 // on its chain to the swing's reach and trails smoke, grey with gold in it. The Drop lifts it overhead and brings it down.
-import { CHARNEL_CENSER as C, markReadyIn, requiemOn, censerBand, censerBands } from './charnel-censer.js?v=r1567-d9fe405364f0';
-import { chargeRingSpec, ringFromBands, drawChargeRing, windowOf } from './charge-ring.js?v=r1567-d9fe405364f0';
-import { liveRemains } from './remains.js?v=r1567-d9fe405364f0';
-import { golemHud } from './corpse-golem.js?v=r1567-d9fe405364f0'; // the Flesh Giant's time on the HUD
-import { CENSER_RIG } from './charnel-censer-rig.js?v=r1567-d9fe405364f0';
+import { CHARNEL_CENSER as C, markReadyIn, requiemOn, censerBand, censerBands } from './charnel-censer.js?v=r1571-0d14eaace995';
+import { chargeRingSpec, ringFromBands, drawChargeRing, windowOf } from './charge-ring.js?v=r1571-0d14eaace995';
+import { liveRemains } from './remains.js?v=r1571-0d14eaace995';
+import { golemHud } from './corpse-golem.js?v=r1571-0d14eaace995'; // the Flesh Giant's time on the HUD
+import { CENSER_RIG } from './charnel-censer-rig.js?v=r1571-0d14eaace995';
 
 const L = C.look, TAU = Math.PI * 2;
 const clamp = (x, lo = 0, hi = 1) => Math.max(lo, Math.min(hi, Number.isFinite(x) ? x : lo));

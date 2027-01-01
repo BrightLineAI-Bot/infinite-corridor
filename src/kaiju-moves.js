@@ -13,9 +13,9 @@
 // the beam's charge), e.kjArc (0..1 the conduit between its spears), e.kjTail (-1..1 the tail's sweep, side to side), e.kjLean (-1 left
 // .. 1 right: the shoulder leading a charge), e.kjReach (0..1 its grabbing arm out), e.kjLift (0..1 the held Wayfarer raised),
 // e.kjHolding, e.kjBeamA (the beam's world angle), e.kjBeamOn (0..1), e.kjMove (the move's id or null), e.kjPhase.
-import { ensureTells, layTell, tickTells, clearTells, beastWindup } from "./beast-tells.js?v=r1567-d9fe405364f0";
-import { hashSeed } from "./random.js?v=r1567-d9fe405364f0";
-import { KAIJU, KAIJU_ATTACKS, KAIJU_WEIGHTS, KAIJU_MOVES, isKaiju } from "./kaiju.js?v=r1567-d9fe405364f0";
+import { ensureTells, layTell, tickTells, clearTells } from "./beast-tells.js?v=r1571-0d14eaace995";
+import { hashSeed } from "./random.js?v=r1571-0d14eaace995";
+import { KAIJU, KAIJU_ATTACKS, KAIJU_WEIGHTS, KAIJU_MOVES, isKaiju } from "./kaiju.js?v=r1571-0d14eaace995";
 
 const TAU = Math.PI * 2, U = KAIJU, A_ = (id) => KAIJU_ATTACKS[id];
 const hyp = (x, y) => Math.sqrt(x * x + y * y);
@@ -68,7 +68,7 @@ export function resetKaijuRuntime(e) {
 
 // ---------------------------------------------------------------- damage and pacing
 export function kaijuDmg(e, id, share = 1) { return Math.max(1, Math.ceil((K ? K.damageOf(e, id) : (Number(e.damage) || 1) * (A_(id)?.damage ?? 1)) * share)); }
-const windup = (e, s, id) => beastWindup(A_(id).windup * Math.max(1, Number(K?.windupScale?.(s, e)) || 1)); // never under the world-beast floor (beast-tells.ts)
+const windup = (e, s, id) => A_(id).windup * Math.max(1, Number(K?.windupScale?.(s, e)) || 1);
 const OPT = { source: "" }, BURN_OPT = { source: "", jumpable: true }, GRAB_OPT = { source: "kjGrab", grab: true }, THROW_OPT = { source: "kjGrab", grab: true, piercing: true }, FOE_OPT = { source: "kjThrowFoe", piercing: true }, BEAM_OPT = { source: "kjBeam", beam: true };
 // (the throw's landing and the creature's blow come while she cannot act: piercing, as every hold's blows are; the beam's ticks take the short beam window)
 function hurt(e, w, id, share = 1, opts = null) { const p = w.player; if (!(p.hp > 0)) return false; if (!opts) { OPT.source = id; opts = OPT; } return !!w.hurt(e, kaijuDmg(e, id, share), opts); }
@@ -81,7 +81,7 @@ function turnTo(e, want, rate, dt) { const yaw = Number.isFinite(e.kjYaw) ? e.kj
 function step(e, w, sx, sy) { let moved = w.move ? w.move(e, sx, sy) : (e.x += sx, e.y += sy, true); if (!moved && w.move) moved = w.move(e, sx, 0) || w.move(e, 0, sy); e.x = clamp(e.x, lo(), hi(w)); e.y = clamp(e.y, lo(), hiY(w)); return moved; }
 
 // ---------------------------------------------------------------- every frame
-// True when its frame is spent (always, but for a retreat with somewhere to go: then monster-pack.js?v=r1567-d9fe405364f0's fleeStep carries it home).
+// True when its frame is spent (always, but for a retreat with somewhere to go: then monster-pack.js?v=r1571-0d14eaace995's fleeStep carries it home).
 export function kaijuFrame(e, s, w) {
   const dt = Number(w.dt) || 0; if (!(dt > 0)) return true;
   const Fx = kaijuPools(e), r = kaijuRunOf(e), p = w.player; Fx.clock += dt;

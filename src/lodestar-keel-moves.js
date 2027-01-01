@@ -10,7 +10,7 @@
 // boat or the pull's own guards stop it), aimed at a point far down the slope; airborne or underground she does not slide (e.keelHerAir,
 // set by lodestar-keel-hooks.ts each frame). Lodestone Pull and Clamp drag her toward its eye the same way, times her gear (e.keelGear, the
 // hooks'). Standing, it takes KEEL.taken.aloft of every blow; grounded by its Keel Drop, KEEL.taken.grounded (e.foldTaken: the shared
-// damage-taken multiple game.js?v=r1567-d9fe405364f0's melee path and hit-cast-passives.ts vulnScale read, the Unfolder's first).
+// damage-taken multiple game.js?v=r1571-0d14eaace995's melee path and hit-cast-passives.ts vulnScale read, the Unfolder's first).
 //
 // Bounded for the phone: its pools are made once on the creature (e.keelFx, KEEL_CAPS: marks, boulders, thorns, bursts, rings, rockets,
 // beams); at most KEEL_CAPS.flyers flyers alive (made through the world's spawnMinion, noRewards); a move's working record (e.keelRun.d) is
@@ -28,9 +28,9 @@
 // the lance lenses' glow), e.keelDoors (0..1 the hangar doors open), e.keelPrizeK (0..1 the fairground launcher raised), e.keelInside
 // (0..1 she is inside: the Undercroft's view) with e.keelSlashN (blades so far) and e.keelSlashT (s since the last). A flyer:
 // e.keelFlyZ (tiles up), e.keelFlyA (its heading), e.keelFlyFire (0..1 a shot), e.keelFlyLife (0..1 its fuel).
-import { ensureTells, layTell, tickTells, clearTells, beastWindup } from "./beast-tells.js?v=r1567-d9fe405364f0";
-import { hashSeed } from "./random.js?v=r1567-d9fe405364f0";
-import { KEEL, KEEL_ATTACKS, KEEL_CAPS, KEEL_WEIGHTS, KEEL_PICKED, KEEL_FLYER_KIND, isKeel, isKeelFlyer } from "./lodestar-keel.js?v=r1567-d9fe405364f0";
+import { ensureTells, layTell, tickTells, clearTells } from "./beast-tells.js?v=r1571-0d14eaace995";
+import { hashSeed } from "./random.js?v=r1571-0d14eaace995";
+import { KEEL, KEEL_ATTACKS, KEEL_CAPS, KEEL_WEIGHTS, KEEL_PICKED, KEEL_FLYER_KIND, isKeel, isKeelFlyer } from "./lodestar-keel.js?v=r1571-0d14eaace995";
 
 const TAU = Math.PI * 2, U = KEEL, A_ = (id) => KEEL_ATTACKS[id];
 const hyp = (x, y) => Math.sqrt(x * x + y * y);
@@ -101,7 +101,7 @@ export function resetKeelRuntime(e) {
 export function keelDmg(e, id, share = 1) { return Math.max(1, Math.ceil((K ? K.damageOf(e, id) : (Number(e.damage) || 1) * (A_(id)?.damage ?? 1)) * share)); }
 // A wind-up's length: the module's (or `base`), times the world-boss pacing the game turns on (monster-pack.ts packWindupScale; 1 bare).
 const paced = (s, base) => base * Math.max(1, Number(K?.windupScale?.(s)) || 1);
-const windup = (e, s, id) => beastWindup(paced(s, A_(id).windup)); // never under the world-beast floor (beast-tells.ts)
+const windup = (e, s, id) => paced(s, A_(id).windup);
 function hurt(e, w, id, share = 1, jumpable = false, source = id) { const p = w.player; if (!(p.hp > 0)) return false; return !!w.hurt(e, keelDmg(e, id, share), { source, jumpable }); }
 const dodging = (w) => (Number(w.player?.dodgeUntil) || 0) > (Number(w.now) || 0);
 
@@ -149,7 +149,7 @@ function tickTilt(e, r, s, w, dt) {
 }
 
 // ---------------------------------------------------------------- every frame
-// True when its frame is spent (always, but for a retreat with somewhere to go: then monster-pack.js?v=r1567-d9fe405364f0's fleeStep carries it home).
+// True when its frame is spent (always, but for a retreat with somewhere to go: then monster-pack.js?v=r1571-0d14eaace995's fleeStep carries it home).
 export function keelFrame(e, s, w) {
   const dt = Number(w.dt) || 0; if (!(dt > 0)) return true;
   const Fx = keelPools(e), r = keelRunOf(e); Fx.clock += dt;

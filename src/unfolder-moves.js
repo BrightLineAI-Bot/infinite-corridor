@@ -3,7 +3,7 @@
 // opening and folding, its moves, the Hypercube at half health, and its pools. Every blow is marked first: a cross for the Net Stamp,
 // the swept arc for the Strip, the lane's footprints for the Edge Roll, the cage's square for the Crown, the grid for the Theorem.
 //
-// Closed it is untargetable and takes nothing (e.foldTaken 0: hit-cast-passives.ts vulnScale and game.js?v=r1567-d9fe405364f0's melee path read it); open
+// Closed it is untargetable and takes nothing (e.foldTaken 0: hit-cast-passives.ts vulnScale and game.js?v=r1571-0d14eaace995's melee path read it); open
 // its core takes UNFOLDER.taken.open of every blow. Bounded for the phone: its pools are made once on the creature (e.unfFx,
 // UNFOLDER_CAPS: marks, the Theorem's lines, the cage's walls, bursts); a move's working record (e.unfRun.d) is made once and reused;
 // nothing is allocated per frame. Every choice is hashed from its id and its move count: no Math.random. A reload resumes no move
@@ -17,9 +17,9 @@
 // configurations pass, 2026-12-27) e.unfNet (the net a "cross" shape opens into: UNFOLDER_NETS), e.unfForm (the strip's, crown's or
 // theorem's form: UNFOLDER_FORMS), e.unfFl (0..1 a between-moves flourish's progress, 0 none) with e.unfFlK (its kind). The flourish
 // is presentation only: it runs only while it is shut and idle, never moves its body and never changes what it takes or deals.
-import { hashSeed } from "./random.js?v=r1567-d9fe405364f0";
-import { ensureTells, layTell, tickTells, clearTells, beastWindup } from "./beast-tells.js?v=r1567-d9fe405364f0";
-import { UNFOLDER, UNFOLDER_ATTACKS, UNFOLDER_CAPS, UNFOLDER_WEIGHTS, UNFOLDER_MOVES, UNFOLDER_NETS, UNFOLDER_FORMS, UNFOLDER_MOTION, isUnfolder } from "./unfolder.js?v=r1567-d9fe405364f0";
+import { hashSeed } from "./random.js?v=r1571-0d14eaace995";
+import { ensureTells, layTell, tickTells, clearTells } from "./beast-tells.js?v=r1571-0d14eaace995";
+import { UNFOLDER, UNFOLDER_ATTACKS, UNFOLDER_CAPS, UNFOLDER_WEIGHTS, UNFOLDER_MOVES, UNFOLDER_NETS, UNFOLDER_FORMS, UNFOLDER_MOTION, isUnfolder } from "./unfolder.js?v=r1571-0d14eaace995";
 
 const TAU = Math.PI * 2, U = UNFOLDER, F = U.face, H = F / 2, A_ = (id) => UNFOLDER_ATTACKS[id];
 const hyp = (x, y) => Math.sqrt(x * x + y * y);
@@ -68,7 +68,7 @@ export function resetUnfolderRuntime(e) {
 // A blow: its move's share of the creature's damage (the shared world-beast calibration; the game's packHurt adds the boss pace).
 export function unfolderDmg(e, id, share = 1) { return Math.max(1, Math.ceil((K ? K.damageOf(e, id) : (Number(e.damage) || 1) * (A_(id)?.damage ?? 1)) * share)); }
 // A wind-up's length: the module's, times the world-boss pacing the game turns on (monster-pack.ts packWindupScale; 1 in a bare world).
-const windup = (e, s, id) => beastWindup(A_(id).windup * Math.max(1, Number(K?.windupScale?.(s, e)) || 1)); // never under the world-beast floor (beast-tells.ts)
+const windup = (e, s, id) => A_(id).windup * Math.max(1, Number(K?.windupScale?.(s, e)) || 1);
 // What it fights: the Wayfarer.
 const TGT = { x: 0, y: 0 };
 function target(e, w) { TGT.x = w.player.x; TGT.y = w.player.y; return TGT; }
@@ -94,7 +94,7 @@ function settleShell(e) {
 export const unfolderClosed = (e) => !!e && isUnfolder(e) && !!e.unfClosed && !e.dead;
 
 // ---------------------------------------------------------------- every frame
-// True when its frame is spent (always, but for a retreat with somewhere to go: then monster-pack.js?v=r1567-d9fe405364f0's fleeStep carries it home).
+// True when its frame is spent (always, but for a retreat with somewhere to go: then monster-pack.js?v=r1571-0d14eaace995's fleeStep carries it home).
 export function unfolderFrame(e, s, w) {
   const dt = Number(w.dt) || 0; if (!(dt > 0)) return true;
   const Fx = unfolderPools(e), r = unfolderRunOf(e); Fx.clock += dt;

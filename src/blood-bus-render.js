@@ -8,11 +8,11 @@
 //                                                    pointing to the bus while it is off screen
 // `quiet` (reduced motion or safe mode): nothing that moves on its own (no rain streaks, no flap, no pulse). Nothing is allocated
 // per frame beyond the canvas calls themselves.
-import { BLOOD_BUS, BLOOD_EMPOWER, SECTION, bloodWaterTile, bloodAtlasMarks, BLOOD_ATLAS } from "./blood-bus.js?v=r1567-d9fe405364f0";
-import { bloodBusView, bloodWaterShare } from "./blood-bus-hooks.js?v=r1567-d9fe405364f0";
-import { BLOODSTORM, bloodstormView } from "./bloodstorm.js?v=r1567-d9fe405364f0";
-import { LIFT_PER_LEVEL } from "./landscape.js?v=r1567-d9fe405364f0";
-import { hypot2 } from "./close-view-mesh.js?v=r1567-d9fe405364f0";
+import { BLOOD_BUS, BLOOD_EMPOWER, SECTION, bloodWaterTile, bloodAtlasMarks, BLOOD_ATLAS } from "./blood-bus.js?v=r1571-0d14eaace995";
+import { bloodBusView, bloodWaterShare } from "./blood-bus-hooks.js?v=r1571-0d14eaace995";
+import { BLOODSTORM, bloodstormView } from "./bloodstorm.js?v=r1571-0d14eaace995";
+import { LIFT_PER_LEVEL } from "./landscape.js?v=r1571-0d14eaace995";
+import { hypot2 } from "./close-view-mesh.js?v=r1571-0d14eaace995";
 
 export const BLOOD_BUS_ART = Object.freeze({
   yellow: "#f2c418", yellowDark: "#c99a0c", roof: "#f7d64a", glass: "#1b1d22", wheel: "#141414", trim: "#262626", letter: "#b0000f", letterEdge: "#3a0005",

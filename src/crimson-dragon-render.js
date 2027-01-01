@@ -1,7 +1,8 @@
 // The Crimson Tyrant's body and effects (release 709). Drawing only: nothing here changes combat state.
 // q: the shared pack paint context { k, b, u, s, t, flip, e } (monster-render.ts paintPackMonster). An original red dragon: four
 // legs, two great membrane wings, a long horned head on an S-curved neck, a heavy tail that is never still.
-import { DRAGON, DANGER } from "./monster-pack.js?v=r1567-d9fe405364f0";
+import { drawWarnAt } from "./beast-tells-draw.js?v=r1571-0d14eaace995"; // beast tells stage 2: its spots' warnings in the one look
+import { DRAGON, DANGER } from "./monster-pack.js?v=r1571-0d14eaace995";
 
 const TAU = Math.PI * 2;
 export const DRAGON_ART = {
@@ -238,8 +239,12 @@ export function drawDragonWhirl(ctx, cx, gy, u, ang, k, layer, dir, t, reduce, A
 
 // ---- effects
 function flame(ctx, x, y, h, w, now, seed = 0, reduce = false) { for (let i = 0; i < 3; i++) { const sx = x + (i - 1) * w * .45, fh = h * (.7 + .3 * Math.sin((reduce ? 0 : now / 90) + seed + i * 1.7)); ctx.fillStyle = i === 1 ? "rgba(255,200,90,.92)" : "rgba(255,100,30,.85)"; ctx.beginPath(); ctx.moveTo(sx - w * .3, y); ctx.quadraticCurveTo(sx - w * .1, y - fh * .6, sx, y - fh); ctx.quadraticCurveTo(sx + w * .1, y - fh * .6, sx + w * .3, y); ctx.closePath(); ctx.fill(); } }
-function warn(ctx, x, y, r, progress) { ctx.fillStyle = DANGER.fill; ctx.strokeStyle = DANGER.edge; ctx.lineWidth = 1.5; ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.ellipse(x, y, r, r * .6, 0, 0, TAU); ctx.fill(); ctx.stroke(); ctx.setLineDash([]); ctx.fillStyle = DANGER.fillStrong; ctx.beginPath(); ctx.ellipse(x, y, r * progress, r * .6 * progress, 0, 0, TAU); ctx.fill(); }
+// A spot's warning (beast tells stage 2): the one look (beast-tells-draw.ts drawWarnAt: the pink, filling toward impact, a true circle as
+// its blow is); WS the tile size of the effects pass under way.
+let WS = 32;
+const warn = (ctx, x, y, r, progress) => drawWarnAt(ctx, x, y, r, progress, WS);
 export function drawDragonEffect(ctx, f, s, now, { reduceMotion = false } = {}) {
+  WS = s; // (warn's tile size)
   const x = (f.x + .5) * s, y = (f.y + .62) * s, r = (Number(f.radius) || .5) * s, life = Math.max(0, Number(f.life) || 0), age = Number(f.age) || 0, total = Number(f.total) || 1;
   ctx.save();
   if (f.kind === "fireLine") {

@@ -4,14 +4,14 @@
 // a new hunt can begin somewhere else. 2026-11-18 (Tim: "give the Questing Beast the 15-minute engagement window too, replacing its
 // four tries"): its tries are gone; it holds its section for the world beasts' engagement window (world-beasts.ts BEAST_ENGAGEMENT,
 // `engagedAt` on its hunt, the same rules), then it is gone as it always went, fading where it stands.
-import { hashSeed, byHash } from "./random.js?v=r1567-d9fe405364f0";
-import { BEAST_THREAT } from "./stages.js?v=r1567-d9fe405364f0";
-import { WORLD_BEASTS, BEAST_BASELINE, BEAST_BALANCE, beastProfileVitals, ENCOUNTER, encounterReady, encounterChance, encounterMet, isMarineTile, beastUnlocked, BEAST_ENGAGEMENT, beastEngaged, foughtUnengaged } from "./world-beasts.js?v=r1567-d9fe405364f0";
-import { LETHAL_KINDS } from "./landscape.js?v=r1567-d9fe405364f0";
+import { hashSeed, byHash } from "./random.js?v=r1571-0d14eaace995";
+import { BEAST_THREAT } from "./stages.js?v=r1571-0d14eaace995";
+import { WORLD_BEASTS, BEAST_BASELINE, BEAST_BALANCE, beastProfileVitals, ENCOUNTER, encounterReady, encounterChance, encounterMet, isMarineTile, beastUnlocked, BEAST_ENGAGEMENT, beastEngaged, foughtUnengaged } from "./world-beasts.js?v=r1571-0d14eaace995";
+import { LETHAL_KINDS } from "./landscape.js?v=r1571-0d14eaace995";
 
 // Its table (QUESTING_BEAST) and its sea rule (QB_SEA) live in questing-tables.ts (a leaf module, so the Rendhorn, which reads them, imports
 // nothing that imports it back); exported here as they always were.
-import { QUESTING_BEAST, QB_SEA } from "./questing-tables.js?v=r1567-d9fe405364f0";
+import { QUESTING_BEAST, QB_SEA } from "./questing-tables.js?v=r1571-0d14eaace995";
 export { QUESTING_BEAST, QB_SEA };
 
 export function ensureQuestingBeast(s) {

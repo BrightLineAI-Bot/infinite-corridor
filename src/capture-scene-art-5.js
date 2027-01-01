@@ -23,10 +23,10 @@
 // Bounded like the rest: every painting at most PAINT.maxArea pixels, painted once while play is calm (a generator, yielding
 // between paintings); scenes within the capture caps (16 layers, 48 colours, 110000 pixels). Deterministic: constants and
 // value noise only.
-import { paintBody, paintRock, paintBand, gridSprite, bodyActor, blank } from "./capture-scene-paint.js?v=r1567-d9fe405364f0";
-import { smokeOf } from "./capture-scene-art-3.js?v=r1567-d9fe405364f0";
-import { seqOf, nameCaption } from "./capture-scene-kit.js?v=r1567-d9fe405364f0";
-import { vnoise } from "./pixel-scene.js?v=r1567-d9fe405364f0";
+import { paintBody, paintRock, paintBand, gridSprite, bodyActor, blank } from "./capture-scene-paint.js?v=r1571-0d14eaace995";
+import { smokeOf } from "./capture-scene-art-3.js?v=r1571-0d14eaace995";
+import { seqOf, nameCaption } from "./capture-scene-kit.js?v=r1571-0d14eaace995";
+import { vnoise } from "./pixel-scene.js?v=r1571-0d14eaace995";
 
 const f = Object.freeze;
 

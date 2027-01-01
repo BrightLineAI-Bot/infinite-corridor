@@ -30,11 +30,11 @@
 // Bounded: `pools.strikes` moves in play at once and `pools.flashes` flashes, made once (game.twinArms), reused, never grown; a full
 // pool gives way oldest first. Nothing is allocated per frame. Runtime only, never saved: a reload starts the clock full again with
 // nothing in flight; a new area drops what is in flight (the clock is kept). A pause stops it (update does not run).
-import { weaponKey, weaponScaling } from "./items.js?v=r1567-d9fe405364f0";
-import { WEAPON_ARTS, AWAKENED_ARTS } from "./weapon-arts.js?v=r1567-d9fe405364f0";
-import { SKY_HAMMER } from "./sky-hammer.js?v=r1567-d9fe405364f0";
-import { ASCETIC } from "./ascetic-headdress.js?v=r1567-d9fe405364f0";
-import { unharmablePerson } from "./townsfolk.js?v=r1567-d9fe405364f0";
+import { weaponKey, weaponScaling } from "./items.js?v=r1571-0d14eaace995";
+import { WEAPON_ARTS, AWAKENED_ARTS } from "./weapon-arts.js?v=r1571-0d14eaace995";
+import { SKY_HAMMER } from "./sky-hammer.js?v=r1571-0d14eaace995";
+import { ASCETIC } from "./ascetic-headdress.js?v=r1571-0d14eaace995";
+import { unharmablePerson } from "./townsfolk.js?v=r1571-0d14eaace995";
 
 const A = WEAPON_ARTS.arts, AW = AWAKENED_ARTS.moves;
 // One row a weapon (items.ts weaponKey). `shape`: burst (erupts round the target), stream (`hits` blows over `span` s round the

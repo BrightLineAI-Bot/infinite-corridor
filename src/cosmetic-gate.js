@@ -10,7 +10,7 @@
 // section (settlements.ts hamletSection, pure from the seed) or one of the old towns (settlements.ts oldTownAt). Memoised per save
 // and re-read only when the number of explored sections changes; once open it stays open (explored ground is never forgotten).
 // Pure: no DOM, no GL.
-import { hamletSection, oldTownAt } from './settlements.js?v=r1567-d9fe405364f0';
+import { hamletSection, oldTownAt } from './settlements.js?v=r1571-0d14eaace995';
 
 export const COSMETIC_GATES = Object.freeze({
   far1000: Object.freeze({ ring: 1000, label: 'Reach a town 1000 sections from the Ember Refuge.' }),

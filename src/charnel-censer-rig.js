@@ -12,7 +12,7 @@
 // toward the swing's target by a spring, so the chain lags, whips through the swings, orbits in the spin and sways at rest. In Close
 // View the hand is the hero's real grip socket (close-view.ts feeds it through censerRigHand); in Standard View it is the estimate.
 // Nothing here allocates per frame.
-import { swingIndicator } from './melee-swing.js?v=r1567-d9fe405364f0';
+import { swingIndicator } from './melee-swing.js?v=r1571-0d14eaace995';
 
 const f = Object.freeze;
 export const CENSER_RIG = f({

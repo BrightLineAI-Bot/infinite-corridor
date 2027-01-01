@@ -25,8 +25,8 @@
 // monster-pack.ts ATTACK_MODULES), its art's sizes and colours (REND_VIEW, REND_ART) and its words. The runtime is rendhorn-moves.ts, the
 // game's hooks rendhorn-hooks.ts, the Standard View art rendhorn-render.ts (Close View shows the same drawing on its card, as the
 // Watcher's Swordsman does) and its capture scene capture-scene-rendhorn.ts.
-import { BEAST_TELL_KINDS } from "./beast-tells.js?v=r1567-d9fe405364f0";
-import { QUESTING_BEAST, QB_SEA } from "./questing-tables.js?v=r1567-d9fe405364f0"; // a leaf module (questing-beast.ts imports world-beasts.ts, which imports this one)
+import { BEAST_TELL_KINDS } from "./beast-tells.js?v=r1571-0d14eaace995";
+import { QUESTING_BEAST, QB_SEA } from "./questing-tables.js?v=r1571-0d14eaace995"; // a leaf module (questing-beast.ts imports world-beasts.ts, which imports this one)
 
 export const REND_ID = "rendhorn"; // its world-beast id (WORLD_BEASTS key) and its pack kind: stable forever (saves hold it)
 export const REND_KIND = REND_ID;
@@ -70,7 +70,7 @@ export const rendhornRollKey = (seed, cycle, rx, ry) => `${seed}:rendhorn:v${REN
 
 // ---------------------------------------------------------------- the numbers (every one here, for tuning after a phone try)
 // Tiles, seconds and shares of the move's damage (its `damage` × its blow, the Questing Beast's). Wind-ups are the moves' (REND_ATTACKS),
-// stretched by the world-beast pacing (monster-pack.ts packWindupScale) and never under the tell floor (beast-tells.ts beastWindup).
+// stretched by the world-beast pacing (monster-pack.ts packWindupScale).
 export const REND = Object.freeze({
   version: 1,
   radius: .8, // its body radius for blows (tiles)
@@ -130,17 +130,19 @@ const REND_TEXT = Object.freeze({
 // qbPounce 1.15, qbSpiral .55, qbWave 1, qbBarrage 1.2); its sword's big hits are the Questing Beast's heaviest (its Barrage Charge), so
 // two or three take a strong build; the wakes and pools chip; the Rend (its clutch and its punch) is the heaviest it has, very strong,
 // never a kill on its own from full health (at the endgame's Torment the Questing Beast's own 1.2 takes about 72%: the Rend's 1.43 about 86%).
+// `minWindup`: the shortest a move's paced wind-up may be (release 1565 held every Rendhorn wind-up to .62 s after its pacing; Tim,
+// 2027-01-01: no monster's attacks change speed, so the Rendhorn keeps exactly the timing it shipped with; rendhorn-moves.ts windup).
 export const REND_ATTACKS = Object.freeze({
-  rhRake: { id: "rhRake", name: "Backhand Rake", range: [0, 2.5], cooldown: 1.6, windup: .4, recover: .25, damage: 1, tags: ["melee"], text: "A fast backhand sweep of its free fist across the marked arc. Roll through it or step back out of reach." },
-  rhFlurry: { id: "rhFlurry", name: "Fist Flurry", range: [0, 3], cooldown: 3.4, windup: .4, recover: .2, damage: .8, tags: ["melee", "combo"], text: "Four lunging punches, each into its own marked arc, then a hop back out of reach. Keep rolling away, or behind it." },
-  rhPounce: { id: "rhPounce", name: "Hammer Pounce", range: [2.5, 8], cooldown: 3.8, windup: .45, recover: .3, damage: 1.15, tags: ["leap"], text: "It springs into the air and comes down on the marked circle with both fists. Roll out of the circle." },
-  rhSpiral: { id: "rhSpiral", name: "Blood Spiral", range: [0, 9], cooldown: 6.5, windup: .5, active: 1.5, recover: .3, damage: .55, tags: ["ranged", "orbs", "fire"], text: "It whirls, flinging two arms of blood-fire from its fists in a widening spiral. Find the gap between the arms." },
-  rhWave: { id: "rhWave", name: "Ground Wave", range: [0, 7], cooldown: 5, windup: .55, recover: .3, damage: 1, jumpable: true, tags: ["ground"], text: "Both fists slam the ground: a wave rolls out across the marked ground. Jump it." },
-  rhBarrage: { id: "rhBarrage", name: "Burning Charge", range: [2.5, 10], cooldown: 4.8, windup: .5, active: 1, recover: .35, damage: 1.2, tags: ["charge", "orbs", "fire"], text: "It charges down the marked lane, spitting blood-fire to either side. Get off the lane and clear of the fire." },
-  rhCleave: { id: "rhCleave", name: "Great Cleave", range: [0, 3.8], cooldown: 3.6, windup: .7, recover: .45, damage: 1.15, big: true, tags: ["melee", "sword"], text: "It hauls the greatsword back and cuts a wide arc, then cuts back the other way. Each arc is marked before it lands: roll through, or get behind it." },
-  rhFlight: { id: "rhFlight", name: "Wake of Embers", range: [2, 12], cooldown: 9, windup: .8, recover: .6, damage: 1.2, big: true, tags: ["charge", "fire", "sword"], text: "It lifts on its wings and flies down the marked lane, its blade tearing a burning wake through the ground that lingers. Get off the lane, then off the wake." },
-  rhOverhead: { id: "rhOverhead", name: "Sundering Slam", range: [0, 4.2], cooldown: 6, windup: .85, recover: .7, damage: 1.2, big: true, tags: ["melee", "ground", "fire", "sword"], text: "It raises the greatsword overhead and brings it down on the marked spot; the ground erupts along the marked fissure and burns for a while. Roll out of both." },
-  rhRend: { id: "rhRend", name: "The Rend", range: [0, 7], cooldown: 14, windup: 1, recover: .8, damage: 1.3, big: true, tags: ["grab", "fire"], text: "It cuts the air open and thrusts its arm through: a hand comes up out of a rent under you. Caught, mash hard to break free before it tears its arm out and rushes you with a burning fist. Dodge as the hand comes." },
+  rhRake: { id: "rhRake", name: "Backhand Rake", range: [0, 2.5], cooldown: 1.6, windup: .4, minWindup: .62, recover: .25, damage: 1, tags: ["melee"], text: "A fast backhand sweep of its free fist across the marked arc. Roll through it or step back out of reach." },
+  rhFlurry: { id: "rhFlurry", name: "Fist Flurry", range: [0, 3], cooldown: 3.4, windup: .4, minWindup: .62, recover: .2, damage: .8, tags: ["melee", "combo"], text: "Four lunging punches, each into its own marked arc, then a hop back out of reach. Keep rolling away, or behind it." },
+  rhPounce: { id: "rhPounce", name: "Hammer Pounce", range: [2.5, 8], cooldown: 3.8, windup: .45, minWindup: .62, recover: .3, damage: 1.15, tags: ["leap"], text: "It springs into the air and comes down on the marked circle with both fists. Roll out of the circle." },
+  rhSpiral: { id: "rhSpiral", name: "Blood Spiral", range: [0, 9], cooldown: 6.5, windup: .5, minWindup: .62, active: 1.5, recover: .3, damage: .55, tags: ["ranged", "orbs", "fire"], text: "It whirls, flinging two arms of blood-fire from its fists in a widening spiral. Find the gap between the arms." },
+  rhWave: { id: "rhWave", name: "Ground Wave", range: [0, 7], cooldown: 5, windup: .55, minWindup: .62, recover: .3, damage: 1, jumpable: true, tags: ["ground"], text: "Both fists slam the ground: a wave rolls out across the marked ground. Jump it." },
+  rhBarrage: { id: "rhBarrage", name: "Burning Charge", range: [2.5, 10], cooldown: 4.8, windup: .5, minWindup: .62, active: 1, recover: .35, damage: 1.2, tags: ["charge", "orbs", "fire"], text: "It charges down the marked lane, spitting blood-fire to either side. Get off the lane and clear of the fire." },
+  rhCleave: { id: "rhCleave", name: "Great Cleave", range: [0, 3.8], cooldown: 3.6, windup: .7, minWindup: .62, recover: .45, damage: 1.15, big: true, tags: ["melee", "sword"], text: "It hauls the greatsword back and cuts a wide arc, then cuts back the other way. Each arc is marked before it lands: roll through, or get behind it." },
+  rhFlight: { id: "rhFlight", name: "Wake of Embers", range: [2, 12], cooldown: 9, windup: .8, minWindup: .62, recover: .6, damage: 1.2, big: true, tags: ["charge", "fire", "sword"], text: "It lifts on its wings and flies down the marked lane, its blade tearing a burning wake through the ground that lingers. Get off the lane, then off the wake." },
+  rhOverhead: { id: "rhOverhead", name: "Sundering Slam", range: [0, 4.2], cooldown: 6, windup: .85, minWindup: .62, recover: .7, damage: 1.2, big: true, tags: ["melee", "ground", "fire", "sword"], text: "It raises the greatsword overhead and brings it down on the marked spot; the ground erupts along the marked fissure and burns for a while. Roll out of both." },
+  rhRend: { id: "rhRend", name: "The Rend", range: [0, 7], cooldown: 14, windup: 1, minWindup: .62, recover: .8, damage: 1.3, big: true, tags: ["grab", "fire"], text: "It cuts the air open and thrusts its arm through: a hand comes up out of a rent under you. Caught, mash hard to break free before it tears its arm out and rushes you with a burning fist. Dodge as the hand comes." },
 });
 export const REND_MOVES = Object.freeze(Object.keys(REND_ATTACKS));
 // How often each is chosen among those ready (a weighted, hashed pick: no Math.random). Its sword most.
@@ -211,3 +213,11 @@ const SHIFT_TEXT = Object.freeze({
 });
 // `shift`: the shifts this fight has had before this roll; the first roll's key is unchanged, the later ones' carry `:s<n>`.
 export const beastShiftRollKey = (seed, from, cycle, rx, ry, shift = 0) => `${seed}:beast-shift:v${BEAST_SHIFT.version}:${from}:${cycle}:${rx}:${ry}${shift > 0 ? `:s${shift}` : ""}`;
+// The forms a fight has taken, in order, the one it began as first (a hunt's `forms`, written at each shift, additive at schema 14). A
+// hunt saved before `forms` was kept is read back from its count and its form: the two forms alternate, so the count and the last form
+// give the whole sequence. Bounded: never more than BEAST_SHIFT.perFight + 1 forms.
+export function beastShiftForms(a, form) {
+  const n = Math.min(BEAST_SHIFT.perFight, Math.max(0, Math.floor(Number(a?.shifts) || 0))), kept = Array.isArray(a?.forms) ? a.forms : null;
+  if (kept && kept.length === n + 1 && kept[n] === form && kept.every((f, i) => (f === REND_KIND || f === "questingBeast") && (i === 0 || BEAST_SHIFT.forms[kept[i - 1]] === f))) return kept.slice(); // kept whole and consistent
+  const out = [form]; for (let k = 0; k < n; k++) out.unshift(BEAST_SHIFT.forms[out[0]]); return out;
+}

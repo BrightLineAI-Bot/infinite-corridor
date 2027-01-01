@@ -11,8 +11,8 @@
 // the burning furrows, the bolts and the crescent, the bursts (impacts, shock rings, sparks, the tremor's rings) and the tremor's dust.
 // Under her (drawTitanTread): Titan Tread's rings and dust, its Echo. Drawing only; nothing here feeds back into the game. Colour strings are
 // precomputed (alpha by globalAlpha); the pose's points are one preallocated array written each draw; nothing allocated per frame.
-import { drawBeastTells } from "./beast-tells.js?v=r1567-d9fe405364f0";
-import { KAIJU, KAIJU_VIEW, KAIJU_ART, TITAN_TREAD, isKaiju } from "./kaiju.js?v=r1567-d9fe405364f0";
+import { drawBeastTells } from "./beast-tells-draw.js?v=r1571-0d14eaace995";
+import { KAIJU, KAIJU_VIEW, KAIJU_ART, TITAN_TREAD, isKaiju } from "./kaiju.js?v=r1571-0d14eaace995";
 
 const TAU = Math.PI * 2, U = KAIJU, V = KAIJU_VIEW, A = KAIJU_ART;
 const clamp01 = (v) => v < 0 ? 0 : v > 1 ? 1 : v;

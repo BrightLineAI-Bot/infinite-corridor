@@ -15,9 +15,9 @@
 //   these dinosaurs are silent, as before. When the Spinosaurus roars, the Wild Stegosaurus bellows back (`answer`) if it is not
 //   mid-move: sound only. Under the duel, if DUEL.undercurrent: one sub drone and a slow heartbeat, -30 dB or less, on the music bus.
 // - Muted means nothing is scheduled at all. It never reads or writes the save, and never changes the game.
-import { seededRandom } from "./soundtrack.js?v=r1567-d9fe405364f0";
-import { DUEL } from "./soundtrack-director.js?v=r1567-d9fe405364f0";
-import { duelPair } from "./dino-duel.js?v=r1567-d9fe405364f0";
+import { seededRandom } from "./soundtrack.js?v=r1571-0d14eaace995";
+import { DUEL } from "./soundtrack-director.js?v=r1571-0d14eaace995";
+import { duelPair } from "./dino-duel.js?v=r1571-0d14eaace995";
 
 export const BATTLE_SFX = {
   maxVoices: 12, lowMaxVoices: 8,
@@ -55,7 +55,11 @@ export const BATTLE_SFX = {
     // the Stormwheel's thunder (2026-12-28; stormwheel-hooks.ts thunderCue): near, a crack then a long rolling rumble; far, only a low
     // roll, quieter. Through the effects bus, muted as the rest.
     thunderNear: [.55, 3], thunderFar: [.3, 2],
+    // the Bloodbond Horn (rendhorn-call.ts; 2027-01-01): a low horn note that swells and falls away, with a breath of air in it
+    hornCall: [.5, 3],
   },
+  // The horn's voices (Hz, level), its low-pass, and its swell, hold and fall (s).
+  horn: { voices: [[98, 1], [147, .55], [196.5, .28]], cut: 900, swell: .35, hold: 1.1, fall: .9, breath: .12 },
   // The chime's notes (Hz) and when each comes in (s after the crumble): D5, A5, F5, then E6 high and quiet.
   annexChime: { eye: [[587.33, .1], [880, .22], [698.46, .34], [1318.5, .5]], wake: [[587.33, .05], [880, .2]] },
 };
@@ -92,6 +96,7 @@ const RIVAL = { spinoRex: "wildStego", wildStego: "spinoRex" };
 const rivals = (who, victim) => RIVAL[who] === victim || (who === "earthApato" && (victim === "spinoRex" || victim === "wildStego")) || (victim === "earthApato" && (who === "spinoRex" || who === "wildStego")) || duelPair({ kind: who }, { kind: victim }); // and every later pair (the Pachycephalosaurus, the wild Triceratops)
 const ROARS = new Set(["roarSpino", "roarBig"]);
 export const SFX_NAMES = Object.keys(BATTLE_SFX.sounds);
+const STORM_EXTRA = new Set(["hornCall", "roarBig", "slamBig", "whooshHeavy"]); // the Bloodbond Horn's cues through stormCues (rendhorn-call.ts REND_CALL.sounds)
 // The Listener's fight (LISTENER_FIGHT v2, listener-mirror.ts and listener-morph.ts) and its empowered Bailiffs (bruiser-moves.ts): each
 // move's cue (game.ts listenerCue) to one of the sounds above, so the fight is heard without a sound of its own. null: silent.
 export const LISTENER_SOUNDS = Object.freeze({
@@ -274,7 +279,7 @@ export class BattleSfx {
   }
   // A treasure annex's cue (treasure-annex.ts ANNEX_CUES: { sound, x, y }), placed for the listener; nothing when muted.
   listenerCue(c, listener, now = this.now()) { const name = c && LISTENER_SOUNDS[c.sound]; if (!name || this.muted) return false; return this.play(name, { x: c.x, y: c.y, listener, at: now + BATTLE_SFX.lead }); } // LISTENER_SOUNDS
-  stormCue(c, listener, now = this.now()) { if (!c || this.muted || (c.sound !== "thunderNear" && c.sound !== "thunderFar" && c.sound !== "footApato" /* the Joka's walking tremor (kaiju-hooks.ts kaijuQuake) */)) return false; return this.play(c.sound, { x: c.x, y: c.y, listener, at: now + BATTLE_SFX.lead }); } // the Stormwheel's thunder
+  stormCue(c, listener, now = this.now()) { if (!c || this.muted || (c.sound !== "thunderNear" && c.sound !== "thunderFar" && c.sound !== "footApato" /* the Joka's walking tremor (kaiju-hooks.ts kaijuQuake) */ && !STORM_EXTRA.has(c.sound) /* the Bloodbond Horn (rendhorn-call.ts) */)) return false; return this.play(c.sound, { x: c.x, y: c.y, listener, at: now + BATTLE_SFX.lead }); } // the Stormwheel's thunder
   annexCue(c, listener, now = this.now()) { if (!c || this.muted || (c.sound !== "annexEyeBreak" && c.sound !== "annexWake")) return false; return this.play(c.sound, { x: c.x, y: c.y, listener, at: now + BATTLE_SFX.lead }); }
   grains(p, t, out, L, times, f, q, decay) {
     const nz = this.noiseSrc(t), b = this.filter("bandpass", f, q), g = this.gain(0); nz.connect(b); b.connect(g); g.connect(out);
@@ -441,6 +446,13 @@ const SYNTH = {
     const p = { src: [], nodes: [] }, hiss = this.noiseBurst(p, t, out, L * .3, "lowpass", 700, .7, .08, .5).end;
     let end = hiss; for (const [f, at] of BATTLE_SFX.annexChime.wake) end = Math.max(end, this.chime(p, t + at, out, L * .4, f, .8));
     return { ...p, end };
+  },
+  hornCall(t, out, L) {
+    const H = BATTLE_SFX.horn, p = { src: [], nodes: [] }, lp = this.filter("lowpass", H.cut, .9), end = t + H.swell + H.hold + H.fall; lp.connect(out); p.nodes.push(lp);
+    for (const [f, lv] of H.voices) { const o = this.osc("sawtooth", f, t), g = this.gain(0); o.frequency.linearRampToValueAtTime(f * 1.012, t + H.swell); o.frequency.linearRampToValueAtTime(f * .985, end); o.connect(g); g.connect(lp);
+      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(L * lv * .4, t + H.swell); g.gain.linearRampToValueAtTime(L * lv * .32, t + H.swell + H.hold); g.gain.linearRampToValueAtTime(0, end); p.src.push(o); p.nodes.push(o, g); }
+    const b = this.noiseBurst(p, t, out, L * H.breath, "bandpass", 1200, .8, H.swell, H.hold + H.fall).end;
+    return { ...p, end: Math.max(end, b) + .05 };
   },
   thunderNear(t, out, L) {
     const p = { src: [], nodes: [] }, a = this.crack(p, t, out, L * .55, [1400, 2700, 4300], .09), b = this.noiseBurst(p, t, out, L * .45, "bandpass", 900, .9, .004, .25).end;

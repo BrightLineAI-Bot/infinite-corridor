@@ -4,13 +4,16 @@
 // spots along the arms and the mantle; the clean-tech parts in ivory and pale gold with a teal glow: the siphon's ivory nozzle and its
 // rings, the gold sucker plates on two arms, the laser arm's ivory sleeve and its amber lamp-glass lens. Big golden eyes with bar pupils
 // under heavy lids. Inflated, the mantle swells into a balloon with pale gores and a sheen. At sea what is under the water is drawn
-// dim and blue under a ring of ripples; diving, only its shadow shows. Its ground: every mark in DANGER pink while it warns, the ink
+// dim and blue under a ring of ripples; diving, only its shadow shows. Its ground: its tells (beast-tells-draw.ts drawBeastTells: each
+// rising arm's and ink drop's circle, the Maelstrom's eye, the hatch drop's landing; its moves' own warnings are its pack telegraph,
+// drawn by the same path in monster-render.ts), an arm breaking the surface in each rising arm's circle, a falling drop, the ink
 // clouds, the Array Pulse's rings, the amber laser (a thin aim line, then the beam), the Siphon Lance's jet, bursts.
 // Arms are drawn back to front with the body at its own depth. Reads only the pose contract; nothing allocated per frame beyond canvas
 // calls (one rig store a creature, made once; module scratch otherwise). Reduced motion: no wave, sway or flicker.
-import { OCTO } from "./great-octopus.js?v=r1567-d9fe405364f0";
-import { octoHeading } from "./octopus-moves.js?v=r1567-d9fe405364f0";
-import { octoJoints, createOctoStore, mantleRadii, OCTO_JOINTS, OJ, ARM_COUNT, ARM_POINTS, OCTO_ARMS, STORE, armJoint } from "./octopus-rig.js?v=r1567-d9fe405364f0";
+import { OCTO } from "./great-octopus.js?v=r1571-0d14eaace995";
+import { drawBeastTells } from "./beast-tells-draw.js?v=r1571-0d14eaace995";
+import { octoHeading } from "./octopus-moves.js?v=r1571-0d14eaace995";
+import { octoJoints, createOctoStore, mantleRadii, OCTO_JOINTS, OJ, ARM_COUNT, ARM_POINTS, OCTO_ARMS, STORE, armJoint } from "./octopus-rig.js?v=r1571-0d14eaace995";
 
 const TAU = Math.PI * 2;
 export const OCTO_ART = Object.freeze({
@@ -204,6 +207,7 @@ const NO_DASH = Object.freeze([]), DASH = [6, 4];
 let GS = 1; const gx = (x) => (x + .5) * GS, gy = (y) => (y + .7) * GS;
 export function drawOctopusGround(ctx, e, s, now, opts = {}) {
   const F2 = e.octoFx; if (!F2 || e.kind !== "greatOctopus") return; const quiet = !!opts.quiet, t = quiet ? 0 : now / 1000, lw = Math.max(1, s * .03); GS = s;
+  drawBeastTells(ctx, F2.marks, "octopus", s, now, quiet, !!opts.capture); // every warning of its hazards (beast-tells.ts, the one drawing path)
   for (const q of F2.hz) { if (!q.on) continue;
     if (q.kind === "ink") { const fade = Math.min(1, q.t / .3) * Math.min(1, (q.life - q.t) / .8); ctx.globalAlpha = .85 * fade;
       for (let i = 0; i < 9; i++) { const a = i * 2.39 + (quiet ? 0 : t * .3), r = q.r * (.25 + .55 * ((i * 37) % 10) / 10), px = gx(q.x) + Math.cos(a) * r * s, py = gy(q.y) + Math.sin(a) * r * s * .6; disc(ctx, px, py, q.r * s * (.35 + .1 * Math.sin(i + t)), C.ink); }
@@ -211,8 +215,7 @@ export function drawOctopusGround(ctx, e, s, now, opts = {}) {
     if (q.kind === "pulse") { const P = OCTO.pulse, r = q.r2 * s; ctx.strokeStyle = D.edge; ctx.lineWidth = P.band * s; ctx.globalAlpha = .45; ctx.beginPath(); ctx.ellipse(gx(q.x), gy(q.y), r, r * .62, 0, 0, TAU); ctx.stroke();
       ctx.globalAlpha = .9; ctx.strokeStyle = C.goldLight; ctx.lineWidth = Math.max(1, s * .04); ctx.beginPath(); ctx.ellipse(gx(q.x), gy(q.y), r, r * .62, 0, 0, TAU); ctx.stroke(); ctx.globalAlpha = 1; continue; }
     const warn = q.warn > 0, a = warn ? 1 - q.warn / (q.total || 1) : 1;
-    if (q.kind === "aim") { DASH[0] = s * .12; DASH[1] = s * .08; ctx.setLineDash?.(DASH); ctx.strokeStyle = D.edge; ctx.fillStyle = D.fillStrong; ctx.lineWidth = lw; ctx.beginPath(); ctx.ellipse(gx(q.x), gy(q.y), q.r * s, q.r * s * .62, 0, 0, TAU); ctx.fill(); ctx.stroke(); ctx.setLineDash?.(NO_DASH); continue; }
-    if (q.kind === "ring") { ctx.fillStyle = warn && a > .7 ? D.fillStrong : D.fill; ctx.strokeStyle = D.edge; ctx.lineWidth = lw; ctx.beginPath(); ctx.arc(gx(q.x), gy(q.y), q.r * s, 0, TAU); ctx.fill(); ctx.stroke(); if (warn) { ctx.beginPath(); ctx.arc(gx(q.x), gy(q.y), q.r * s * a, 0, TAU); ctx.stroke(); }
+    if (q.kind === "ring") { // (its warning circle is its tell, drawn above)
       if (q.src === "octoRain" && warn) { const z = (1 - a) * 3 * s; disc(ctx, gx(q.x), gy(q.y) - z, Math.max(2, s * .08), C.ink); }
       if (q.src === "octoRise" && warn && a > .55) { const u = (a - .55) / .45, h = u * 1.6 * s, x = gx(q.x), y = gy(q.y), w2 = q.r * s * .35, sway = quiet ? 0 : Math.sin(t * 7 + q.x) * .15 * s; // an arm breaking the surface in its ring
         ctx.fillStyle = C.hide; ctx.strokeStyle = C.outline; ctx.lineWidth = Math.max(1, s * .02); ctx.beginPath(); ctx.moveTo(x - w2, y); ctx.quadraticCurveTo(x - w2 * .6 + sway, y - h * .6, x + sway * 2, y - h); ctx.quadraticCurveTo(x + w2 * .6 + sway, y - h * .6, x + w2, y); ctx.closePath(); ctx.fill(); ctx.stroke();

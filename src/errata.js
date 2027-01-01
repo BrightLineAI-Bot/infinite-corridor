@@ -31,7 +31,7 @@
 // (boss-skins.ts BOSS_MATERIALS.giltLeaf), its journal page (ERRATA_PAGE) and its Echo, Erratum (ERRATUM, ERRATUM_ECHO). The swarm is
 // page-swarm.ts (the reusable morph-target swarm), the runtime errata-moves.ts, the game hooks errata-hooks.ts, the art errata-render.ts
 // and close-view-beast-errata.ts.
-import { BEAST_TELL_KINDS } from "./beast-tells.js?v=r1567-d9fe405364f0";
+import { BEAST_TELL_KINDS } from "./beast-tells.js?v=r1571-0d14eaace995";
 
 export const ERRATA_KIND = "errata";
 export const ERRATA_ID = "errata"; // its world-beast id (WORLD_BEASTS key), its pack kind and its Echo's id
@@ -101,7 +101,7 @@ export const ERRATA = Object.freeze({
   // Marginalia (from `at` of its health): `scribbles` Scribble swarms (each `cards` pages) wander `ring` tiles round her at `speed` tiles a
   // second; each lays a line of ink `length` long every `every` s (wet for `wet` s first: harmless, drawn thin), which lasts `life` s
   // (`burnLife` of it while the Errata burns); standing on ink (within `half` of a line) she takes the ink's chip once every `tick` s
-  marginalia: Object.freeze({ at: .5, scribbles: 3, cards: 20, ring: Object.freeze([2, 4.5]), speed: 2.2, every: 1.3, length: 2.2, wet: .62 /* .5 before the world-beast tell floor (beast-tells.ts, 2026-12-31): wet ink is the tell */, life: 4, burnLife: .5, half: .3, tick: .6 }),
+  marginalia: Object.freeze({ at: .5, scribbles: 3, cards: 20, ring: Object.freeze([2, 4.5]), speed: 2.2, every: 1.3, length: 2.2, wet: .5, life: 4, burnLife: .5, half: .3, tick: .6 }),
   // shed pages: as it is hurt, up to `max` of its main pages fall to the ground (its health lost since the last Rewrite, `per` of its
   // health a page's worth); a Rewrite reclaims them
   shed: Object.freeze({ max: 30, span: .33 }),

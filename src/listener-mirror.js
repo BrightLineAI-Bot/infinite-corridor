@@ -30,7 +30,7 @@
 // all of it is kept on the actor and its reflections, so a save made mid-fight resumes exactly (game.ts snapshotArea, loadArea).
 // Bounded: at most `maxClones` reflections, `blades.count` blades, `lava.max` lava strips, `freeze.max` held shots. Every choice is
 // hashed from the actor's own sequence (no Math.random); no Math.hypot.
-import { hashSeed } from "./random.js?v=r1567-d9fe405364f0";
+import { hashSeed } from "./random.js?v=r1571-0d14eaace995";
 
 const f = Object.freeze;
 export const MIRROR_FORM = {

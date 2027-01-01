@@ -1,38 +1,39 @@
 // High-fidelity drawing for the Dungeon Monster Pack: layered gradients, rim light, animated
 // limbs and emissive details, plus every pack telegraph and ground effect. Pure canvas calls;
 // no images, so it scales cleanly with the device pixel ratio.
-import { drawTitheWagon, drawLevigator, drawMouldKeeper, drawClayCopy, drawLinesman, drawFinisher, drawHalfThrall, drawTollwarden, drawAssayer, drawSinterKestrel } from "./calcine-render.js?v=r1567-d9fe405364f0"; // the Calcine's Tithe-Wagon (calcine.ts) and Levigator (calcine-slip.ts)
-import { drawBreaker, drawHookwing, drawDistributor, drawWallGate } from "./crown-render.js?v=r1567-d9fe405364f0";
-import { drawGlazier, drawConcord, drawLigature, drawLigatureAnchor } from "./mitre-render.js?v=r1567-d9fe405364f0"; // the White Mitre's generals (phase 4a) // the Crown's Breakers, Hookwings, distributors and wall gates // the Calcine's Tithe-Wagon (calcine.ts) and Levigator (calcine-slip.ts)
-import { SEED_REALM_BODIES } from "./seed-realm-render.js?v=r1567-d9fe405364f0"; // seed realms
-import { ADVENTURE_BODIES, ADVENTURE_EFFECT_KINDS, drawAdventureEffect, drawSinkmawDimple, attackLimbs } from "./adventure-creature-render.js?v=r1567-d9fe405364f0"; // adventure creatures
-import { ANGEL_BODIES, ANGEL_TELE, drawAngelTele, drawAngelEffect, noteAngelQuiet } from "./sky-angel-render.js?v=r1567-d9fe405364f0"; import { ANGEL_EFFECT_KINDS } from "./sky-angels.js?v=r1567-d9fe405364f0"; // the Skylands' angels
-import { DUELIST_BODIES } from "./duelist-render.js?v=r1567-d9fe405364f0"; // the Gaunt (duelists.ts)
-import { MONSTER_PACK, ATTACK_MODULES, isPackKind, BLOB, WORM, CRYSTAL, VOID, TURTLE, DANGER, FORCE_CUE, effectFootprint, bodyHitFootprint } from "./monster-pack.js?v=r1567-d9fe405364f0";
-import { MORPH_FORM, beamAngle, morphClock, emitterAngle, emitterAt } from "./listener-morph.js?v=r1567-d9fe405364f0";
-import { MIRROR_FORM, MIRROR_BUILDS, mirrorClock } from "./listener-mirror.js?v=r1567-d9fe405364f0";
-import { drawWatcherBody } from "./watcher-fight-render.js?v=r1567-d9fe405364f0"; // the Watcher's arc, step 7: the Watcher, drawn as an eye
+import { drawTitheWagon, drawLevigator, drawMouldKeeper, drawClayCopy, drawLinesman, drawFinisher, drawHalfThrall, drawTollwarden, drawAssayer, drawSinterKestrel } from "./calcine-render.js?v=r1571-0d14eaace995"; // the Calcine's Tithe-Wagon (calcine.ts) and Levigator (calcine-slip.ts)
+import { drawBreaker, drawHookwing, drawDistributor, drawWallGate } from "./crown-render.js?v=r1571-0d14eaace995";
+import { drawGlazier, drawConcord, drawLigature, drawLigatureAnchor } from "./mitre-render.js?v=r1571-0d14eaace995"; // the White Mitre's generals (phase 4a) // the Crown's Breakers, Hookwings, distributors and wall gates // the Calcine's Tithe-Wagon (calcine.ts) and Levigator (calcine-slip.ts)
+import { SEED_REALM_BODIES } from "./seed-realm-render.js?v=r1571-0d14eaace995"; // seed realms
+import { ADVENTURE_BODIES, ADVENTURE_EFFECT_KINDS, drawAdventureEffect, drawSinkmawDimple, attackLimbs } from "./adventure-creature-render.js?v=r1571-0d14eaace995"; // adventure creatures
+import { ANGEL_BODIES, ANGEL_TELE, drawAngelTele, drawAngelEffect, noteAngelQuiet } from "./sky-angel-render.js?v=r1571-0d14eaace995"; import { ANGEL_EFFECT_KINDS } from "./sky-angels.js?v=r1571-0d14eaace995"; // the Skylands' angels
+import { DUELIST_BODIES } from "./duelist-render.js?v=r1571-0d14eaace995"; // the Gaunt (duelists.ts)
+import { MONSTER_PACK, ATTACK_MODULES, isPackKind, BLOB, WORM, CRYSTAL, VOID, TURTLE, DANGER, FORCE_CUE, effectFootprint, bodyHitFootprint } from "./monster-pack.js?v=r1571-0d14eaace995";
+import { MINOR_TELE_TYPES, teleTells, minorTell } from "./tells-minor.js?v=r1571-0d14eaace995"; import { drawTell, drawWarnAt } from "./beast-tells-draw.js?v=r1571-0d14eaace995"; // beast tells stage 2: the pack's ground warnings drawn by the one path
+import { MORPH_FORM, beamAngle, morphClock, emitterAngle, emitterAt } from "./listener-morph.js?v=r1571-0d14eaace995";
+import { MIRROR_FORM, MIRROR_BUILDS, mirrorClock } from "./listener-mirror.js?v=r1571-0d14eaace995";
+import { drawWatcherBody } from "./watcher-fight-render.js?v=r1571-0d14eaace995"; // the Watcher's arc, step 7: the Watcher, drawn as an eye
 
-import { drawVoidWormEffect } from "./void-worms.js?v=r1567-d9fe405364f0"; // the Ink Wastes' kin: their balls and rings
-import { drawAstralWorm } from "./astral-worm-render.js?v=r1567-d9fe405364f0"; // release 719: the Ink Wastes' kin
-import { drawAstralMorph, drawAstralHazards, drawAstralSaddle, drawAstralInkBlobs, drawAstralBeam, drawAstralBoarding, astralBoardingRiderAlpha } from "./astral-worm-render.js?v=r1567-d9fe405364f0";
+import { drawVoidWormEffect } from "./void-worms.js?v=r1571-0d14eaace995"; // the Ink Wastes' kin: their balls and rings
+import { drawAstralWorm } from "./astral-worm-render.js?v=r1571-0d14eaace995"; // release 719: the Ink Wastes' kin
+import { drawAstralMorph, drawAstralHazards, drawAstralSaddle, drawAstralInkBlobs, drawAstralBeam, drawAstralBoarding, astralBoardingRiderAlpha } from "./astral-worm-render.js?v=r1571-0d14eaace995";
 
-import { astralMountPresentation } from "./astral-worm-mount.js?v=r1567-d9fe405364f0";
-import { drawLightningGiant, drawGiantCloud, drawGiantEffect, GIANT_EFFECT_KINDS } from "./lightning-giant-render.js?v=r1567-d9fe405364f0";
-import { drawBriarStag, drawStagEffect, STAG_EFFECT_KINDS } from "./briar-stag-render.js?v=r1567-d9fe405364f0";
-import { drawWildStego } from "./wild-stego-render.js?v=r1567-d9fe405364f0"; // the Wild Stegosaurus (Tim, 2026-11-12)
-import { drawEarthApato, drawApatoClone, drawApatoGround, drawApatoMarks, drawApatoCoilOver } from "./apato-render.js?v=r1567-d9fe405364f0"; // the Earth Apatosaurus (Tim, 2026-11-18)
-import { drawPachy, drawPachyGround } from "./pachy-render.js?v=r1567-d9fe405364f0"; // the Pachycephalosaurus (Tim, 2026-11-27)
-import { drawTriceratopsBody } from "./triceratops-render.js?v=r1567-d9fe405364f0"; // the Triceratops (2026-11-18)
-import { drawSpino, drawSpinoMarks } from "./spino-render.js?v=r1567-d9fe405364f0";
-import { drawAshenMoth, drawMothEffect, MOTH_EFFECT_KINDS, drawMothChrysalis } from "./ashen-moth-render.js?v=r1567-d9fe405364f0";
-import { drawCrimsonTyrant, drawDragonEffect, DRAGON_EFFECT_KINDS } from "./crimson-dragon-render.js?v=r1567-d9fe405364f0";
-import { drawDoomChaser, drawDoomEffect, DOOM_EFFECT_KINDS } from "./doom-chaser-render.js?v=r1567-d9fe405364f0";
-import { ASTRAL, astralBeamAnchors } from "./astral-worm.js?v=r1567-d9fe405364f0";
+import { astralMountPresentation } from "./astral-worm-mount.js?v=r1571-0d14eaace995";
+import { drawLightningGiant, drawGiantCloud, drawGiantEffect, GIANT_EFFECT_KINDS } from "./lightning-giant-render.js?v=r1571-0d14eaace995";
+import { drawBriarStag, drawStagEffect, STAG_EFFECT_KINDS } from "./briar-stag-render.js?v=r1571-0d14eaace995";
+import { drawWildStego } from "./wild-stego-render.js?v=r1571-0d14eaace995"; // the Wild Stegosaurus (Tim, 2026-11-12)
+import { drawEarthApato, drawApatoClone, drawApatoGround, drawApatoMarks, drawApatoCoilOver } from "./apato-render.js?v=r1571-0d14eaace995"; // the Earth Apatosaurus (Tim, 2026-11-18)
+import { drawPachy, drawPachyGround } from "./pachy-render.js?v=r1571-0d14eaace995"; // the Pachycephalosaurus (Tim, 2026-11-27)
+import { drawTriceratopsBody } from "./triceratops-render.js?v=r1571-0d14eaace995"; // the Triceratops (2026-11-18)
+import { drawSpino, drawSpinoMarks } from "./spino-render.js?v=r1571-0d14eaace995";
+import { drawAshenMoth, drawMothEffect, MOTH_EFFECT_KINDS, drawMothChrysalis } from "./ashen-moth-render.js?v=r1571-0d14eaace995";
+import { drawCrimsonTyrant, drawDragonEffect, DRAGON_EFFECT_KINDS } from "./crimson-dragon-render.js?v=r1571-0d14eaace995";
+import { drawDoomChaser, drawDoomEffect, DOOM_EFFECT_KINDS } from "./doom-chaser-render.js?v=r1571-0d14eaace995";
+import { ASTRAL, astralBeamAnchors } from "./astral-worm.js?v=r1571-0d14eaace995";
 
-import { liftAt, LIFT_PER_LEVEL } from "./landscape.js?v=r1567-d9fe405364f0";
-import { drawLemurBody } from "./lemur-render.js?v=r1567-d9fe405364f0"; // the lemurs (2026-12-16): their pack portrait and generic body
-import { ACTION_MOTION } from "./action-motion.js?v=r1567-d9fe405364f0"; // the ordinary strike's length, for the core bestiary's Standard View motion
+import { liftAt, LIFT_PER_LEVEL } from "./landscape.js?v=r1571-0d14eaace995";
+import { drawLemurBody } from "./lemur-render.js?v=r1571-0d14eaace995"; // the lemurs (2026-12-16): their pack portrait and generic body
+import { ACTION_MOTION } from "./action-motion.js?v=r1571-0d14eaace995"; // the ordinary strike's length, for the core bestiary's Standard View motion
 
 const TAU = Math.PI * 2;
 
@@ -2026,6 +2027,14 @@ export function drawPackTelegraphs(ctx, enemies, s, now, visible = () => true, h
     if (e.dead || !tele || !visible(e) || (PINK_TELE.has(tele.type) && harmlessPackMove(e.pack.attack))) continue;
     const crystal = e.kind === "psychicCrystal", walker = e.kind === "voidWalker", ground = crystal || walker ? heights.ground?.(e.x, e.y) || 0 : 0;
     const lift = crystal && ["tether", "brace", "shimmer"].includes(tele.type) ? heights.body?.(e) ?? ground : ground;
+    // beast tells stage 2 (2027-01-01): every ground warning (arc, cone, rect, lane, circle, ring, tendrils) is read as beast tells and
+    // drawn by the one path (tells-minor.ts teleTells, beast-tells-draw.ts drawTell): an ordinary monster's in the minor pink, a boss's
+    // blow, a big blow heavy; beams, lasers, blinks, tethers, the angels', the Void Walker's and the Crystal's reach keep their own art.
+    if (MINOR_TELE_TYPES.includes(tele.type) && !(walker && tele.void) && !ANGEL_TELE.has(tele.type) && !(crystal && (tele.type === "ring" && !tele.inhale || tele.type === "tether"))) {
+      const A = ATTACK_MODULES[e.pack.attack], boss = !!(e.boss || e.worldBeast || e.questingBeast || e.pack.paced), n = teleTells(tele, e.x, e.y, e.pack.phase === "windup" ? e.pack.t : 0, e.pack.tellTotal || e.pack.windupTotal || 0, A?.big ? "heavy" : boss ? "blow" : "minor");
+      if (n) { const quiet = !!(heights.reduceMotion || heights.safeMode); ctx.save(); if (lift) ctx.translate(0, -lift * s); for (let i = 0; i < n; i++) drawTell(ctx, minorTell(i), "pack", s, now, quiet, !!heights.capture); ctx.restore(); }
+      continue;
+    }
     const def = MONSTER_PACK[e.kind], c = def?.palette?.[2] || "#ff7a6b", cx = (e.x + .5) * s, cy = (e.y + .45 - lift) * s, pulse = .55 + Math.sin(now / 90) * .25;
     ctx.save(); ctx.lineCap = "round";
     if (ANGEL_TELE.has(tele.type)) drawAngelTele(ctx, e, tele, cx, cy, s, now, def?.palette); // the Skylands' angels: a gaze, turning rays, the Vigil
@@ -2035,8 +2044,6 @@ export function drawPackTelegraphs(ctx, enemies, s, now, visible = () => true, h
       else if (tele.type === "blink") drawVoidGalaxy(ctx, (tele.x + .5) * s, (tele.y + .28 - (heights.ground?.(tele.x, tele.y) || 0)) * s, s * .25, s * .44, -.1, clock, .65);
       else glow(ctx, cx, cy - s * .15, s * .52, "#b779ff", .2);
     }
-    else if (tele.type === "arc") { const a = Math.atan2(tele.aim.y, tele.aim.x), half = tele.arc * Math.PI / 360; ctx.fillStyle = DANGER.fill; ctx.strokeStyle = DANGER.edge; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(cx, cy); ctx.arc(cx, cy, tele.radius * s, a - half, a + half); ctx.closePath(); ctx.fill(); ctx.stroke(); }
-    else if (tele.type === "rect") { const a = tele.aim, w = tele.width * s, px = -a.y * w, py = a.x * w, l = tele.length * s; ctx.fillStyle = DANGER.fill; ctx.strokeStyle = DANGER.edge; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(cx + px, cy + py); ctx.lineTo(cx + a.x * l + px, cy + a.y * l + py); ctx.lineTo(cx + a.x * l - px, cy + a.y * l - py); ctx.lineTo(cx - px, cy - py); ctx.closePath(); ctx.fill(); ctx.stroke(); }
     else if (tele.type === "laser") { // the Battlement Colossus's Heart Lamp (roof-dwellers.ts): the lamp gathers, the aim line follows, holds, flashes
       const scale = Math.max(.6, Number(e.scale) || 1), lx = cx, ly = (e.y + .82) * s - (tele.chest || 1) * s * scale, ex = cx + Math.cos(tele.angle) * tele.length * s, ey = cy + Math.sin(tele.angle) * tele.length * s, k = Math.max(0, Math.min(1, tele.charge || 0)), W = 0.6 * s;
       ctx.fillStyle = "#ff3a2a"; for (const [r, a] of [[1, .16], [.62, .32], [.3, .7]]) { ctx.globalAlpha = a * (.4 + .6 * k); ctx.beginPath(); ctx.arc(lx, ly, s * scale * (.12 + .3 * k) * r, 0, TAU); ctx.fill(); } ctx.globalAlpha = 1;
@@ -2048,21 +2055,16 @@ export function drawPackTelegraphs(ctx, enemies, s, now, visible = () => true, h
       if (tele.chest) { for (const [w, a] of [[.9, "33"], [.5, "99"], [.2, "ff"]]) { ctx.strokeStyle = (w < .3 ? "#ffffff" : "#ff3a2a") + a; ctx.lineWidth = s * w * (.9 + pulse * .2); ctx.beginPath(); ctx.moveTo(cx, cyL); ctx.lineTo(ex, ey); ctx.stroke(); } glow(ctx, ex, ey, s * .6, "#ff3a2a", .8); glow(ctx, cx, cyL, s * .7, "#ffffff", .6); } // the Heart Lamp fires from the chest
       else if (tele.charging) { ctx.strokeStyle = DANGER.edge; ctx.lineWidth = Math.max(1, s * .04 * pulse); ctx.setLineDash([s * .2, s * .12]); ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(ex, ey); ctx.stroke(); ctx.setLineDash([]); }
       else { const bc = tele.laser ? "#ff3a2a" : c; for (const [w, a] of [[.55, "33"], [.3, "88"], [.12, "ff"]]) { ctx.strokeStyle = (w < .2 ? "#ffffff" : bc) + a; ctx.lineWidth = s * w * (.9 + pulse * .2); ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(ex, ey); ctx.stroke(); } glow(ctx, ex, ey, s * .45, bc, .7); }
-    } else if (tele.type === "circle") { drawWarningCircle(ctx, (tele.x + .5) * s, (tele.y + .6) * s, tele.radius * s, DANGER.hex, pulse, 1 - Math.max(0, tele.left ?? e.pack.t) / (tele.total || .75)); }
+    }
     else if (tele.type === "blink") { const bx = (tele.x + .5) * s, by = (tele.y + .6) * s; glow(ctx, bx, by - s * .2, s * .6, c, .6 * pulse); ctx.strokeStyle = c + "cc"; ctx.lineWidth = 2; for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.ellipse(bx, by, s * (.25 + i * .15) * pulse, s * (.12 + i * .07) * pulse, 0, 0, TAU); ctx.stroke(); } }
-    else if (tele.type === "lane") { const a = tele.aim, w = tele.width * s, px = -a.y * w, py = a.x * w, l = tele.length * s; ctx.fillStyle = DANGER.fill; ctx.strokeStyle = DANGER.edge; ctx.lineWidth = 2; if (tele.phase) ctx.setLineDash([s * .18, s * .1]); ctx.beginPath(); ctx.moveTo(cx + px, cy + py); ctx.lineTo(cx + a.x * l + px, cy + a.y * l + py); ctx.lineTo(cx + a.x * l - px, cy + a.y * l - py); ctx.lineTo(cx - px, cy - py); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.setLineDash([]); for (let i = 1; i < 5; i++) { const f = ((now / 400 + i / 5) % 1) * l; ctx.fillStyle = DANGER.edge; ctx.beginPath(); ctx.moveTo(cx + a.x * (f + s * .2), cy + a.y * (f + s * .2)); ctx.lineTo(cx + a.x * f + px * .6, cy + a.y * f + py * .6); ctx.lineTo(cx + a.x * f - px * .6, cy + a.y * f - py * .6); ctx.fill(); } }
     else if (crystal && (tele.type === "ring" && !tele.inhale || tele.type === "tether" && tele.reaching)) { // release 405 (Tim: "the pull move and the grab move should have a wave... where you're gonna get... in the grab range or in the push range"): the reach filled in pink, with waves travelling the way the force moves
       const gx = (e.x + .5) * s, gy = (e.y + .6 - ground) * s, grab = tele.type === "tether", R = (grab ? CRYSTAL.grabRange : tele.radius) * s, inward = grab || !!tele.inhale;
       ctx.fillStyle = DANGER.fill; ctx.strokeStyle = DANGER.edge; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(gx, gy, R, R * .6, 0, 0, TAU); ctx.fill(); ctx.stroke();
       for (let i = 0; i < 3; i++) { const f = ((now / 700 + i / 3) % 1), k = inward ? 1 - f : f; ctx.strokeStyle = `rgba(255,130,210,${(.75 * (inward ? f : 1 - f)).toFixed(3)})`; ctx.lineWidth = Math.max(1.5, s * .06); ctx.beginPath(); ctx.ellipse(gx, gy, R * Math.max(.04, k), R * .6 * Math.max(.04, k), 0, 0, TAU); ctx.stroke(); }
       if (grab) { const tx = (tele.x + .5) * s, ty = (tele.y + .6 - (heights.ground?.(tele.x, tele.y) || 0)) * s; ctx.strokeStyle = DANGER.edge; ctx.lineWidth = Math.max(1.5, s * .05); ctx.setLineDash([s * .18, s * .12]); ctx.lineDashOffset = now / 30; ctx.beginPath(); ctx.moveTo(gx, gy - s * .3); ctx.lineTo(tx, ty); ctx.stroke(); ctx.setLineDash([]); for (let i = 0; i < 3; i++) { const f = (now / 450 + i / 3) % 1; ctx.fillStyle = DANGER.edge; ctx.beginPath(); ctx.arc(gx + (tx - gx) * f, gy - s * .3 + (ty - gy + s * .3) * f, Math.max(2, s * .09), 0, TAU); ctx.fill(); } }
     }
-    else if (tele.type === "ring" && tele.inhale) { ctx.strokeStyle = FORCE_CUE.edge; ctx.lineWidth = 1.5; /* a pull: thin waves drawing in, not pink (its bite is: bodyHitFootprint) */ for (let i = 0; i < 3; i++) { const rr = tele.radius * s * (1 - ((now / 900 + i / 3) % 1)); ctx.beginPath(); ctx.ellipse(cx, cy + s * .15, rr, rr * .6, 0, 0, TAU); ctx.stroke(); } }
-    else if (tele.type === "ring") { ctx.strokeStyle = DANGER.edge; ctx.lineWidth = 2; ctx.setLineDash([s * .15, s * .1]); ctx.beginPath(); ctx.ellipse(cx, cy + s * .15, tele.radius * s, tele.radius * s * .7, 0, 0, TAU); ctx.stroke(); ctx.setLineDash([]); }
     else if (tele.type === "shadow") { const sx = (tele.x + .5) * s, sy = (tele.y + .6) * s; ctx.fillStyle = tele.locked ? "#3a0d06aa" : "#1a0a0688"; ctx.beginPath(); ctx.ellipse(sx, sy, s * 1.6, s * 1.6 * .6, 0, 0, TAU); ctx.fill(); ctx.strokeStyle = DANGER.edge; ctx.lineWidth = tele.locked ? 3 : 2; ctx.stroke(); }
     else if (tele.type === "spit") { ctx.strokeStyle = DANGER.edge; ctx.lineWidth = 1.5; ctx.setLineDash([3, 4]); ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo((tele.target.x + .5) * s, (tele.target.y + .6) * s); ctx.stroke(); ctx.setLineDash([]); }
-    else if (tele.type === "tendrils") { for (const a of tele.dirs) { const w = tele.width * s, px = -a.y * w, py = a.x * w, l = tele.length * s; ctx.fillStyle = DANGER.fill; ctx.strokeStyle = DANGER.edge; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(cx + px, cy + py); ctx.lineTo(cx + a.x * l + px, cy + a.y * l + py); ctx.lineTo(cx + a.x * l - px, cy + a.y * l - py); ctx.lineTo(cx - px, cy - py); ctx.closePath(); ctx.fill(); ctx.stroke(); } }
-    else if (tele.type === "cone") { const a = Math.atan2(tele.aim.y, tele.aim.x), half = tele.arc * Math.PI / 360, l = tele.length * s; ctx.fillStyle = DANGER.fill; ctx.strokeStyle = DANGER.edge; ctx.lineWidth = 2; ctx.setLineDash([s * .18, s * .1]); ctx.beginPath(); ctx.moveTo(cx, cy); ctx.arc(cx, cy, l, a - half, a + half); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.setLineDash([]); }
     else if (tele.type === "tether") { const px = (tele.x + .5) * s, py = (tele.y + .45 - (crystal ? heights.ground?.(tele.x, tele.y) || 0 : 0)) * s, held = tele.holding; ctx.strokeStyle = held ? "rgba(190,110,255,.85)" : `rgba(190,110,255,${.35 + .3 * pulse})`; ctx.lineWidth = held ? Math.max(3, s * .1) : 2; if (!held) ctx.setLineDash([s * .2, s * .12]); ctx.beginPath(); ctx.moveTo(cx, cy - s * .6); ctx.quadraticCurveTo((cx + px) / 2, Math.min(cy, py) - s * 1.2, px, py); ctx.stroke(); ctx.setLineDash([]); ctx.beginPath(); ctx.ellipse(px, py + s * .2, s * (held ? .55 : .7 * pulse), s * (held ? .3 : .38 * pulse), 0, 0, TAU); ctx.stroke(); if (held) glow(ctx, px, py - s * .1, s * .7, "#b06aff", .45); } // release 249: the Crystal's reach, and its hold
     else if (tele.type === "wedge") { const a = tele.aim, l = tele.length * s, n = tele.near * s, f = tele.far * s; ctx.fillStyle = DANGER.fill; ctx.strokeStyle = DANGER.edge; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(cx - a.y * n, cy + a.x * n); ctx.lineTo(cx + a.x * l - a.y * f, cy + a.y * l + a.x * f); ctx.lineTo(cx + a.x * l + a.y * f, cy + a.y * l - a.x * f); ctx.lineTo(cx + a.y * n, cy - a.x * n); ctx.closePath(); ctx.fill(); ctx.stroke(); } // a lane widening toward its end (crown-breaker.ts breakerFist)
     else if (tele.type === "brace" || tele.type === "shimmer" || tele.type === "rise" || tele.type === "submerge") { glow(ctx, cx, cy, s * .9, c, .35 * pulse); }
@@ -2079,11 +2081,11 @@ function drawGloomEffect(ctx, f, s, now) {
   } else { const k = Math.max(0, Math.min(1, (f.life ?? 0) / .3)); ctx.globalAlpha = Math.min(1, k); ctx.fillStyle = "rgba(143,208,255,.3)"; ctx.beginPath(); ctx.arc(x, y - s * .35, r * 1.9, 0, TAU); ctx.fill(); ctx.fillStyle = "#e6f8ff"; ctx.beginPath(); ctx.arc(x, y - s * .35, r * .75, 0, TAU); ctx.fill(); }
   ctx.restore();
 }
-function drawWarningCircle(ctx, x, y, r, color, pulse, progress = 0) {
-  ctx.fillStyle = color + "22"; ctx.strokeStyle = color + "99"; ctx.lineWidth = 2;
-  ctx.beginPath(); ctx.ellipse(x, y, r, r * .6, 0, 0, TAU); ctx.fill(); ctx.stroke();
-  const inner = Math.max(0, Math.min(1, progress)); ctx.fillStyle = color + "3a"; ctx.beginPath(); ctx.ellipse(x, y, r * inner, r * .6 * inner, 0, 0, TAU); ctx.fill();
-}
+// An arming hazard's circle (pixels x, y, r), drawn by the one path (beast tells stage 2, 2027-01-01): the warning pink, filling toward
+// impact by `progress`, a true circle as its blow is (the old squashed ellipse in the hazard's own colour is gone; `color` and `pulse`
+// are kept for the callers). WARN_S: the tile size of the drawPackEffects pass under way.
+let WARN_S = 32;
+function drawWarningCircle(ctx, x, y, r, color, pulse, progress = 0) { drawWarnAt(ctx, x, y, r, progress, WARN_S, "minor"); }
 
 // Ground effects (mortars, sigils, ruptures, webs, embers, shockwaves, dust).
 // Puddles and clouds lie on the ground they cover, so they are drawn raised with it (`lift`, in tiles; release 237).
@@ -2238,6 +2240,7 @@ function drawCrystalWater(ctx, f, s, now, lift, presentation) {
 }
 
 export function drawPackEffects(ctx, effects, s, now, visible = () => true, lift = () => 0, presentation = {}, captureRift = null) {
+  WARN_S = s; // (drawWarningCircle's tile size)
   // Release 237: the glow and dark rims of every settled lava pool first, so pools that touch read as one spill.
   for (const f of effects || []) {
     if (f.kind !== "lava" || f.arming > 0 || !visible(f)) continue;

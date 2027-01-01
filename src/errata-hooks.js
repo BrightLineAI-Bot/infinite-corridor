@@ -14,11 +14,11 @@
 // Its spoils are the pool's (bounty, Sigil, its Echo), its material, a Gilt Leaf (boss-skins.ts bossMaterialDrop, one line already in
 // game.ts defeatEnemy), and its journal page (ERRATA_PAGE, once). Runtime only: game._erratum (Erratum's flash), game._errataReach (the
 // reach and what it was read from), game._errataHeard (the section its pages were last felt from). Nothing allocated per frame.
-import { ERRATA, ERRATA_ID, ERRATA_PAGE, ERRATUM, ERRATUM_ECHO_ID, isErrata } from "./errata.js?v=r1567-d9fe405364f0";
-import { errataStruck, errataPasted } from "./errata-moves.js?v=r1567-d9fe405364f0";
-import { hasEcho } from "./echoes.js?v=r1567-d9fe405364f0";
-import { primaryProfile } from "./items.js?v=r1567-d9fe405364f0";
-import { journalOnce } from "./interactions.js?v=r1567-d9fe405364f0";
+import { ERRATA, ERRATA_ID, ERRATA_PAGE, ERRATUM, ERRATUM_ECHO_ID, isErrata } from "./errata.js?v=r1571-0d14eaace995";
+import { errataStruck, errataPasted } from "./errata-moves.js?v=r1571-0d14eaace995";
+import { hasEcho } from "./echoes.js?v=r1571-0d14eaace995";
+import { primaryProfile } from "./items.js?v=r1571-0d14eaace995";
+import { journalOnce } from "./interactions.js?v=r1571-0d14eaace995";
 
 const hyp = (x, y) => Math.sqrt(x * x + y * y);
 const liveErrata = (game) => { for (const e of game?.enemies || []) if (isErrata(e) && !e.dead && e.hp > 0) return e; return null; };

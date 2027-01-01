@@ -16,11 +16,12 @@
 //   unchanged, and a reload rolls the same kill the same way.
 // Save: save.relicDrops = { v, dropped } (additive at schema 14; ensureRelicDrops from freshSave and migrateSave). `dropped`
 // numbers the dropped pieces' ids; a later version is kept as it is and drops nothing here.
-import { rng } from './random.js?v=r1567-d9fe405364f0';
-import { RELIC_ARMOR_IDS } from './relic-armor.js?v=r1567-d9fe405364f0';
-import { ordinaryRelicItem, strongRelicItem, strongChance } from './relic-trade.js?v=r1567-d9fe405364f0'; // (2026-12-24) RELIC_POWER: ordinary drop power, now and then a strong one
-import { normalizeSockets } from './glyphs.js?v=r1567-d9fe405364f0';
-import { MOONBEAM_GIFT, AFFIX_POOLS, ITEM_TIERS, LATE_UPGRADE, REFINEMENT, describeAffixes, isMoonbeam, itemCap, normalizeItemUpgrade, rankPower, rollAffixValue } from './items.js?v=r1567-d9fe405364f0';
+import { rng } from './random.js?v=r1571-0d14eaace995';
+import { presetUpgradeFor } from './build-presets.js?v=r1571-0d14eaace995'; // 2027-01-01: an upgrade for either preset
+import { RELIC_ARMOR_IDS } from './relic-armor.js?v=r1571-0d14eaace995';
+import { ordinaryRelicItem, strongRelicItem, strongChance } from './relic-trade.js?v=r1571-0d14eaace995'; // (2026-12-24) RELIC_POWER: ordinary drop power, now and then a strong one
+import { normalizeSockets } from './glyphs.js?v=r1571-0d14eaace995';
+import { MOONBEAM_GIFT, AFFIX_POOLS, ITEM_TIERS, LATE_UPGRADE, REFINEMENT, describeAffixes, isMoonbeam, itemCap, normalizeItemUpgrade, rankPower, rollAffixValue } from './items.js?v=r1571-0d14eaace995';
 
 const f = Object.freeze;
 // All the numbers. The reasoning (Tim's framing: "most drops are lower than my upgraded weapons; world bosses can drop near my
@@ -211,24 +212,23 @@ export function rollRelicTierDrop(save, kill, make) {
 // Quiet relic notices (Tim, 2026-12-31: "it should only let me know if I get a relic drop that's higher than the gear that I'm
 // wearing... otherwise it'll just salvage it, but doesn't need to tell you all the time... put it up in the HUD"). A relic drop
 // or relic-tier piece raises its brass banner only when it is kept AND beats what the Wayfarer wears in its slot
-// (relicUpgradeOverWorn). Every other drop, and every piece auto-salvage or spare gear takes, is one quiet line on the HUD's
+// (relicUpgradeForPresets; 2027-01-01: or beats the other preset's piece). Every other drop, and every piece auto-salvage or spare gear takes, is one quiet line on the HUD's
 // message line (#message, where a Wardrobe cache or a relic nearby is said), merged with the line before while that line is still
 // the one shown and no older than `coalesceMs` (game.ts Game.noteRelicQuiet and noteAuto). Nothing new is saved.
 // - coalesceMs: how long a quiet line keeps merging (ms of game time, game.lastUpdateNow).
-// - upgradeTail: the banner's ending for an upgrade (a RELIC_POWER strong roll keeps its own words).
+// - upgradeTail / presetTail: the banner's ending for an upgrade of what is worn / of the other preset's piece (a RELIC_POWER
+//   strong roll over what is worn keeps its own words).
 export const RELIC_NOTICE = f({
   coalesceMs: 12000,
   upgradeTail: 'better than what you wear',
+  presetTail: (n, what) => `an upgrade for preset ${n}'s ${what}`, // the other preset's (build-presets.ts: 'Preset 2')
+  emptyTail: (what) => `fills your empty ${what} slot`, // nothing worn there (build-presets.ts presetUpgradeFor `empty`)
+  slotWords: f({ primary: 'weapon', secondary: 'tool', armor: 'armour', charm: 'charm' }),
   one: (detail) => `Relic drop: ${detail}`,
   many: (count, detail) => `Relic drops ×${count} · latest ${detail}`,
 });
-const wornPower = (q) => Math.max(0, Number(q?.power) || 0);
-// A piece beats what is worn in its slot: more power than every equipped piece of that slot (by key or by the piece's own slot).
-// A slot with nothing equipped: its first drop is an upgrade. Power alone decides, as auto-salvage's "Keep upgrades" (game.ts
-// autoSalvageSlotUpgrade) and the full pack's keep do. Pure.
-export function relicUpgradeOverWorn(save, item) {
-  if (!item || typeof item !== 'object' || typeof item.slot !== 'string') return false;
-  let top = -1;
-  for (const [k, e] of Object.entries(save?.equipment || {})) if (e && typeof e === 'object' && (k === item.slot || e.slot === item.slot)) top = Math.max(top, wornPower(e));
-  return top < 0 || wornPower(item) > top;
-}
+// Better than a preset's piece in its slot (build-presets.ts presetUpgradeFor, the comparison auto-salvage's "Keep upgrades"
+// reads too): { preset, active, slot } or null. 2027-01-01: either preset counts, not only what is worn now.
+export const relicUpgradeForPresets = (save, item) => presetUpgradeFor(save, item);
+// The banner's ending for an upgrade: what you wear, or the other preset's weapon or tool.
+export const relicUpgradeTail = (up) => (up?.empty ? RELIC_NOTICE.emptyTail(RELIC_NOTICE.slotWords[up.slot] || up.slot) : up?.active ? RELIC_NOTICE.upgradeTail : RELIC_NOTICE.presetTail(up.preset + 1, RELIC_NOTICE.slotWords[up.slot] || up.slot));

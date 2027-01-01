@@ -14,9 +14,9 @@
 // through the ground), e.rhChop (0..1 the blade just driven into the ground ahead), e.rhPunch (-1 cocked .. 1 thrown), e.rhPunchSide (-1 its free left fist, 1 its sword hand's), e.rhHammer (0..1 both
 // fists raised .. down), e.rhReach (0..1 its free arm thrust into the rent), e.rhBlood (0..1 blood-flame on its fist), e.rhHolding,
 // e.rhStagger (0..1), e.rhMove, e.rhPhase.
-import { ensureTells, layTell, tickTells, clearTells, beastWindup } from "./beast-tells.js?v=r1567-d9fe405364f0";
-import { hashSeed } from "./random.js?v=r1567-d9fe405364f0";
-import { REND, REND_ATTACKS, REND_WEIGHTS, REND_MOVES, isRendhorn } from "./rendhorn.js?v=r1567-d9fe405364f0";
+import { ensureTells, layTell, tickTells, clearTells } from "./beast-tells.js?v=r1571-0d14eaace995";
+import { hashSeed } from "./random.js?v=r1571-0d14eaace995";
+import { REND, REND_ATTACKS, REND_WEIGHTS, REND_MOVES, isRendhorn } from "./rendhorn.js?v=r1571-0d14eaace995";
 
 const TAU = Math.PI * 2, U = REND, A_ = (id) => REND_ATTACKS[id];
 const hyp = (x, y) => Math.sqrt(x * x + y * y);
@@ -66,7 +66,7 @@ export function resetRendhornRuntime(e) {
 
 // ---------------------------------------------------------------- damage and pacing
 export function rendhornDmg(e, id, share = 1) { return Math.max(1, Math.ceil((K ? K.damageOf(e, id) : (Number(e.damage) || 1) * (A_(id)?.damage ?? 1)) * share)); }
-const windup = (e, s, id) => beastWindup(A_(id).windup * Math.max(1, Number(K?.windupScale?.(s, e)) || 1)); // never under the world-beast floor (beast-tells.ts)
+const windup = (e, s, id) => Math.max(Number(A_(id).minWindup) || 0, A_(id).windup * Math.max(1, Number(K?.windupScale?.(s, e)) || 1)); // its paced wind-up, never under its own `minWindup` (its shipped timing)
 const OPT = { source: "" }, BURN_OPT = { source: "rhLava", jumpable: true }, WAVE_OPT = { source: "rhWave", jumpable: true }, CLUTCH_OPT = { source: "rhRend", grab: true, piercing: true }, PUNCH_HELD = { source: "rhRend", piercing: true }, PUNCH_FREE = { source: "rhRend" };
 function hurt(e, w, id, share = 1, opts = null) { const p = w.player; if (!(p?.hp > 0)) return false; if (!opts) { OPT.source = id; opts = OPT; } return !!w.hurt?.(e, rendhornDmg(e, id, share), opts); }
 
@@ -80,7 +80,7 @@ function turnTo(e, want, rate, dt) { const yaw = Number.isFinite(e.rhYaw) ? e.rh
 function step(e, w, sx, sy) { let moved = w.move ? w.move(e, sx, sy) : (e.x += sx, e.y += sy, true); if (!moved && w.move) moved = w.move(e, sx, 0) || w.move(e, 0, sy); e.x = clamp(e.x, lo(), hi(w)); e.y = clamp(e.y, lo(), hiY(w)); return moved; }
 
 // ---------------------------------------------------------------- every frame
-// True when its frame is spent (always, but for a retreat with somewhere to go: then monster-pack.js?v=r1567-d9fe405364f0's fleeStep carries it home).
+// True when its frame is spent (always, but for a retreat with somewhere to go: then monster-pack.js?v=r1571-0d14eaace995's fleeStep carries it home).
 export function rendhornFrame(e, s, w) {
   const dt = Number(w.dt) || 0; if (!(dt > 0)) return true;
   const Fx = rendhornPools(e), r = rendhornRunOf(e), p = w.player; Fx.clock += dt;

@@ -10,13 +10,14 @@
 //                                        more than BEAST_SHIFT.skipBlow of its max health that carries it across asks no roll (Tim, 2027-01-01).
 //   beastShiftFrame(e, w)                each frame of a shifting beast (game.ts, the foes' loop): the rise, the ring, then it acts.
 // Its fall needs no hook of its own: the bounty and the Sigil are the world beasts'.
-import { isRendhorn, BEAST_SHIFT, REND_ID, REND_KIND, REND_PROFILE, beastShiftRollKey } from "./rendhorn.js?v=r1567-d9fe405364f0";
-import { QUESTING_BEAST } from "./questing-tables.js?v=r1567-d9fe405364f0";
-import { beastUnlocked } from "./world-beasts.js?v=r1567-d9fe405364f0";
-import { hashSeed } from "./random.js?v=r1567-d9fe405364f0";
-import { ensureTells, layTell, tickTells, clearTells } from "./beast-tells.js?v=r1567-d9fe405364f0";
-import { sweepFoeFx, resetPackRuntime } from "./monster-pack.js?v=r1567-d9fe405364f0";
-import { rendhornPoseDefaults, clearRendhornPools } from "./rendhorn-moves.js?v=r1567-d9fe405364f0";
+import { isRendhorn, BEAST_SHIFT, REND_ID, REND_KIND, REND_PROFILE, beastShiftRollKey, beastShiftForms } from "./rendhorn.js?v=r1571-0d14eaace995";
+export { beastShiftForms };
+import { QUESTING_BEAST } from "./questing-tables.js?v=r1571-0d14eaace995";
+import { beastUnlocked } from "./world-beasts.js?v=r1571-0d14eaace995";
+import { hashSeed } from "./random.js?v=r1571-0d14eaace995";
+import { ensureTells, layTell, tickTells, clearTells } from "./beast-tells.js?v=r1571-0d14eaace995";
+import { sweepFoeFx, resetPackRuntime } from "./monster-pack.js?v=r1571-0d14eaace995";
+import { rendhornPoseDefaults, clearRendhornPools } from "./rendhorn-moves.js?v=r1571-0d14eaace995";
 
 export const liveRendhorn = (game) => { for (const e of game?.enemies || []) if (isRendhorn(e) && !e.dead && e.hp > 0) return e; return null; };
 function holder(game, id) { for (const e of game?.enemies || []) if (isRendhorn(e) && e.id === id && !e.dead && e.rhRun?.hold?.on) return e; return null; }
@@ -84,7 +85,7 @@ function beginBeastShift(game, i, h, to) {
   for (const q of game.enemies) if (q !== old && q.summonedBy === old.id && !q.dead) { q.dead = true; q.noRewards = true; }
   const rec = h.rec; rec.cycle = (Number(rec.cycle) || 0) + 1; rec.active = null; rec.cooldown = h.from === REND_KIND ? REND_PROFILE.cooldownSlain : QUESTING_BEAST.cooldownSlain;
   rec.shiftedAway = (Math.max(0, Math.floor(Number(rec.shiftedAway) || 0))) + 1; // a tally of hunts that ended in the shift (additive)
-  const hunt = { rx: game.rx, ry: game.ry, tries: 0, engagedAt: now, shifted: h.from, shifts: beastShiftCount(h.a) + 1 }; // not yet asked: it may shift on, until perFight
+  const hunt = { rx: game.rx, ry: game.ry, tries: 0, engagedAt: now, shifted: h.from, shifts: beastShiftCount(h.a) + 1, forms: beastShiftForms(h.a, h.from).concat(to) }; // not yet asked: it may shift on, until perFight; `forms`: the fight's forms so far (rendhorn-call.ts reads it)
   let spawn;
   if (to === REND_KIND) { const q = s.worldBeasts[REND_ID]; q.active = hunt; q.cooldown = 0; spawn = { id: `world-beast:${REND_ID}:${q.cycle}`, kind: REND_KIND, x: old.x, y: old.y, boss: true, worldBeast: REND_ID, traits: [] }; }
   else { const q = s.questingBeast; q.active = hunt; q.cooldown = 0; spawn = { id: `questing-beast:${q.cycle}`, kind: "questingBeast", x: old.x, y: old.y, boss: true, questingBeast: true, traits: [] }; }
@@ -96,6 +97,7 @@ function beginBeastShift(game, i, h, to) {
   const Fx = c.rhShiftFx = { marks: null }; ensureTells(Fx, "rendhorn"); layTell(Fx.marks, "rendhorn", "shift", c.x, c.y, { r: BEAST_SHIFT.ring.r, warn: BEAST_SHIFT.time });
   Object.defineProperty(c, "shiftGhost", { value: old, enumerable: false, writable: true, configurable: true }); // the old form, for the art only (never saved)
   old.dead = true; old.noRewards = true; old.rewarded = true; old.shiftedInto = c.id; game.enemies[i] = c;
+  game.reachBeasts?.(); // the new form at her farthest ring, as the old one was (game.ts reachRing; Tim, 2027-01-01)
   const T = BEAST_SHIFT.text; game.message = to === REND_KIND ? T.toRend : T.toQuest; game.defeatNotice = { title: T.title, detail: T.banner(h.from, to), kind: "danger" };
   return c;
 }

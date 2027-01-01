@@ -14,9 +14,9 @@
 // as tendrils; Kindled Blood, ember sparks off the blade and a warm halo; Heartstring, a fine rose thread drawn taut to its foe
 // that snaps; Searing Bleed, ember drops off the foe; ampoules in flight; puddles of wine on the ground. Reduced motion holds every
 // pulse, orbit and spark still; the low tier drops the second layers.
-import { TREPHINING_BLADE as B, bladeBand, bladeBands, bladeShield, inPuddle } from './trephining-blade.js?v=r1567-d9fe405364f0';
-import { bloodFlameCharges, BLOODSTORM } from './bloodstorm.js?v=r1567-d9fe405364f0'; // the Bloodstorm's blood-flame charges (1541): the blade coated, ember-hot
-import { chargeRingSpec, ringFromBands, drawChargeRing, windowOf, CHARGE_RING_PASS } from './charge-ring.js?v=r1567-d9fe405364f0';
+import { TREPHINING_BLADE as B, bladeBand, bladeBands, bladeShield, inPuddle } from './trephining-blade.js?v=r1571-0d14eaace995';
+import { bloodFlameCharges, BLOODSTORM } from './bloodstorm.js?v=r1571-0d14eaace995'; // the Bloodstorm's blood-flame charges (1541): the blade coated, ember-hot
+import { chargeRingSpec, ringFromBands, drawChargeRing, windowOf, CHARGE_RING_PASS } from './charge-ring.js?v=r1571-0d14eaace995';
 
 const f = Object.freeze, L = B.look;
 const TAU = Math.PI * 2;

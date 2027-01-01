@@ -16,8 +16,8 @@
 // or save field changes beyond the creature's own `inkKit` / `inkRide` marks.
 // Bounded: balls, rings and beams are ordinary pack effects (monster-pack.ts PACK_EFFECT_CAP), each with an area air cap; decoys
 // have an area cap and a short life; all go with their owner (a dead or missing creature's ink is gone the next tick). No Math.random.
-import { hypot2 } from "./close-view-mesh.js?v=r1567-d9fe405364f0";
-import { hashSeed } from "./random.js?v=r1567-d9fe405364f0";
+import { hypot2 } from "./close-view-mesh.js?v=r1571-0d14eaace995";
+import { hashSeed } from "./random.js?v=r1571-0d14eaace995";
 
 const K = (a) => Object.freeze(a);
 export const VOID_WORM = Object.freeze({
