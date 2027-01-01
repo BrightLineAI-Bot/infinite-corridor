@@ -54,8 +54,10 @@ test('worn-gear mode keeps every higher-power upgrade: weapons, tools, armour, c
   }
   // awakened and forged pieces (a smith's work) are never auto-salvaged, below the worn power too
   for (const over of [{ awakened: { resonance: 'ember-choir', version: 1 } }, { masterwork: true }, { reforged: 2 }, { extraSockets: 1 }]) assert.equal(autoSalvageWhy(s, of('armor', 'worked', 20, over)), 'special');
-  // a preset-held piece counts as worn: the slot's upgrade must beat the strongest worn piece
-  s.presetGear[1].primary = of('primary', 'held', 70); assert.equal(autoSalvageWhy(s, of('primary', 'p65', 65, {}, OTHER)), null, 'below the preset-held 70'); assert.equal(autoSalvageWhy(s, of('primary', 'p71', 71, {}, OTHER)), 'upgrade');
+  // a preset-held piece counts as worn (2027-01-01, build-presets.ts presetUpgradeFor): an upgrade for EITHER preset is kept
+  s.presetGear[1].primary = of('primary', 'held', 70); assert.equal(autoSalvageWhy(s, of('primary', 'p65', 65, {}, OTHER)), 'upgrade', 'above the worn 50, though below preset 2\'s 70'); assert.equal(autoSalvageWhy(s, of('primary', 'p71', 71, {}, OTHER)), 'upgrade');
+  s.presetGear[1].primary = of('primary', 'held', 30); assert.equal(autoSalvageWhy(s, of('primary', 'p40', 40, {}, OTHER)), 'upgrade', 'below the worn 50, above preset 2\'s 30'); assert.equal(autoSalvageWhy(s, of('primary', 'p25', 25, {}, OTHER)), null, 'below both');
+  s.presetGear[1].primary = null;
   // Salvage now keeps them all
   const before = s.inventory.length, r = autoSalvageNow(s); assert.equal(r.count, 0); assert.equal(s.inventory.length, before);
 });

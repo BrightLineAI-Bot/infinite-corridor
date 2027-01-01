@@ -88,6 +88,7 @@ test('a relic drop from a kill: kept says "in your Pack"; auto-salvaged says so 
     const s: any = bare(); s.level = 30; for (const f of RELIC_DROP_FIELDS) (s[f] ||= {}).unlocked = true;
     setAutoSalvage(s, 'on', true); setAutoSalvage(s, 'relics', relics); setAutoSalvage(s, 'upgrades', false);
     const g: any = new Game(s, 0); g.questNotices = []; g.glyphNotice = null; let hit = null; // the journey's own first lines cleared
+    for (const slot of ['primary', 'secondary', 'armor', 'charm']) s.equipment[slot] = piece(`weak-${slot}`, `Weak ${slot}`, slot, 'steady', { power: 0, basePower: 0 }); // 2027-01-01: an empty slot is no upgrade; every drop beats these
     for (let i = 0; i < 600 && !hit; i++) { const e: any = { id: `auto-relic-boss-${i}`, kind: 'rootBrute', boss: true, threatRing: 150, hp: 0, maxHp: 1, dead: true, x: 1, y: 1 };
       hit = relicDropOnKill(g, e, (item) => { const r = storeInventoryItem(s, noteDropRank(item), false); if (r?.auto?.length) g.noteAuto(r.auto); return r; }); s.dropCounter++; } // as defeatEnemy's store
     assert.ok(hit, 'a boss drops within a few hundred kills'); return { s, g, hit };

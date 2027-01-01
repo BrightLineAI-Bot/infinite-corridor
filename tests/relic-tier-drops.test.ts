@@ -82,9 +82,12 @@ test('deterministic: the same journey and kill roll the same; another journey di
 
 // A Game whose kills run through defeatEnemy. `off`: the relic-tier roll's item maker refuses (the feature as if absent), so the
 // two runs differ only by it.
+// A level-1 charm: every relic-tier charm beats it (tests read banners to find the pieces).
+const weakCharm = () => { for (let i = 0; ; i++) { const q: any = generateItem(`WEAK-CHARM:${i}`, 1, null); if (q.slot === 'charm') return q; } };
 function run(seed: string, cls: string, n: number, { off = false, unlock = [] as string[], auto = false, extra = {} as any } = {}) {
   const s = save(seed, 35); for (const f of unlock) (s[f] ||= {}).unlocked = true;
   const g: any = new Game(s, 0); s.inventory = []; s.keepDuplicateGear = true; g.questNotices = []; g.rx = 200; g.ry = 0;
+  s.equipment.charm ||= weakCharm(); // 2027-01-01 (presetUpgradeFor): an empty slot is no upgrade, so every slot is worn and each piece raises its banner
   if (!auto) s.autoSalvage = { ...(s.autoSalvage || {}), on: false };
   if (off) { const own = g.dropItem.bind(g); g.dropItem = (seed: string, ...rest: any[]) => (String(seed).includes(RELIC_TIER_DROPS.stream) ? null : own(seed, ...rest)); }
   const counters: number[] = [], tier: any[] = [], ids: string[] = [];
