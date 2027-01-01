@@ -15592,7 +15592,7 @@ export class Game {
   // One frame of Fractured mode (release 671): after a doorway's grace a wave of several packs comes in from just out of sight
   // on different sides; once it is all down the next waits `rest` s, and one left standing is joined by the next after `press`
   // s; never past `cap` wave creatures alive nor `hardCap` in all. Runtime only (`fracState`), reset with the area.
-  // Fracture pacing (FRACTURED.flow, Tim 2026-12-31): the rest is a breath (waveRest); a wave creature left off the screen is
+  // Fracture pacing (FRACTURED.flow, Tim 2026-12-31): the rest is a 3-second breath (waveRest); a wave creature left off the screen is
   // withdrawn so it cannot hold the wave standing; waves come in only on floor the Wayfarer can walk to, with a nearest-spot
   // fallback; a crowded area sends its own creatures in when there is no room for a wave.
   tickFractured(now) {
@@ -15615,7 +15615,7 @@ export class Game {
     const P = F.pace, pace = Math.max(0, Math.min(P.max, this.fracPace || 0));
     if (st.wave && brought === 0) { // the wave is broken: a breath, shorter the faster you broke it (the pace)
       const took = (now - (st.waveAt || now)) / 1000, next = took <= P.fast ? Math.min(P.max, pace + 1) : took >= P.slow ? Math.max(0, pace - 1) : pace; this.fracPace = next;
-      st.wave = false; st.nextAt = now + (gone ? L.minRest /* its stragglers just withdrawn: the shortest breath */ : waveRest(mode, next)) * 1000; this.message = next > pace ? F.messages.quicken(next) : next < pace ? F.messages.ease(next) : F.messages.lull;
+      st.wave = false; st.nextAt = now + (gone ? L.minRest /* its stragglers just withdrawn: the same 3-second breath */ : waveRest(mode, next)) * 1000; this.message = next > pace ? F.messages.quicken(next) : next < pace ? F.messages.ease(next) : F.messages.lull;
     }
     if (this.tickFractureWarden(now, mode, key, st, hostile)) return; // release 666: the meter's Warden and its calls
     if (now < st.nextAt) return;

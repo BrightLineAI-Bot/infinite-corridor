@@ -30,14 +30,14 @@ export const FRACTURED = {
     // `surgeEvery`th wave is an elite wave: every pack in it led by a champion or a rare. `cap` counts only the creatures the
     // waves brought, so a crowded section still gets its waves; `hardCap` bounds everything alive (mobile).
     // Fracture pacing (Tim, 2026-12-31: "I kill monsters, and then there's just nothing on screen... I find myself just waiting
-    // around"): `rest` is now a breath (3 / 2.5 s, was 60 / 45), so a broken wave is followed at once by the next, until the
-    // meter calls the Warden and its fall seals the ground.
-    fractured: { name: "Fractured", text: "Diablo II pace: twice the creatures; waves of several packs, with champions and rares. Break a wave and the next tears through at once, until the Fracture Warden comes.", density: 2, packs: [2, 3], pack: [3, 5], rest: 3, press: 45, surgeEvery: 3, surge: 1, cap: 24, hardCap: 54, champion: .28, rare: .12 },
-    frenzied: { name: "Frenzied", text: "Diablo III pace: two and a half times the creatures; big waves of three to five packs. Break a wave and the next tears through at once; stand your ground and they keep coming.", density: 2.5, packs: [3, 5], pack: [4, 6], rest: 2.5, press: 25, surgeEvery: 3, surge: 2, cap: 32, hardCap: 64, champion: .32, rare: .15 },
+    // around"; then, on the breath: "there could be like a three second breath between waves"): `rest` is now a 3-second breath in
+    // both modes (was 60 / 45 s), so a broken wave is followed by the next, until the meter calls the Warden and its fall seals the ground.
+    fractured: { name: "Fractured", text: "Diablo II pace: twice the creatures; waves of several packs, with champions and rares. Break a wave and after a 3-second breath the next tears through, until the Fracture Warden comes.", density: 2, packs: [2, 3], pack: [3, 5], rest: 3, press: 45, surgeEvery: 3, surge: 1, cap: 24, hardCap: 54, champion: .28, rare: .12 },
+    frenzied: { name: "Frenzied", text: "Diablo III pace: two and a half times the creatures; big waves of three to five packs. Break a wave and after a 3-second breath the next tears through; stand your ground and they keep coming.", density: 2.5, packs: [3, 5], pack: [4, 6], rest: 3, press: 25, surgeEvery: 3, surge: 2, cap: 32, hardCap: 64, champion: .32, rare: .15 },
   },
   // Waves keep pace with the Wayfarer (Tim, 2026-11-01: "waves that keep pace with you"): a wave broken within `fast` s raises
-  // the pace a step (at most `max`), one that takes longer than `slow` s lowers it. Each step shortens the rest before the next
-  // wave (`rest`, a share of the mode's), adds `packs` packs and `size` creatures a pack, and lets `cap` more wave creatures
+  // the pace a step (at most `max`), one that takes longer than `slow` s lowers it. Each step (`rest`, a share of the mode's rest,
+  // no longer shortens it in practice: `flow.minRest` holds the breath at 3 s, Tim 2026-12-31), adds `packs` packs and `size` creatures a pack, and lets `cap` more wave creatures
   // live (never past the mode's `hardCap`). The pace goes with the Wayfarer from section to section; it is never saved.
   pace: { fast: 25, slow: 55, max: 5, rest: [1, .7, .5, .36, .26, .18], press: [1, .85, .7, .6, .5, .42], packs: 1, size: .5, cap: 6 },
   grace: 3, // s after any doorway before the first wave (release 671: was 20; fracture pacing: was 6)
@@ -46,7 +46,7 @@ export const FRACTURED = {
   // kiter holding back, a lynx across a wall, a sea kind copied onto land) held the wave "standing" for the whole `press`
   // (45 / 25 s); a crowded floor left no room under `hardCap` and the wave waited for ever; a spot off the screen behind water
   // or a wall was taken and its pack could never come.
-  // - `minRest`: the shortest breath between waves, whatever the pace (s).
+  // - `minRest`: the breath between waves, whatever the pace (s): 3, the same as the modes' `rest`, so it is always 3 s.
   // - `far`: tiles past which a wave creature is out of sight (FRACTURED.sight). One that has had `arrive` s to come in and
   //   stays that far for `straggle` s is withdrawn into the fracture (no reward, no meter; reinforcements are never saved), so
   //   the wave counts as broken; so is one more than `stuck.beyond` tiles off that has not come `stuck.by` tiles nearer in
@@ -57,10 +57,10 @@ export const FRACTURED = {
   //   waves and the Warden come in only there, on open, safe floor that is not a doorway, a plate or beside an object, and
   //   whose walk to her is at most `detour` times the straight line (+2 tiles); with no spot at the hashed angles, the
   //   reachable spot nearest the hashed one is taken (a direct one first, then any). A wave's stragglers withdrawn, the
-  //   next comes after `minRest`.
+  //   next comes after the same breath (`minRest`).
   // - `retry`: s before looking again when nothing could come; `rouse`: with no room under `hardCap`, this many of the nearest
   //   unroused creatures of the area are set hunting the Wayfarer, so the crowd comes to her instead of waiting far off.
-  flow: { minRest: 1.5, far: 11, arrive: 3, straggle: 1.5, stuck: { beyond: 8, for: 4, by: .5 }, step: .25, reach: 18, detour: 1.5, retry: 1, rouse: 6 },
+  flow: { minRest: 3, far: 11, arrive: 3, straggle: 1.5, stuck: { beyond: 8, for: 4, by: .5 }, step: .25, reach: 18, detour: 1.5, retry: 1, rouse: 6 },
   repopulate: 90, // s away before an area fills up again
   sight: 11, // tiles: "clear what is in sight"
   spawnDistance: [10, 15], // tiles from the Wayfarer: just off the screen
@@ -77,7 +77,7 @@ export const RARE = { hp: 3.2, damage: 1.35, scale: 1.3, xp: 4, drops: 2, traits
 const NAME_A = ["Gloom", "Ash", "Hollow", "Grim", "Pale", "Rot", "Shard", "Blight", "Dread", "Cinder", "Thorn", "Vile"];
 const NAME_B = ["maw", "spine", "hide", "fang", "husk", "brand", "gut", "eye", "claw", "wretch", "skull", "veil"];
 
-// The breath after a broken wave at `pace` (s): the mode's `rest`, shortened by the pace, never under `flow.minRest`.
+// The breath after a broken wave at `pace` (s): the mode's `rest` times the pace's share, never under `flow.minRest` (both 3: always 3 s).
 export function waveRest(mode, pace = 0) { const P = FRACTURED.pace, k = P.rest[Math.max(0, Math.min(P.max, pace | 0))]; return Math.max(FRACTURED.flow.minRest, (Number(mode?.rest) || 0) * k); }
 export function fracturedMode(save) { const m = save?.fractured; return m && FRACTURED.modes[m] ? { id: m, ...FRACTURED.modes[m] } : null; }
 export function normalizeFractured(save) { if (save && !FRACTURED.modes[save.fractured]) save.fractured = null; ensureFractureSeals(save); /* release 666 */ return save; }

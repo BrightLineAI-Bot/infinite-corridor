@@ -24,7 +24,7 @@ test('cleared: the next wave waits its rest; left standing: the next joins it af
   const [x, y] = wildSection(), M = FRACTURED.modes.frenzied;
   let g = at('frenzied', x, y), t = (FRACTURED.grace + .1) * 1000; g.tickFractured(0); g.tickFractured(t);
   for (const e of wave(g)) { e.dead = true; e.hp = 0; } g.tickFractured(t += 500); const msg = g.message;
-  const rest = waveRest(M, 1); // broken at once: the pace quickens a step (the rest shortens; fracture pacing: a breath of 1.5–3 s)
+  const rest = waveRest(M, 1); // broken at once: the pace quickens a step (fracture pacing: the breath stays 3 s)
   g.tickFractured(t += (rest - .6) * 1000); assert.equal(wave(g).length, 0, `resting (${msg})`);
   g.tickFractured(t += 1000); assert.ok(wave(g).length >= M.pack[0], 'the next wave after the rest');
   g = at('frenzied', x, y); t = (FRACTURED.grace + .1) * 1000; g.tickFractured(0); g.tickFractured(t); const first = wave(g).length;
@@ -41,7 +41,7 @@ test('every third wave is elite-led: every pack has a champion or a rare at its 
 
 // Waves keep pace (Tim, 2026-11-01: "waves that keep pace with you"): break a wave fast and the pace quickens (a shorter rest,
 // more and bigger packs, a higher cap); take long and it eases; it goes with the Wayfarer to the next section.
-test('the pace: fast clears quicken it (shorter rests, bigger waves), slow ones ease it, and it carries on to the next section', () => {
+test('the pace: fast clears quicken it (bigger waves; the breath stays 3 s), slow ones ease it, and it carries on to the next section', () => {
   const [x, y] = wildSection(), M = FRACTURED.modes.frenzied, P = FRACTURED.pace, g = at('frenzied', x, y); let t = (FRACTURED.grace + .1) * 1000; g.tickFractured(0);
   const sizes = [];
   for (let k = 0; k < P.max + 1; k++) { g.tickFractured(t); sizes.push(wave(g).length); for (const e of wave(g)) { e.dead = true; e.hp = 0; } g.tickFractured(t += 500); t += waveRest(M, g.fracPace) * 1000 + 100; }
@@ -49,6 +49,6 @@ test('the pace: fast clears quicken it (shorter rests, bigger waves), slow ones 
   assert.ok(sizes[sizes.length - 1] > sizes[0], `waves grow with the pace: ${sizes.join(' → ')}`); assert.ok(sizes.every((n) => n <= M.hardCap));
   g.tickFractured(t); assert.ok(wave(g).length > 0); t += (P.slow + 5) * 1000; for (const e of wave(g)) { e.dead = true; e.hp = 0; } g.tickFractured(t);
   assert.equal(g.fracPace, P.max - 1, 'a slow wave eases it'); assert.match(g.message, /eases/);
-  assert.ok(waveRest(M, P.max) < waveRest(M, 0) && waveRest(M, P.max) >= FRACTURED.flow.minRest, 'at the top the rest is shortest, never under the breath');
+  for (let k = 0; k <= P.max; k++) assert.equal(waveRest(M, k), 3, `the breath stays 3 s at pace ${k}`);
   g.rx += 1; g.loadArea('overworld', false); assert.equal(g.fracPace, P.max - 1, 'the pace goes with you');
 });

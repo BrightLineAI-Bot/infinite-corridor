@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Unreleased: Fractured and Frenzied keep going. A broken wave is followed by the next in 1.5–3 s (was 45–60 s); a wave creature left off the screen or stuck behind a wall goes back into the fracture instead of holding up the next wave; waves and the Fracture Warden come in only on floor you can walk to, and a far-off Warden is brought back to you; no sea creature joins a wave on land; a crowded area sends its own creatures at you; a doorway gives 3 s of grace (was 6).
+- Unreleased: Fractured and Frenzied keep going. A broken wave is followed by the next after a 3-second breath, at every pace and in both modes (was 45–60 s); a wave creature left off the screen or stuck behind a wall goes back into the fracture instead of holding up the next wave; waves and the Fracture Warden come in only on floor you can walk to, and a far-off Warden is brought back to you; no sea creature joins a wave on land; a crowded area sends its own creatures at you; a doorway gives 3 s of grace (was 6).
 - Release 1567.
   - **The Questing Beast / Rendhorn shift:** a single blow that takes more than half the beast's health carries it past the shift.
   - **Capture scenes at the kill** now play even with foes nearby. The once-per-dungeon and eight-section pacing still applies; only held-back MEMORY RECALLED scenes wait for a calm moment.

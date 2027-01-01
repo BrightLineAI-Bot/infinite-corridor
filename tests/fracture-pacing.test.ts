@@ -60,15 +60,16 @@ function play(g, secs, act = 'stand', travel = 0) {
 }
 
 const SPAWN_GAP = Math.max(FRACTURED.grace, ...Object.values(FRACTURED.modes).map((m) => waveRest(m, 0))) + .2; // at most the longer of a doorway's grace and the breath
-const KILL_GAP = 8; // s with nothing killed: the breath, the grace and the walk in from just out of sight (before: 30 to 60 s)
+const KILL_GAP = 3 + 3.5; // s with nothing killed: the 3 s breath (or a doorway's 3 s grace) plus the walk in from just out of sight (measured at most 5.5; before: 30 to 60 s)
 
-test('the breath between waves is 1.5 to 3 s in both modes at every pace', () => {
-  for (const m of Object.values(FRACTURED.modes)) for (let k = 0; k <= FRACTURED.pace.max; k++) { const r = waveRest(m, k); assert.ok(r >= L.minRest && r <= 3, `${m.name} pace ${k}: ${r}`); }
+test('the breath between waves is exactly 3 s in both modes at every pace (Tim: "a three second breath between waves")', () => {
+  for (const m of Object.values(FRACTURED.modes)) for (let k = 0; k <= FRACTURED.pace.max; k++) assert.equal(waveRest(m, k), 3, `${m.name} pace ${k}`);
+  assert.equal(L.minRest, 3, 'a wave broken by withdrawing its stragglers waits the same breath');
   assert.ok(FRACTURED.grace <= 3, 'a doorway gives a short grace');
 });
 
 for (const [act, travel] of [['stand', 0], ['attack', 0], ['dodge', 0], ['walk', 0], ['stand', 8]]) test(`Fractured, a strong build that ${act}s${travel ? `, running on every ${travel} s` : ''}: the fracture never stalls, seals, and holds its caps`, () => {
-  const r = play(wild('fractured'), 90, act, travel);
+  const r = play(wild('fractured'), 90, act, travel); if (process.env.FRAC_REPORT) console.log(act, travel, JSON.stringify(r));
   assert.ok(r.maxSpawnGap <= SPAWN_GAP, `nothing of the fracture alive for ${r.maxSpawnGap.toFixed(2)} s`);
   assert.ok(r.maxKillGap <= KILL_GAP, `no kill for ${r.maxKillGap.toFixed(2)} s`);
   assert.equal(r.overCap, 0, 'never past a cap'); assert.ok(r.maxWave > 0);
@@ -77,11 +78,11 @@ for (const [act, travel] of [['stand', 0], ['attack', 0], ['dodge', 0], ['walk',
 });
 
 test('Frenzied, standing and running section after section: the same', () => {
-  for (const travel of [0, 6]) { const r = play(wild('frenzied'), 60, 'stand', travel); assert.ok(r.maxSpawnGap <= SPAWN_GAP && r.maxKillGap <= KILL_GAP && r.overCap === 0, JSON.stringify(r)); }
+  for (const travel of [0, 6]) { const r = play(wild('frenzied'), 60, 'stand', travel); if (process.env.FRAC_REPORT) console.log('frenzied', travel, JSON.stringify(r)); assert.ok(r.maxSpawnGap <= SPAWN_GAP && r.maxKillGap <= KILL_GAP && r.overCap === 0, JSON.stringify(r)); }
 });
 
 test('in a dungeon, standing and dodging: the same, under the dungeon\'s caps', () => {
-  for (const act of ['stand', 'dodge']) { const r = play(dungeon('fractured'), 150, act); assert.ok(r.maxSpawnGap <= SPAWN_GAP && r.maxKillGap <= KILL_GAP && r.overCap === 0, `${act}: ${JSON.stringify(r)}`); assert.equal(r.seals, 1, `${act}: sealed`); }
+  for (const act of ['stand', 'dodge']) { const r = play(dungeon('fractured'), 150, act); if (process.env.FRAC_REPORT) console.log('dungeon', act, JSON.stringify(r)); assert.ok(r.maxSpawnGap <= SPAWN_GAP && r.maxKillGap <= KILL_GAP && r.overCap === 0, `${act}: ${JSON.stringify(r)}`); assert.equal(r.seals, 1, `${act}: sealed`); }
 });
 
 // The causes, one by one.
