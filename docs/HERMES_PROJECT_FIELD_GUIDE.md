@@ -16,6 +16,13 @@ Tim (2027-01-01): get everything on the shared warning system so monsters are co
 
 **BOUNDARY:** No attack's timing changes: every wind-up and lead is its data value (the Rendhorn's is its shipped value); no hit test reads warning geometry. No generator change; saves stay additive at schema 14, old pools rebuilt empty. Beams, lasers, blinks, tethers, the angels', the Void Walker's and the Crystal's reach keep their own art. Not yet migrated: the Stalker, Astral Worm, Listener, Watcher, sea bosses and dungeon traps. Not checked on a device.
 
+## Release 1568 — Relic upgrades for both presets
+
+Tim (2027-01-01): relic notices and auto-salvage should count both presets ("I would love a better salvage blade"); the auto-salvage rules apply to both presets, so one click covers the weapons and tools of both.
+
+**CODE:** `build-presets.ts` `presetUpgradeFor(save, q)` is the one upgrade check, through `presetSlotPiece(save, i, slot)`: the preset in use has what is equipped; the other has its `presetGear` weapon or tool, else the shared equipped piece; armour and charms are always shared. If the preset in use has nothing in the slot it returns `{ preset, active: true, slot, empty: true }` (Tim, 2027-01-01: an empty worn slot counts); otherwise `{ preset, active, slot }` for the first preset whose piece `q` beats by power (the preset in use first), or null. `game.ts` `autoSalvageWhy` calls it for the slot rule (the same-kind rule stays); `relic-drops.ts` `relicUpgradeForPresets` wraps it for `relicDropOnKill` and `relicTierDropOnKill`; `relicUpgradeTail` picks `RELIC_NOTICE.upgradeTail`, `emptyTail` or `presetTail(n, slotWords[slot])`. Drops return `upgrade` and `upgradeFor`. The Pack's "Keep upgrades" hint says so. Test: `tests/relic-presets.test.ts`.
+
+**BOUNDARY:** An empty worn slot is an upgrade; the other preset's empty held weapon or tool slot shares the worn piece, so an unconfigured preset makes nothing an upgrade. The banner and Keep upgrades read the same function, checked over 72 cases. `packBestOfKind` (the full-pack keep) is unchanged. No save change, no generation change.
 ## Release 1567 — Shift skip, kill-scene pacing, scenes held on background
 
 **CODE:**
