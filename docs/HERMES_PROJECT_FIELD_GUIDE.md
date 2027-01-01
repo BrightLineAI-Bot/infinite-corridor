@@ -8,6 +8,14 @@ Operator decision 2026-10-11: Test Bot makes all code changes through approved c
 
 
 
+## Unreleased — Shared warnings, stage 2
+
+Tim (2027-01-01): get everything on the shared warning system so monsters are consistent and reliable, keeping the game modular so each piece can be tested in its own module.
+
+**CODE:** The contract is split into three self-contained modules. `beast-tells.ts` (contract, pool and covering geometry; imports nothing): new rows `octopus`, `skyWhale`, `lumenLynx`, `lemur`, `bruiser` and the scratch row `pack`; severity `minor`; styles `minorLine`, `shotBands`; `src` on the record; `layTell` takes an `o.sev` override. `beast-tells-draw.ts` (imports only the contract): `drawBeastTells`, `drawTell`, `drawWarnAt` (a warning circle in pixels), `shotLanePaint`, `SHOT_BANDS`. `tells-minor.ts` (imports only the contract): `teleTells` reads a pack `s.tele` (arc, cone, rect, lane, circle, ring, tendrils; hints `capsule`, `r0`, `sev`, `left`, `total`) and `legacyTell` legacy melee, through a fixed scratch pool of 6. The five beasts keep their own moves modules and store warnings as tell pools clamped by `beastWindup`; `monster-pack.ts` records `s.tellTotal`; `monster-render.ts` routes pack ground teles and arming circles, and `renderer.ts` legacy melee and the shot-lane paint, through the one path; the Crimson Tyrant, Doom Chaser and Briar Stag spot warnings use `drawWarnAt`. Test: `tests/beast-tells-2.test.ts`.
+
+**BOUNDARY:** Timing only rises, for world beasts (ordinary pack monsters' own timings are unchanged). No generator change; saves stay additive at schema 14, old pools rebuilt empty. Beams, lasers, blinks, tethers, the angels', the Void Walker's and the Crystal's reach keep their own art. Not yet migrated: the Stalker, Astral Worm, Listener, Watcher, sea bosses and dungeon traps. Not checked on a device.
+
 ## Release 1567 — Shift skip, kill-scene pacing, scenes held on background
 
 **CODE:**
