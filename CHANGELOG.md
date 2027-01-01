@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Unreleased: Warnings, stage 2. The Aeromantle, Thunderbelly, Lumenlynx, the lemurs and the Foundry Bailiffs, and every ordinary monster's and pack boss's ground warning, now share one look and timing rule with the stage-1 beasts: each warning is the true shape of its blow (rushes and jets as rounded lanes, the Array Pulse as a ring, pulls in pale waves, pack circles true circles), shot lanes use the same palette, and no world-beast warning is shorter than 0.62 s.
+- Unreleased: Warnings, stage 2. The Aeromantle, Thunderbelly, Lumenlynx, the lemurs and the Foundry Bailiffs, and every ordinary monster's and pack boss's ground warning, now share one look with the stage-1 beasts: each warning is the true shape of its blow (rushes and jets as rounded lanes, the Array Pulse as a ring, pulls in pale waves, pack circles true circles), and shot lanes use the same palette. Warnings change no timing (Tim: no monster is slowed): the wind-up floor is gone, and 1561's raised leads and wind-ups on the Joka, Keel, Errata, Unfolder and Gnomon are back to their earlier speed; the Rendhorn keeps exactly the timing it shipped with.
 - Release 1567.
   - **The Questing Beast / Rendhorn shift:** a single blow that takes more than half the beast's health carries it past the shift.
   - **Capture scenes at the kill** now play even with foes nearby. The once-per-dungeon and eight-section pacing still applies; only held-back MEMORY RECALLED scenes wait for a calm moment.
