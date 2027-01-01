@@ -320,3 +320,54 @@ test('the grove dungeons are open air: the Belfry\'s grove and a Grove Ascent le
   assert.equal(rendCallState(s).phase, 'fight', 'into the Belfry\'s grove with her'); assert.ok(near(g.rendAlly, g.player));
   g.map = { ...g.map, belfryGrove: null }; g.update(DT, idle, 9033); assert.equal(rendCallState(s).visiting, false, 'on into an enclosed dungeon: he is gone');
 });
+
+// ---------------------------------------------------------------- he can always fly (Tim, 2027-01-01: "he'll just fly ... even if there's any obstacles")
+import { DEEP_WATER } from '../src/landscape.ts';
+// A journey with its own copy of the section's tiles (the kept terrain is shared), a visit under way, `fix` applied to the copy first.
+function flyVisit(fix, o: any = {}) {
+  const J = journey(o); const m = J.g.map; J.g.map = { ...m, tiles: m.tiles.map((t) => ({ ...t })) }; fix(J.g); keepHer(J.g); J.s.rendCall.answerAt = 0;
+  const now = until(J.g, 1000, () => rendCallState(J.s).phase === 'fight', 10, () => keepHer(J.g)); return { ...J, now, A: J.g.rendAlly };
+}
+const tileAt = (g, x, y) => g.map.tiles[y * 32 + x];
+
+test('aloft with her: gliding, climbing or on the water he flies at her side (wings spread), and lands again on open ground with no shockwave', () => {
+  const { g, s, now: t0 } = visiting(); const A = g.rendAlly; let now = t0; const kit = g.rendCallKit(), aloft = kit.aloft; let up = false; kit.aloft = () => up || aloft();
+  try {
+    up = true; now = step(g, now, 1.5, () => keepHer(g)); assert.equal(A.flying, true, 'she glides: he takes wing'); assert.ok(A.flyK > .9, 'at her height'); assert.ok(A.rhAir >= REND_CALL.fly.hover - 1e-9 && A.rhWings >= .85, 'the flying pose');
+    g.player.x = Math.min(28, g.player.x + 6); now = step(g, now, 2, () => keepHer(g)); assert.ok(near(A, g.player), 'he keeps up with her through the air');
+    up = false; const shock0 = g.spinoShake; now = step(g, now, 3, () => keepHer(g)); assert.equal(A.flying, false, 'she lands: so does he'); assert.ok(A.flyK < .05 && A.rhAir < .05, 'settled'); assert.equal(A.shock, null, 'no shockwave'); assert.equal(g.spinoShake, shock0);
+  } finally { kit.aloft = aloft; }
+  assert.equal(rendCallState(s).phase, 'fight'); assert.ok(!g.enemies.includes(A));
+});
+
+test('up a great tree she cannot be walked to: he flies up to her on the crown', () => {
+  const s: any = freshSave(); s.seed = 'brine-77'; Object.assign(s.session, { area: 'overworld', rx: 7, ry: 9, x: 16, y: 16, activeDungeonId: null, activeDungeonLevelId: null });
+  ensureWorldBeasts(s); for (const id of Object.keys(WORLD_BEASTS)) { s.worldBeasts[id].active = null; s.worldBeasts[id].cooldown = 1e9; } s.questingBeast.cooldown = 1e9; s.rendCall = { won: true, answerAt: 0 }; ensureRendCall(s);
+  const g: any = new Game(s, 0); g.paused = false; s.session.paused = false; g.enemies = []; const kit = g.rendCallKit();
+  let now = until(g, 1000, () => rendCallState(s).phase === 'fight', 10); const A = g.rendAlly;
+  const spot = crownSpot(g.map); Object.assign(g.player, { x: spot.x, y: spot.y }); const her = kit.herLevel();
+  let low = null; for (let y = 2; y < 30 && !low; y++) for (let x = 2; x < 30 && !low; x++) if (kit.open(x, y) && her - kit.level(x, y) > REND_CALL.fly.ledge + 2) low = { x, y };
+  assert.ok(low, 'ground far below the crown'); A.x = low.x; A.y = low.y; now = step(g, now, 4);
+  assert.equal(A.flying, true, 'she is up the tree: he flies'); assert.ok(near(A, g.player), 'beside her up there');
+});
+
+test('over water with a foe near, he fights it from the air, never landing, his blows as heavy as on land; no lava on the water', () => {
+  let foe = null;
+  const { g, p, A, now: t0 } = flyVisit((g) => { const p = g.player; p.x = 8; p.y = 16; for (let y = 4; y < 29; y++) for (let x = 11; x < 29; x++) Object.assign(tileAt(g, x, y), { kind: DEEP_WATER[0], blocked: false, elev: 0 }); }, { foes: true });
+  let now = t0; foe = g.enemies.find((e) => !e.dead && !e.worldBeast); assert.ok(foe); g.enemies = [foe]; A.x = 14; A.y = 16;
+  const park = () => { keepHer(g); p.x = 8; p.y = 16; foe.x = 13.5; foe.y = 16; foe.hp = Math.max(foe.hp, 1); foe.aggro = true; foe.hitStun = 5; foe.attackCooldown = 5; };
+  assert.ok(!g.rendCallKit().open(14, 16), 'water under him'); const hp0 = (park(), foe.hp); let landed = 0, blows = 0, lava = 0;
+  const blow = g.rendCallBlow.bind(g); g.rendCallBlow = (e, amount, ...a) => { blows++; return blow(e, amount, ...a); };
+  now = step(g, now, 12, () => { park(); if (!A.flying && !g.rendCallKit().open(A.x, A.y)) landed++; for (const q of A.rhFx.lava) if (q.on) lava++; assert.ok(!A.rhRun?.move || REND_CALL.airMoves.includes(A.rhRun.move), `an air move (${A.rhRun?.move})`); });
+  assert.ok(blows > 0 && foe.hp < hp0 + 1e-9 && A.dealt > 0, 'he dealt damage from the air'); assert.equal(landed, 0, 'never stood on the water'); assert.equal(lava, 0, 'no lava laid');
+  assert.ok(!('air' in REND_CALL.fly), 'no air factor: the same damage everywhere');
+  for (const m of REND_CALL.airMoves) assert.ok(REND_CALL.moves.includes(m)); for (const m of ['rhWave', 'rhFlight', 'rhOverhead']) assert.ok(!REND_CALL.airMoves.includes(m), `${m}: needs land`);
+});
+
+test('a wall with no way round: he flies over it to her, then walks again beside her', () => {
+  const { g, p, A, now: t0 } = flyVisit((g) => { for (let y = 0; y < 32; y++) Object.assign(tileAt(g, 14, y), { blocked: true }); g.player.x = 18; g.player.y = 16; });
+  let now = t0; A.x = 10; A.y = 16; A.flying = false; A.flyHold = 0; A.flyK = 0; const kit = g.rendCallKit(); assert.ok(!kit.open(14, 16), 'the wall');
+  const keep = () => { keepHer(g); p.x = 18; p.y = 16; }; let flew = false;
+  now = step(g, now, 5, () => { keep(); flew ||= A.flying; }); assert.ok(flew, 'stalled at the wall: he took wing'); assert.ok(A.x > 14.5 && near(A, p), 'over it and beside her');
+  now = step(g, now, 3, keep); assert.equal(A.flying, false, 'down again on her side'); assert.ok(kit.open(A.x, A.y));
+});

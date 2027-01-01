@@ -67,6 +67,16 @@ export const REND_CALL = Object.freeze({
   // walking with her: he keeps to `heel` tiles from her (at `speed`), takes a foe within `seek` tiles of her (chosen again every `pick` s),
   // and past `leash` tiles from her he flies to her side at `fly` tiles a second
   walk: Object.freeze({ heel: 2.1, near: .6, speed: 2.6, seek: 8.5, pick: .3, leash: 11, fly: 10 }),
+  // flying with her (Tim, 2027-01-01: "if you're climbing a great tree, he'll just fly ... gliding ... over water ... any obstacles ...
+  // he'll just fly over them"): he takes wing whenever she is aloft, climbing, swimming or aboard (game.ts rendCallKit aloft), stands
+  // more than `ledge` levels above the ground under him, or the ground under him is not open; or when his walk to her side has made
+  // under `stall` of its step for `stuck` s (a wall, rocks, a gap). Aloft he flies straight to her side at `speed` tiles a second
+  // over anything, drawn at her height (renderer.ts: `ease` a second to rise or settle) and hovering `hover` up in his flying pose;
+  // once flown he keeps the air at least `hold` s, then lands again (a short settle, no shockwave) where the ground under him is open
+  // and she is back on it. In the air he fights from the air ("he'll just be attacking in the air"), his blows as heavy as ever, with
+  // `airMoves`: the sword and the fists, the pounce as a dive; never the ground wave or the moves that lay lava (no land for it).
+  fly: Object.freeze({ ledge: 1.5, stall: .25, stuck: .45, speed: 7.5, hover: 1.1, hold: .8, ease: 2.5 }),
+  airMoves: Object.freeze(["rhRake", "rhFlurry", "rhPounce", "rhCleave"]),
   // his blow: `strikes` of her reference strike (stages.ts beastThreatReference `strike`: one blow of an average full build at her points),
   // times each move's own share (rendhorn.ts REND_ATTACKS `damage`). On ordinary foes, times the region's health (so it keeps pace with what
   // she fights: game.ts rendCallPower); on a boss, an elite or a world beast, `boss` of it times the beasts' health tier at her farthest ring
@@ -187,11 +197,11 @@ function cue(game, sound, x, y) { const q = (game.stormCues ||= []); if (q.lengt
 function actorOf(game) {
   let A = game.rendAlly; if (A) return A;
   A = game.rendAlly = { id: "rend-call", kind: REND_KIND, rendAlly: true, on: false, x: 0, y: 0, hp: 1, maxHp: 1, damage: 1, aggro: false, packAttacks: REND_CALL.moves, bodyRadius: REND.radius, facingX: 1, hitFlash: 0,
-    map: null, moved: false, down: false, alpha: 1, shock: null, foe: null, pickIn: 0, sx: 0, sy: 0, lx: 0, ly: 0, dealt: 0, ...rendhornPoseDefaults() };
+    map: null, moved: false, down: false, flying: false, flyK: 0, flyHold: 0, stuck: 0, kit: null, alpha: 1, shock: null, foe: null, pickIn: 0, sx: 0, sy: 0, lx: 0, ly: 0, dealt: 0, ...rendhornPoseDefaults() };
   rendhornPools(A);
   const proxy = A.proxy = { x: 0, y: 0, hp: 0 }; // the foe he fights, as his moves read "her" (rendhorn-moves.ts)
   A.world = { dt: 0, width: 32, height: 32, player: proxy,
-    move: (e, dx, dy) => game.moveGrounded(e, dx, dy) !== false,
+    move: (e, dx, dy) => (A.flying ? flyBy(A, dx, dy) : game.moveGrounded(e, dx, dy) !== false), // aloft, over anything
     hurt: (e, amount) => strike(game, A, amount), // only ever the foe he fights (and the foes round it)
     shake: () => {}, say: () => {}, throwPlayer: () => {}, release: () => {}, held: () => false, spinoHold: () => false, moveSeen: () => {} };
   return A;
@@ -203,6 +213,8 @@ export const bigFoe = (e) => !!(e.boss || e.eliteId || e.worldBeast);
 // `amount` is his blow at the ordinary scale (A.damage × the move's share); a big foe takes it at the beasts' scale (A.bossScale) × `boss`.
 let BOSS_SCALE = 1;
 const blowOn = (e, amount) => Math.max(1, amount * (bigFoe(e) ? REND_CALL.power.boss * BOSS_SCALE : 1));
+// In the air: straight on, over walls, water and gaps, kept inside the section.
+function flyBy(A, dx, dy) { const k = A.kit, w = Number(k?.width?.()) || 32, h = Number(k?.height?.()) || 32; A.x = Math.max(.5, Math.min(w - 1.5, A.x + dx)); A.y = Math.max(.5, Math.min(h - 1.5, A.y + dy)); return true; }
 function strike(game, A, amount) {
   const f = A.foe, P = REND_CALL.power, now = game.lastUpdateNow || 0; if (!f || !callFoeOk(game, f)) return false;
   A.dealt += game.rendCallBlow?.(f, blowOn(f, amount), now) || 0;
@@ -249,18 +261,18 @@ export function tickRendCall(game, dt, now, kit) {
       else { A.map = game.map; besideHer(game, A, kit, `${save.seed}:rend-call:heel:${R.calls}:${sectionKey(game)}`); clearRendhornPools(A); resetRendhornRuntime(A); A.foe = null; A.damage = blowOf(kit); A.bossScale = bossScaleOf(kit, A.damage); R.visit.at = sectionKey(game); toFight(A, R); } }
     else { finish(game, A, R, R.visit.phase === "leave" ? null : T.stays); return null; } }
   if (A.down) A.down = false;
-  const v = R.visit, quiet = quietOf(game); v.t += dt; BOSS_SCALE = Number(A.bossScale) || 1; A.world.dt = dt; A.world.width = kit?.width?.() || 32; A.world.height = kit?.height?.() || 32;
+  const v = R.visit, quiet = quietOf(game); v.t += dt; BOSS_SCALE = Number(A.bossScale) || 1; A.kit = kit; A.world.dt = dt; A.world.width = kit?.width?.() || 32; A.world.height = kit?.height?.() || 32;
   if (A.shock) { A.shock.t += dt; if (A.shock.t >= REND_CALL.shock.time) A.shock = null; }
   if (v.phase !== "leave" && !visitPlaceOk(game)) toLeave(game, A, R); // she fell, or a scripted fight or his own kind's began: he goes
   if (v.phase === "arrive") arriveFrame(game, A, R, quiet);
-  else if (v.phase === "fight") { v.left = Math.max(0, v.left - dt); fightFrame(game, A, dt); if (v.left <= 0) toLeave(game, A, R); }
+  else if (v.phase === "fight") { v.left = Math.max(0, v.left - dt); fightFrame(game, A, dt, kit); if (v.left <= 0) toLeave(game, A, R); }
   if (v.phase === "leave" && leaveFrame(game, A, R, quiet)) { finish(game, A, R, T.gone); return null; }
   v.x = Math.round(A.x * 100) / 100; v.y = Math.round(A.y * 100) / 100; // where he stands (v.at: the section, written as he comes onto it)
   return A;
 }
 function begin(game, A, R, kit, phase, kept = null) {
   const save = game.save, p = game.player, C = REND_CALL;
-  A.on = true; A.map = game.map; A.dead = false; A.alpha = 1; A.shock = null; A.foe = null; A.pickIn = 0; A.aggro = false; A.damage = blowOf(kit); A.bossScale = bossScaleOf(kit, A.damage);
+  A.on = true; A.map = game.map; A.dead = false; A.flying = false; A.flyK = 0; A.flyHold = 0; A.stuck = 0; A.kit = kit; A.alpha = 1; A.shock = null; A.foe = null; A.pickIn = 0; A.aggro = false; A.damage = blowOf(kit); A.bossScale = bossScaleOf(kit, A.damage);
   Object.assign(A, rendhornPoseDefaults()); rendhornPools(A); resetRendhornRuntime(A); rendhornRunOf(A).gap = REND.first;
   besideHer(game, A, kit, `${save.seed}:rend-call:heel:${R.calls}`);
   if (!kept) { R.answerAt = null; R.visit = { phase: "arrive", t: 0, left: C.visit, x: A.lx, y: A.ly, at: sectionKey(game) }; }
@@ -287,22 +299,40 @@ function arriveFrame(game, A, R, quiet) {
   if (!quiet) { const now = game.lastUpdateNow || 0; game.spinoShake = { at: now, until: now + C.shock.shakeFor * 1000, power: C.shock.shake }; }
   game.message = C.text.landed; (game.questNotices ||= []).push({ title: REND_NAME.toUpperCase(), detail: C.text.landed, kind: "rendhorn" });
 }
-function fightFrame(game, A, dt) {
-  const W = REND_CALL.walk, p = game.player, P = A.proxy, town = !!game.map?.settlement;
+// Whether he must take wing now (REND_CALL.fly): she aloft, climbing, swimming or aboard; she above him by more than a ledge; the ground
+// under him not open; a walk stalled; or the air kept for its hold. A foe on open ground at his level while she is up high he meets on
+// foot (he lands to it); anywhere else he fights it from the air.
+function wantsAir(A, kit, f, dt) {
+  const F = REND_CALL.fly; A.flyHold = Math.max(0, (Number(A.flyHold) || 0) - dt);
+  if (A.flyHold > 0 || (kit?.open && !kit.open(A.x, A.y))) return true;
+  const up = !!kit?.aloft?.() || (kit?.level && kit?.herLevel ? kit.herLevel() - kit.level(A.x, A.y) > F.ledge : false);
+  if (!up) return false;
+  return !(f && !A.flying && (!kit?.open || kit.open(f.x, f.y)) && !(kit?.level && Math.abs(kit.level(f.x, f.y) - kit.level(A.x, A.y)) > F.ledge));
+}
+function fightFrame(game, A, dt, kit = null) {
+  const W = REND_CALL.walk, F = REND_CALL.fly, p = game.player, P = A.proxy, town = !!game.map?.settlement;
   A.pickIn -= dt; if (A.pickIn <= 0 || !callFoeOk(game, A.foe)) { A.foe = town ? null : pickFoe(game); A.pickIn = W.pick; }
   const f = A.foe; if (f) { P.x = f.x; P.y = f.y; P.hp = 1; } else { P.x = p.x; P.y = p.y; P.hp = 0; }
   A.aggro = !!f; A.dead = false;
+  const air = wantsAir(A, kit, f, dt);
+  if (air !== A.flying) { A.flying = air; A.stuck = 0; if (air) { A.flyHold = Math.max(A.flyHold, F.hold); const m = rendhornRunOf(A).move; if (m && !REND_CALL.airMoves.includes(m)) resetRendhornRuntime(A); } } // a ground move in hand is dropped as he takes off
+  A.packAttacks = A.flying ? REND_CALL.airMoves : REND_CALL.moves;
+  A.flyK = A.flying ? Math.min(1, (Number(A.flyK) || 0) + dt * F.ease) : Math.max(0, (Number(A.flyK) || 0) - dt * F.ease);
   const busy = !town && !!rendhornRunOf(A).move, dx = p.x - A.x, dy = p.y - A.y, far = Math.sqrt(dx * dx + dy * dy);
   if (far > W.leash && !busy) { // too far from her: up and over to her side
     const go = Math.min(far - W.heel, W.fly * dt); A.x += dx / far * go; A.y += dy / far * go; A.rhYaw = Math.atan2(dy, dx); A.rhWings = Math.min(1, (Number(A.rhWings) || 0) + dt * 4); A.rhAir = Math.min(1.2, (Number(A.rhAir) || 0) + dt * 3); A.rhWalk = 0; A.facingX = dx < 0 ? -1 : 1; return; }
   if (!town) rendhornFrame(A, null, A.world); // in a town he only walks: no move, no pool, nothing to strike
   else { A.rhAir = Math.max(0, (Number(A.rhAir) || 0) - dt * 3); A.rhWings = Math.max(0, (Number(A.rhWings) || 0) - dt * 2); }
+  if (A.flying) { A.rhAir = Math.max(Number(A.rhAir) || 0, F.hover * (f ? .6 : 1)); A.rhWings = Math.max(Number(A.rhWings) || 0, .85); A.rhWalk = 0; } // aloft: wings spread, beating
   if (f || busy) return;
-  // no foe: a walk to her side (the side he is on: east or west of her, never trailing between her and the camera)
+  // no foe: to her side (the side he is on: east or west of her, never trailing between her and the camera); on foot, or aloft over anything
   const hx = p.x + (A.x >= p.x ? W.heel : -W.heel), hy = p.y, ex = hx - A.x, ey = hy - A.y, gap = Math.sqrt(ex * ex + ey * ey);
-  if (gap > W.near) { const go = Math.min(gap, W.speed * (far > W.heel * 2 ? 1.6 : 1) * dt), x0 = A.x, y0 = A.y;
-    A.rhYaw = turnToward(A.rhYaw, Math.atan2(ey, ex), dt * 6); A.world.move(A, ex / gap * go, ey / gap * go); const mx = A.x - x0, my = A.y - y0; A.rhGait = ((Number(A.rhGait) || 0) + Math.sqrt(mx * mx + my * my) / REND.walk.stride) % 4096; A.rhWalk = Math.min(1, (Number(A.rhWalk) || 0) + dt * 5); }
-  else { A.rhYaw = turnToward(A.rhYaw, Math.atan2(dy, dx), dt * 2); A.rhWalk = Math.max(0, (Number(A.rhWalk) || 0) - dt * 4); }
+  if (gap > W.near) { const go = Math.min(gap, (A.flying ? F.speed : W.speed * (far > W.heel * 2 ? 1.6 : 1)) * dt), x0 = A.x, y0 = A.y;
+    A.rhYaw = turnToward(A.rhYaw, Math.atan2(ey, ex), dt * 6); A.world.move(A, ex / gap * go, ey / gap * go); const mx = A.x - x0, my = A.y - y0, moved = Math.sqrt(mx * mx + my * my);
+    if (!A.flying) { A.rhGait = ((Number(A.rhGait) || 0) + moved / REND.walk.stride) % 4096; A.rhWalk = Math.min(1, (Number(A.rhWalk) || 0) + dt * 5);
+      A.stuck = moved < go * F.stall ? (Number(A.stuck) || 0) + dt : 0; if (A.stuck >= F.stuck) { A.flyHold = F.hold; A.stuck = 0; } } } // a wall, rocks or a gap: over it
+  else { A.rhYaw = turnToward(A.rhYaw, Math.atan2(dy, dx), dt * 2); A.rhWalk = Math.max(0, (Number(A.rhWalk) || 0) - dt * 4); A.stuck = 0; }
+  if (!A.flying && !town) A.rhAir = Math.max(0, (Number(A.rhAir) || 0) - dt * 3); // a short settle as he lands, no shockwave
   A.facingX = Math.cos(A.rhYaw) < 0 ? -1 : 1;
 }
 function turnToward(a, b, st) { const from = Number.isFinite(a) ? a : b; let d = b - from; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2; return from + Math.max(-st, Math.min(st, d)); }
@@ -320,7 +350,7 @@ function leaveFrame(game, A, R, quiet) {
 }
 // The visit over (flown off, or ended where he would not go): the horn's cold time from now.
 function finish(game, A, R, message) { R.visit = null; R.readyAt = num(game.save.playSeconds) + REND_CALL.cooldown; endActor(A); if (message) game.message = message; }
-function endActor(A) { A.moved = false; A.down = false; A.on = false; A.foe = null; A.aggro = false; A.shock = null; A.proxy.hp = 0; clearRendhornPools(A); resetRendhornRuntime(A); A.map = null; }
+function endActor(A) { A.moved = false; A.down = false; A.flying = false; A.flyK = 0; A.flyHold = 0; A.stuck = 0; A.packAttacks = REND_CALL.moves; A.on = false; A.foe = null; A.aggro = false; A.shock = null; A.proxy.hp = 0; clearRendhornPools(A); resetRendhornRuntime(A); A.map = null; }
 
 // She is down: he stands still beside where she fell (his move in hand dropped, his pools emptied once), fights nothing, counts nothing.
 function holdStill(A) { if (A.down) return; A.down = true; A.foe = null; A.aggro = false; A.proxy.hp = 0; A.shock = null; resetRendhornRuntime(A); }

@@ -4246,7 +4246,10 @@ export function render(ctx, g, w, h, now) {
   { const cd = compassDraws(ctx, g, s, now, closeViewCapturing()); for (let i = 0; i < cd.length; i++) draws.push(cd[i]); } // the Architect's Compass's blocks, spires and worm, in depth with the actors (architects-compass-view.ts)
   { const wd = wallWorkDraws(ctx, g, s, now, closeViewCapturing()); for (let i = 0; i < wd.length; i++) draws.push(wd[i]); } // the Wallwright's boxes' crowns, on their tops in Close View (wallwright-render.ts)
   { const sb = g.stegoBaitHere?.(); if (sb && visibleInCamera(sb, l, t, r, b, 2)) draws.push({ x: sb.x, y: sb.y, fn: () => drawStegoBait(ctx, sb, s, now) }); } // the Stego Bait laid down (Close View shows it as a card)
-  { const A = rendCallShown(g); if (A && visibleInCamera(A, l, t, r, b, 4)) draws.push({ x: A.x, y: A.y + .001, fn: () => { const ga = ctx.globalAlpha; ctx.globalAlpha = ga * Math.max(0, Math.min(1, A.alpha)); drawRendhorn(ctx, A, s, now, 0, 0, g.presentation); ctx.globalAlpha = ga; } }); } // the Shatterstar's Rendhorn, in depth with the actors (Close View shows it as a card, as the hunted one's)
+  let rendHerRaise = 0; // set once her own drawing is placed (below), read when his is drawn
+  { const A = rendCallShown(g); if (A && visibleInCamera(A, l, t, r, b, 4 + Math.ceil(groundLift(A.x, A.y)) + (A.flyK > 0 ? 60 : 0) /* drawn lifted: up a tree's crown, or aloft at her height */)) draws.push({ x: A.x, y: A.y + .001,
+    get lift() { const k = Math.max(0, Math.min(1, Number(A.flyK) || 0)); return k > 0 ? k * (rendHerRaise - groundLift(A.x, A.y)) : 0; }, get inSky() { return A.flyK > .5; }, // aloft (rendhorn-call.ts REND_CALL.fly): at her drawn height, flyK easing him up and down; the ground's lift the loop's own
+    fn: () => { const ga = ctx.globalAlpha; ctx.globalAlpha = ga * Math.max(0, Math.min(1, A.alpha)); drawRendhorn(ctx, A, s, now, 0, 0, g.presentation); ctx.globalAlpha = ga; } }); } // the Shatterstar's Rendhorn, in depth with the actors (Close View shows it as a card, as the hunted one's)
   for (const e of g.enemies)
     if (!e.dead && !e.gloomVeil /* the Gloomvast's Dark: its cold lights are drawn over the darkness, below */ && shownInDungeon(g,e) && visibleInCamera(e,l,t,r,b,closeViewCapturing() && closeViewSectionBeast(e) ? CLOSE_VIEW_BEAST_SIGHT.pad : e.kind === "psychicCrystal" || e.kind === "lightningGiant" ? 5 : 2))
       { const cvLevel = closeViewCapturing() ? closeViewCreatureSight(g, e) : -1, seenNow = cvLevel >= 0 ? cvLevel === 2 : creatureInSight(g, e), sightFade = cvLevel >= 0 ? closeViewSightFade(g, e, seenNow) : seenNow ? 1 : 0; // the polish pass (close-view.ts): Close View's sight parity with the room drawn, and its fade in and out
@@ -4557,6 +4560,8 @@ export function render(ctx, g, w, h, now) {
       }
     },
   };
+  rendHerRaise = groundLift(p.x, p.y) + (Number(playerDraw.lift) || 0); // her drawn height, for the Shatterstar's Rendhorn flying beside her
+
   // Release 631: the giant tree's dressing, sorted with the actors at the crown's foot: a broad trunk under the crown, vines
   // hanging from its rim, and a fringe of leaves overhanging the crown's edges (never over the crown itself, so whoever stands
   // there stays in view). A few dozen shapes, only while the tree is in view.

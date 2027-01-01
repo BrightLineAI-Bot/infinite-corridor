@@ -13613,7 +13613,10 @@ export class Game {
     this.astralPlayerHit(e, actual); return actual;
   }
   rendCallPower() { const q = immersionThreat(this.save, this.rx, this.ry), o = ordinaryThreat(ordinaryRing(q)); return REND_CALL.power.strikes * beastThreatReference(statPointTotal(this.save)).strike * (Number(q.hpMultiplier) || 1) * (Number(o.hp) || 1); }
-  rendCallKit() { const g = this; return (this._rendCallKit ||= { open: (x, y) => footprintOpen(g.map, mapWidth(g.map, g.area), x, y) && !footprintHazard(g.map, mapWidth(g.map, g.area), x, y), width: () => mapWidth(g.map, g.area), height: () => mapHeight(g.map, g.area), power: () => g.rendCallPower(), bossPower: () => g.rendCallBossPower() }); }
+  rendCallKit() { const g = this; return (this._rendCallKit ||= { open: (x, y) => footprintOpen(g.map, mapWidth(g.map, g.area), x, y) && !footprintHazard(g.map, mapWidth(g.map, g.area), x, y), width: () => mapWidth(g.map, g.area), height: () => mapHeight(g.map, g.area), power: () => g.rendCallPower(), bossPower: () => g.rendCallBossPower(),
+    // his flight with her (rendhorn-call.ts REND_CALL.fly): she off her feet (a glide, a fall, the drone's lift, a climb or a hold on a wall, the water, a skiff, a traversal, a hop in the trees, a great tree's canopy), her level and the ground's
+    aloft: () => !!(g.glide || g.fall || g.droneLift || g.wallCling || g.wallKick || g.swimming || aboard(g.save) || g.traversal || g.heraldFlight || g.skyAir != null || g.standingDeck?.() || g.onCanopyLayer?.()),
+    herLevel: () => Number(g.playerLevel()) || 0, level: (x, y) => Number(g.elevationHere(x, y)) || 0 }); }
   rendCallBossPower() { return REND_CALL.power.strikes * beastThreatReference(statPointTotal(this.save)).strike * beastHealthTier(reachRing(this.save, this.rx, this.ry)); }
   remainsBlow(e, amount, now, stun = 0, x = e.x + .5, y = e.y + .45, knock = 0) { return this.artBlow(e, amount, now, stun, x, y, knock); }
   corpseScale(e) { return this.censer ? censerCorpseScale(this, e) : 1; } // the Censer's Incense: corpse damage only
