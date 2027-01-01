@@ -1,23 +1,28 @@
 // The Elderthorn in the Standard View (Close View shows this drawing on its card, as the Rendhorn's): a walking tree of bark, root and rot,
 // posed in its own space (f forward, r right, z up, in tiles), turned to its facing and projected standing up (its height straight up the
-// screen, its depth tilted down at ELDER_LOOK.tilt), drawn back to front: so a turn shows its chest and hollow heart, its flank, its back
-// (the heartwood hidden, the bark's cords and the rot behind) in turn, each drawn, never a flat card flipped. From its pose contract only
-// (elderthorn-moves.ts; never timing).
+// screen, its depth tilted down at ELDER_LOOK.tilt), drawn back to front: so a turn shows its chest and its split heartwood, its flank, its
+// back (the heartwood hidden, the bark's spiral ridges running on round it) in turn, each drawn, never a flat card flipped. From its pose
+// contract only (elderthorn-moves.ts; never timing).
 //
-// One body (art bible, lesson 1): the legs, trunk and head are ONE silhouette (one outline drawn behind every part, the fills over it, so
-// no line runs between parts); the arms root into the shoulders, tapering chains of root with round joint caps, shaded by the same ramp.
-// Light: a cool moonlit key from the upper left (the lit planes warm umber), violet-black shadow planes, a warm sap-light rim on the edges
-// facing its own heartwood, and a lit rim only on the edges that face the key (never a pale outline all round). Texture only where light
-// falls: long bark cords, moss on the lit shoulders, shelf fungus and rot in the shadow. The crown is half dead (grey, bare, twisted) and
-// half in leaf, the leaves the season's colour. Its husk (Root Passage) is the same body in ash-grey, sagging, shedding and crumbling
-// away; it grows out of the ground (etRise) with soil bursting round it.
+// Pass 2 (Tim, 2027-01-01: "green balls on sticks, flat vertical planks, black sticks, a flat cut-out"; the bar is the Rendhorn's finish):
+// one sculpted body, never parts. The trunk is ONE lofted shape (flared over the root-legs, a narrower waist, the massive chest and
+// shoulders, hunched forward into the brow), its bark twisting in ridges that spiral round it (each ridge a groove and a lit lip, bunching
+// at the edges as the form turns away), knots and burls on it. The root-legs are tapering chains that splay at the foot into gripping
+// root-toes sunk in the ground; the long arms are knotted chains ending in root-fingers that drag. One silhouette outline behind every part
+// (ink, shifted away from the light, so no line runs between parts); each part shaded as one from the bark's ramp (the lit side, the shadow
+// side stepped back from the light, a cool moss rim on the shadow edge, a lit band down its length). The crown: living and dead limbs
+// interwoven, each one tapering 3D chain that forks, so it turns with the body; the living carry ragged leaf masses painted as clumped
+// foliage (a shadowed mass, lit clumps toward the key, leaf flecks on the lit edge, gaps of dark), the dead hang with moss. A face is only
+// suggested: two hollow eye-knots under a heavy brow, glowing faintly, a split of a mouth; and the heartwood's sap-light spills from the
+// split in its chest over the bark. Its husk (Root Passage) is the same silhouette in ash-grey, cracking, its crown crumbling, pieces
+// falling, sinking; it grows out of the ground (etRise: rising through the soil line, never squashed) with soil bursting round it.
 //
 // On the ground (drawElderthornGround): every warning before a blow as beast tells (beast-tells.ts drawBeastTells, the one drawing path),
 // the brambles' lanes erupting, the grove's trees growing and bursting, fruit arcing, bomblets, the tangles (growing, standing, withering,
 // glowing before a blast), the cage's ring of roots, the season over the field (snow and frost, heat haze, falling leaves and gusts, spring
-// trees and their glowing fruit), the bursts. Drawing only; nothing feeds back. Colours are ELDER_ART's (alpha by globalAlpha); the pose's
-// points are preallocated arrays written each draw; nothing is allocated per frame. Reduced motion or safe mode (`quiet`): nothing moves
-// with the clock (no sway, no swarm wheel, no falling leaves); the figure holds its pose.
+// trees and their glowing fruit), the bursts. Drawing only; nothing feeds back. Colours are ELDER_ART's and ELDER_LOOK's (alpha by
+// globalAlpha); the pose's points are preallocated arrays written each draw; nothing is allocated per frame. Reduced motion or safe mode
+// (`quiet`): nothing moves with the clock (no sway, no swarm, no falling leaves); the figure holds its pose.
 import { drawBeastTells } from "./beast-tells-draw.ts";
 import { ELDER, ELDER_VIEW, ELDER_ART, ELDER_SEASONS, isElderthorn } from "./elderthorn.ts";
 
@@ -27,269 +32,369 @@ const lerp = (a, b, k) => a + (b - a) * k;
 const f_ = Object.freeze;
 export const ELDER_LOOK = f_({
   tilt: .36, // depth's share of the screen's height
-  outline: .055, // the one silhouette's ink (tiles)
-  hipZ: 1.45, chestZ: 3, shoulderZ: 3.6, headZ: 4.2, // the trunk's heights (tiles)
-  // the trunk's half-widths at NZ heights from the ground (the legs split below `split`), a gnarl (smooth, low-frequency) on each edge
-  widths: f_([.62, .5, .46, .5, .56, .6, .66, .72, .78, .76, .66, .52, .4, .3]), split: 3, gnarl: f_([0, .04, -.03, .05, -.02, .03, -.04, .02, .05, -.03, .02, -.02, .03, 0]),
-  leg: .26, // a leg's half-width at the hip (tapering to the foot)
-  arm: f_({ shoulder: .27, elbow: .19, wrist: .13, fingers: 5, finger: .075 }),
-  heart: f_({ z: 2.55, h: .78, w: .3, front: .45 }), // the hollow heartwood: its centre height, half-height, half-width, how far forward
-  eyes: f_({ z: 4.12, gap: .17, r: .07 }),
-  rim: "#d9b37a", rimSap: "#ffcf7a", keyRim: "#b89a78",
+  // the screen light (from the upper left): the rim's sliver, the shadow side's share, the lit band (offset, width), the silhouette (tiles)
+  // and its shift away from the light, the rim's strength near and far
+  light: f_({ x: -.6, y: -.8, rim: .02, shade: .5, lit: .32, litW: .38, sil: .032, silShift: .8, rimA: .5, rimFar: .18 }),
+  // the trunk lofted through levels [height, half-width (r), half-depth (f), forward]: the fork over the legs, the hips' flare, the waist,
+  // the ribs, the chest, the shoulders, the hunch, the brow, the crown's root
+  trunk: f_([f_([1.0, .56, .46, 0]), f_([1.45, .64, .5, -.02]), f_([1.95, .54, .46, 0]), f_([2.5, .66, .52, .03]), f_([3.02, .9, .58, .06]), f_([3.42, 1.0, .6, .08]), f_([3.84, .8, .54, .17]), f_([4.16, .56, .44, .22]), f_([4.42, .3, .3, .18])]),
+  gnarl: f_([f_([.03, -.04]), f_([-.05, .05]), f_([.05, -.03]), f_([-.04, .06]), f_([.05, -.05]), f_([-.03, .04]), f_([.05, .05]), f_([-.03, -.03]), f_([0, 0])]), // each level's left and right edge nudged (tiles)
+  twist: .62, ridges: 15, wob: .16, // the bark's ridges spiral round it: radians per tile of height, how many round, their wander
+  knots: f_([f_([.85, 2.15, .1]), f_([-1.15, 3.1, .09]), f_([2.5, 1.7, .1]), f_([-2.35, 2.6, .1]), f_([3.5, 3.3, .08]), f_([-.35, 1.55, .08])]), // [angle round (0 its front), height, size]
+  hip: f_({ r: .36, z: 1.4 }),
+  // a root-leg: half-widths at hip, knee, ankle; the knee and ankle [forward, out, up]; the bellies (thigh, shin)
+  leg: f_({ w: f_([.36, .23, .25]), knee: f_([.12, .68, .84]), ankle: f_([0, .72, .24]), belly: f_([1.04, 1.1]), step: .42, lift: .3 }),
+  toes: f_([f_([-.45, .78, .13]), f_([.2, .9, .12]), f_([.8, .86, .13]), f_([1.4, .72, .11]), f_([2.5, .58, .1])]), // the root-toes: [angle (0 forward, + outward), length, width]
+  shoulder: f_({ r: .92, z: 3.36 }),
+  // an arm: half-widths at shoulder, elbow, wrist; elbow and wrist [forward, out, up]; the elbow's burl; the bellies (upper, fore)
+  arm: f_({ w: f_([.24, .16, .11]), elbow: f_([.2, 1.3, 2.32]), wrist: f_([.42, 1.24, 1.1]), burl: 1.32, belly: f_([1.2, 1.28]) }),
+  fingers: f_([f_([-.7, .56, .055]), f_([-.32, .64, .06]), f_([.05, .68, .065]), f_([.42, .62, .058]), f_([.8, .5, .05])]), // root-fingers: [spread, length, width]
+  face: f_({ z: 3.96, ang: .34, r: .11, mouth: 3.6 }), // the eye-knots: height, angle round from the front, size; the mouth's height
+  heart: f_({ z: 2.7, h: .5, ang: .2 }), // the split: its centre height, half-height, half-width (angle round)
+  // the crown's limbs: [angle round the trunk (0 front), base height, growth direction (0 forward, + right), rise (rad), length, kind (0
+  // living, 1 dead, 2 dead and hung with moss), width]
+  crown: f_([f_([1.5, 4.0, 1.62, .7, 2.3, 0, .15]), f_([-1.5, 4.05, -1.7, .82, 2.05, 2, .14]), f_([.55, 4.25, .6, 1.12, 1.85, 0, .12]), f_([-.6, 4.25, -.62, 1.18, 1.95, 1, .12]),
+    f_([2.55, 4.15, 2.45, .98, 1.95, 0, .12]), f_([-2.6, 4.1, -2.4, .98, 1.85, 2, .12]), f_([0, 4.36, .15, 1.42, 1.65, 0, .11]), f_([1.57, 3.42, 1.42, .42, 1.5, 1, .12]), f_([-1.57, 3.42, -1.5, .48, 1.45, 2, .11])]),
+  leafR: f_([.6, .44]), // a leaf mass's radius at a limb's tip and at its fork's tip (tiles)
+  // a leaf mass's clumps [x, y (radii), size] and the ragged edge of each (a radius share per point round it)
+  lobes: f_([f_([0, -.55, .4]), f_([-.46, -.36, .38]), f_([.46, -.4, .38]), f_([-.2, -.12, .4]), f_([.24, -.14, .38]), f_([-.78, .04, .34]), f_([.78, 0, .34]), f_([-.36, .14, .4]), f_([.34, .1, .4]), f_([0, .36, .36]), f_([-.58, .44, .28]), f_([.54, .42, .28]), f_([.08, .68, .22]), f_([-.24, .74, .16])]),
+  jag: f_([1, .7, .96, .74, 1.04, .68, .92, .76, 1, .72, .9, .7, 1.02]), // a clump's serrated edge (leaf tips and gaps)
+  bark: f_(["#b88e60", "#8f6843", "#6a4b34", "#4a3529", "#2f2127", "#1a131d"]), // its bark's ramp, lit (warm umber) to deep (violet): ELDER_ART.bark a step lighter, so the lit planes read
+  colours: f_({ rim: "#7fb296", rimFar: "#4d6f62", rimHusk: "#b7b2aa", hi: "#c49a68", leafHi: "#a8cc62", leafDeep: "#1d3222", mossHang: "#5f6e4c", mossHangLit: "#8e9c6e", flash: "#f3e6d0",
+    seasonDeep: f_({ winter: "#5e7288", summer: "#4d4220", autumn: "#5a1e16", spring: "#2f5a2c" }), snow: "#f4f8ff", crack: "#1a1620" }),
 });
-const L = ELDER_LOOK, NZ = L.widths.length;
+const L = ELDER_LOOK, LT = L.light, NT = L.trunk.length, C_ = L.colours;
 let S_ = 32, OX = 0, OY = 0, PU = 32;
-const B = { x: 0, y: 0, cf: 1, sf: 0, k: 1, sink: 0, rise: 1 };
+const B = { x: 0, y: 0, cf: 1, sf: 0, k: 1, sink: 0 };
 const PT = { x: 0, y: 0, d: 0 };
 // A body point (f forward, r right, z up) to the screen; PT.d its depth (nearer the viewer larger).
-function at(f, r, z) { const wx = B.cf * f - B.sf * r, wy = B.sf * f + B.cf * r, zz = (z - B.sink) * B.rise * V.lift; PT.x = (B.x + .5) * S_ + OX + wx * PU; PT.y = (B.y + .5) * S_ + OY + (wy * L.tilt - zz) * PU; PT.d = wy; return PT; }
+function at(f, r, z) { const wx = B.cf * f - B.sf * r, wy = B.sf * f + B.cf * r, zz = (z - B.sink) * V.lift; PT.x = (B.x + .5) * S_ + OX + wx * PU; PT.y = (B.y + .5) * S_ + OY + (wy * L.tilt - zz) * PU; PT.d = wy; return PT; }
 const ground = (x, y) => { PT.x = (x + .5) * S_ + OX; PT.y = (y + .5) * S_ + OY; return PT; };
+const J = { lean: 0, sway: 0, walk: 0, gait: 0, bob: 0, t: 0, quiet: false, fv: 1, wither: 0, season: "", husk: false, crown: 0, glow: 0, eat: 0, reach: 0 };
+// Palettes: the living bark, or the husk's ash (lit to deep).
+const PAL = { bark: L.bark, husk: f_([A.husk[0], A.husk[0], A.husk[1], A.husk[2], A.husk[3], A.husk[3]]) };
+let P = PAL.bark, RIM = C_.rim;
 
-// ---------------------------------------------------------------- the pose's points (preallocated, written each draw)
-const LX = new Float64Array(NZ), LY = new Float64Array(NZ), RX = new Float64Array(NZ), RY = new Float64Array(NZ), CX = new Float64Array(NZ), CY = new Float64Array(NZ);
-const J = { lean: 0, sway: 0, walk: 0, gait: 0, bob: 0, t: 0, quiet: false, fv: 1, back: false, near: 1, wither: 0, season: "", seasonK: 0, glow: 0, husk: false };
-// Palettes: the living bark, or the husk's ash.
-const PAL = { bark: A.bark, husk: f_([A.husk[0], A.husk[0], A.husk[1], A.husk[2], A.husk[3], A.husk[3]]) };
-let P = PAL.bark;
-function trunkPose() {
-  const zTop = L.headZ + .35;
-  for (let i = 0; i < NZ; i++) { const z = zTop * i / (NZ - 1), lean = J.lean * z * z / 14 + J.sway * z / 5 + (J.husk ? J.wither * .09 * z * z : 0), w = L.widths[i] * (1 - J.wither * .12);
-    const c = at(lean, 0, z + (i >= L.split ? J.bob : 0)), cx = c.x, cy = c.y; CX[i] = cx; CY[i] = cy; const g = L.gnarl[i] * PU;
-    LX[i] = cx - w * PU + g; LY[i] = cy; RX[i] = cx + w * PU + g * .6; RY[i] = cy; }
+// ---------------------------------------------------------------- path builders (screen space; ox, oy a shift), one winding each
+function segSub(ctx, ax, ay, bx, by, w0, w1, belly, ox, oy) { const dx = bx - ax, dy = by - ay, m = Math.sqrt(dx * dx + dy * dy) || 1, nx = -dy / m, ny = dx / m, pm = (w0 + w1) * .5 * belly * 1.05, mx = ax + dx * .45 + ox, my = ay + dy * .45 + oy;
+  ctx.moveTo(ax + ox + nx * w0, ay + oy + ny * w0); ctx.quadraticCurveTo(mx + nx * pm, my + ny * pm, bx + ox + nx * w1, by + oy + ny * w1); ctx.lineTo(bx + ox - nx * w1, by + oy - ny * w1); ctx.quadraticCurveTo(mx - nx * pm, my - ny * pm, ax + ox - nx * w0, ay + oy - ny * w0); ctx.closePath(); }
+function disc(ctx, x, y, r) { ctx.moveTo(x + r, y); ctx.arc(x, y, r, 0, TAU, true); }
+// A chain: joints (screen), half-widths (pixels), the bellies between (preallocated; written by chainAt).
+const CH = { n: 0, x: new Float64Array(16), y: new Float64Array(16), w: new Float64Array(16), b: new Float64Array(16), d: new Float64Array(16) };
+function chainAt(i, f, r, z, w, belly) { const p = at(f, r, z); CH.x[i] = p.x; CH.y[i] = p.y; CH.d[i] = p.d; CH.w[i] = w * PU; CH.b[i] = belly; CH.n = i + 1; }
+function chainPath(ctx, ox, oy) { const n = CH.n; for (let i = 0; i + 1 < n; i++) segSub(ctx, CH.x[i], CH.y[i], CH.x[i + 1], CH.y[i + 1], CH.w[i], CH.w[i + 1], CH.b[i], ox, oy); for (let i = 0; i < n; i++) disc(ctx, CH.x[i] + ox, CH.y[i] + oy, CH.w[i]); }
+// The trunk's levels this draw: centre (screen), half-width (pixels), each edge; and in its own space (forward offset, height, width, depth).
+const TX = new Float64Array(NT), TY = new Float64Array(NT), TW = new Float64Array(NT), TLx = new Float64Array(NT), TRx = new Float64Array(NT), TF = new Float64Array(NT), TZ = new Float64Array(NT), TWr = new Float64Array(NT), TDf = new Float64Array(NT);
+function trunkPath(ctx, ox, oy) { const top = NT - 1;
+  ctx.moveTo(TLx[0] + ox, TY[0] + oy);
+  for (let k = 1; k < top; k++) ctx.quadraticCurveTo(TLx[k] + ox, TY[k] + oy, (TLx[k] + TLx[k + 1]) / 2 + ox, (TY[k] + TY[k + 1]) / 2 + oy);
+  ctx.quadraticCurveTo(TLx[top] + ox, TY[top] + oy - TW[top] * .5, TX[top] + ox, TY[top] + oy - TW[top] * .9); ctx.quadraticCurveTo(TRx[top] + ox, TY[top] + oy - TW[top] * .5, (TRx[top] + TRx[top - 1]) / 2 + ox, (TY[top] + TY[top - 1]) / 2 + oy);
+  for (let k = top - 1; k >= 1; k--) ctx.quadraticCurveTo(TRx[k] + ox, TY[k] + oy, (TRx[k] + TRx[k - 1]) / 2 + ox, (TY[k] + TY[k - 1]) / 2 + oy);
+  ctx.lineTo(TRx[0] + ox, TY[0] + oy); ctx.quadraticCurveTo(TX[0] + ox, TY[0] + oy + TW[0] * .45, TLx[0] + ox, TY[0] + oy); ctx.closePath(); }
+// A point on the trunk's bark at angle `th` round (0 its front) and level-space height `kz` (a fractional level index); PT.d > 0 faces you.
+function barkAt(kf, th, inset) { const k0 = kf < 0 ? 0 : kf > NT - 2 ? NT - 2 : Math.floor(kf), a = kf - k0, f = lerp(TF[k0], TF[k0 + 1], a), z = lerp(TZ[k0], TZ[k0 + 1], a), w = lerp(TWr[k0], TWr[k0 + 1], a) * inset, d = lerp(TDf[k0], TDf[k0 + 1], a) * inset;
+  const cf = Math.cos(th), sr = Math.sin(th), p = at(f + d * cf, w * sr, z); PT.d = B.sf * cf + B.cf * sr; return p; }
+const levelOfZ = (z) => { const T = L.trunk; for (let k = 0; k < NT - 1; k++) if (z <= T[k + 1][0]) return k + clamp01((z - T[k][0]) / (T[k + 1][0] - T[k][0])); return NT - 1; };
+
+// ---------------------------------------------------------------- shading: a part is its own shape, shaded as one
+let SIL = true;
+function sil(ctx, build) { const w = Math.max(.8, PU * LT.sil), ox = -LT.x * w * LT.silShift, oy = -LT.y * w * LT.silShift; ctx.beginPath(); build(ctx, ox, oy); ctx.strokeStyle = A.ink; ctx.lineWidth = w * 2; ctx.stroke(); ctx.fillStyle = A.ink; ctx.fill(); }
+function shifted(ctx, build, r, color) { ctx.beginPath(); build(ctx, LT.x * r, LT.y * r); ctx.fillStyle = color; ctx.fill(); }
+// Fill `build` in the ramp from `base`: the rim on its shadow edge, the shadow side stepped back from the light; leaves it clipped.
+function shade(ctx, build, base, dark, far, wpx) { const r1 = Math.max(1, PU * LT.rim), ga = ctx.globalAlpha;
+  ctx.beginPath(); build(ctx, 0, 0); ctx.fillStyle = base; ctx.fill(); ctx.save(); ctx.clip();
+  ctx.fillStyle = far ? (J.husk ? RIM : C_.rimFar) : RIM; ctx.globalAlpha = ga * (far ? LT.rimFar : LT.rimA); ctx.fill(); ctx.globalAlpha = ga;
+  shifted(ctx, build, r1, dark); shifted(ctx, build, r1 + wpx * LT.shade, base); }
+// The lit band down the chain and its knots (round bumps catching the light at each joint), the bark's long grooves down it.
+function chainLight(ctx, lit, hi, groove, knots) { const n = CH.n; ctx.lineCap = "round"; ctx.strokeStyle = lit;
+  for (let i = 0; i + 1 < n; i++) { const w = (CH.w[i] + CH.w[i + 1]) / 2, o = w * LT.lit; ctx.lineWidth = Math.max(1, w * LT.litW); ctx.beginPath(); ctx.moveTo(CH.x[i] + LT.x * o, CH.y[i] + LT.y * o); ctx.lineTo(CH.x[i + 1] + LT.x * o, CH.y[i + 1] + LT.y * o); ctx.stroke(); }
+  if (groove && PU > 18) { ctx.strokeStyle = groove; ctx.lineWidth = Math.max(.8, PU * .018); ctx.beginPath();
+    for (let i = 0; i + 1 < n; i++) { const dx = CH.x[i + 1] - CH.x[i], dy = CH.y[i + 1] - CH.y[i], m = Math.sqrt(dx * dx + dy * dy) || 1, nx = -dy / m, ny = dx / m;
+      for (let s = -1; s <= 1; s += 2) { const w0 = CH.w[i] * (s < 0 ? .2 : .55), w1 = CH.w[i + 1] * (s < 0 ? .35 : .45), tw = s * (i % 2 ? 1 : -1) * .15; ctx.moveTo(CH.x[i] + nx * w0 * s, CH.y[i] + ny * w0 * s); ctx.quadraticCurveTo(CH.x[i] + dx * .5 + nx * (w0 + w1) * .5 * (s + tw), CH.y[i] + dy * .5 + ny * (w0 + w1) * .5 * (s + tw), CH.x[i + 1] + nx * w1 * s, CH.y[i + 1] + ny * w1 * s); } }
+    ctx.stroke(); }
+  if (knots && hi) { ctx.fillStyle = hi; ctx.beginPath(); for (let i = 1; i < n - 1; i++) { const r = CH.w[i] * .34; disc(ctx, CH.x[i] + LT.x * CH.w[i] * .42, CH.y[i] + LT.y * CH.w[i] * .42, Math.max(.7, r)); } ctx.fill(); }
 }
-// The one silhouette: the trunk (from its fork up to the head), closed round the top.
-function trunkPath(ctx) {
-  ctx.beginPath(); ctx.moveTo(LX[L.split], LY[L.split]);
-  for (let i = L.split + 1; i < NZ; i++) ctx.lineTo(LX[i], LY[i]);
-  const top = NZ - 1; ctx.quadraticCurveTo(CX[top], CY[top] - .45 * PU, RX[top], RY[top]);
-  for (let i = top - 1; i >= L.split; i--) ctx.lineTo(RX[i], RY[i]);
-  ctx.quadraticCurveTo(CX[L.split], CY[L.split] + .2 * PU, LX[L.split], LY[L.split]); ctx.closePath();
+
+// ---------------------------------------------------------------- the trunk
+function trunkPose() { const T = L.trunk, G = L.gnarl, wk = 1 - J.wither * .1;
+  for (let k = 0; k < NT; k++) { const q = T[k], z = q[0] + (k > 0 ? J.bob : 0), f = J.lean * z * z / 14 + J.sway * z / 5 + q[3] + (J.husk ? J.wither * .08 * z * z / 4 : 0), c = at(f, 0, z);
+    const hw = Math.sqrt((q[2] * B.cf) ** 2 + (q[1] * B.sf) ** 2) * PU * wk; TX[k] = c.x; TY[k] = c.y; TW[k] = hw; TLx[k] = c.x - hw + G[k][0] * PU; TRx[k] = c.x + hw + G[k][1] * PU; TF[k] = f; TZ[k] = z; TWr[k] = q[1] * wk; TDf[k] = q[2] * wk; } }
+// The bark: spiral ridges round the trunk (each a dark groove and a lit lip on its light side, drawn where it faces you, coloured by where
+// it lies across the form: lit, middle, shadow), batched into one path per colour.
+const RZ = 14; // samples up a ridge
+function ridges(ctx) { const n = L.ridges, top = NT - 1, tw = L.twist; ctx.lineCap = "round"; ctx.lineJoin = "round";
+  for (let band = 0; band < 3; band++) for (let pass = 0; pass < 2; pass++) { // band: 0 lit, 1 middle, 2 shadow; pass: 0 groove, 1 lip
+    if (band === 2 && pass === 1) continue;
+    ctx.strokeStyle = pass === 0 ? (band === 0 ? P[4] : P[5]) : (band === 0 ? P[0] : P[1]); ctx.lineWidth = Math.max(1, PU * (pass === 0 ? .062 : .034)); ctx.beginPath();
+    for (let r = 0; r < n; r++) { let on = false; const th0 = r * TAU / n + (r % 3) * .21;
+      for (let i = 0; i <= RZ; i++) { const kf = .25 + (top - .9) * i / RZ, z = lerp(TZ[0], TZ[top], kf / top), th = th0 + tw * z + L.wob * Math.sin(z * 2.3 + r * 1.7), p = barkAt(kf, th, 1), x = p.x + (pass ? LT.x * PU * .05 : 0), y = p.y, d = PT.d;
+        const k0 = Math.min(NT - 2, Math.floor(kf)), cx = lerp(TX[k0], TX[k0 + 1], kf - k0), hw = lerp(TW[k0], TW[k0 + 1], kf - k0) || 1, u = (p.x - cx) / hw, bd = u < -.28 ? 0 : u < .34 ? 1 : 2;
+        const vis = d > .08 && bd === band && !(pass === 1 && (r * 3 + i) % 6 === 0); // the lip breaks here and there
+        if (vis) { if (on) ctx.lineTo(x, y); else { ctx.moveTo(x, y); on = true; } } else on = false; } }
+    ctx.stroke(); }
 }
-// A leg: a root-trunk from the fork down to its foot (side: -1 left, 1 right), the foot planted by the gait.
-const FOOT = { x: 0, y: 0, lift: 0 };
-function footOf(side) { const ph = J.gait + (side > 0 ? 0 : Math.PI), step = J.walk * Math.sin(ph) * .42, lift = J.walk * Math.max(0, Math.cos(ph)) * .32; const p = at(step, side * .5, lift); FOOT.x = p.x; FOOT.y = p.y; FOOT.lift = lift; return FOOT; }
-function legPath(ctx, side) {
-  const hip = L.split, h0 = at(J.lean * 1.2 / 14 * 1.2, side * .3, L.hipZ + J.bob), hx = h0.x, hy = Math.min(h0.y, CY[hip] + .1 * PU), w = L.leg * PU;
-  const f = footOf(side), fx = f.x, fy = f.y, kx = lerp(hx, fx, .55) + side * .08 * PU, ky = lerp(hy, fy, .55);
-  ctx.beginPath(); ctx.moveTo(hx - w * 1.2, hy); ctx.quadraticCurveTo(kx - w * .9, ky, fx - w * .8, fy - .05 * PU); ctx.lineTo(fx + w * .8, fy - .05 * PU); ctx.quadraticCurveTo(kx + w * .9, ky, hx + w * 1.2, hy); ctx.closePath();
+function trunk(ctx, glow) {
+  if (SIL) { sil(ctx, trunkPath); return; }
+  const top = NT - 1, ga = ctx.globalAlpha; shade(ctx, trunkPath, P[3], P[4], false, TW[4] * 2);
+  // the key's lit plane down its left, the warm highlight over the chest and shoulders (smooth bands following the form)
+  ctx.fillStyle = P[2]; ctx.beginPath(); ctx.moveTo(TLx[0], TY[0]); for (let k = 0; k <= top; k++) ctx.lineTo(lerp(TLx[k], TX[k], .12), TY[k]); for (let k = top; k >= 0; k--) ctx.lineTo(lerp(TLx[k], TX[k], .62 + (k % 2) * .05), TY[k]); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = P[1]; ctx.beginPath(); ctx.moveTo(lerp(TLx[3], TX[3], .2), TY[3]); for (let k = 3; k <= top - 1; k++) ctx.lineTo(lerp(TLx[k], TX[k], .16), TY[k]); for (let k = top - 1; k >= 3; k--) ctx.lineTo(lerp(TLx[k], TX[k], k === 3 || k === top - 1 ? .2 : .42), TY[k]); ctx.closePath(); ctx.fill();
+  if (!J.husk) { ctx.fillStyle = C_.hi; ctx.globalAlpha = ga * .7; ctx.beginPath(); ctx.moveTo(lerp(TLx[4], TX[4], .22), TY[4]); ctx.lineTo(lerp(TLx[5], TX[5], .18), TY[5]); ctx.lineTo(lerp(TLx[6], TX[6], .26), TY[6]); ctx.lineTo(lerp(TLx[5], TX[5], .34), TY[5]); ctx.closePath(); ctx.fill(); ctx.globalAlpha = ga; }
+  // the shadow's deepest plane down the right
+  ctx.fillStyle = P[5]; ctx.beginPath(); ctx.moveTo(TRx[0], TY[0]); for (let k = 0; k <= top; k++) ctx.lineTo(lerp(TRx[k], TX[k], .14 + (k % 3) * .04), TY[k]); for (let k = top; k >= 0; k--) ctx.lineTo(TRx[k] - PU * LT.rim * 1.6, TY[k]); ctx.closePath(); ctx.fill();
+  ridges(ctx);
+  // knots: a dark eye in the bark, its lip lit on the key's side (each where it faces you)
+  for (let i = 0; i < L.knots.length; i++) { const q = L.knots[i], p = barkAt(levelOfZ(q[1]), q[0], 1), d = PT.d; if (d < .2) continue; const x = p.x, y = p.y, rx = q[2] * PU * (.35 + .65 * d), ry = q[2] * PU * 1.3;
+    ctx.fillStyle = P[4]; ctx.beginPath(); ctx.ellipse(x, y, rx * 1.5, ry * 1.35, 0, 0, TAU); ctx.fill(); ctx.fillStyle = P[5]; ctx.beginPath(); ctx.ellipse(x + rx * .15, y + ry * .1, rx, ry, 0, 0, TAU); ctx.fill();
+    ctx.strokeStyle = P[1]; ctx.lineWidth = Math.max(1, PU * .025); ctx.beginPath(); ctx.ellipse(x, y, rx * 1.3, ry * 1.2, 0, Math.PI * .95, Math.PI * 1.7); ctx.stroke(); }
+  if (J.husk) { // the husk: cracks opening as it withers, the bark splitting away
+    ctx.strokeStyle = C_.crack; ctx.lineWidth = Math.max(1, PU * .045); ctx.beginPath(); const nC = 3 + Math.floor(J.wither * 6);
+    for (let c = 0; c < nC; c++) { const k = 1 + (c * 5) % (NT - 3), u = ((c * 7) % 10) / 10, x0 = lerp(TLx[k], TRx[k], .15 + u * .7), y0 = TY[k], len = (.4 + J.wither * .8) * PU; ctx.moveTo(x0, y0); ctx.lineTo(x0 + (c % 2 ? .1 : -.12) * PU, y0 - len * .4); ctx.lineTo(x0 + (c % 2 ? -.02 : .05) * PU, y0 - len * .75); ctx.lineTo(x0 + (c % 2 ? .12 : -.08) * PU, y0 - len); } ctx.stroke();
+    ctx.restore(); return; }
+  // moss on the lit shoulders and the hunch, shelf fungus and rot in the shadow
+  ctx.fillStyle = A.moss; ctx.globalAlpha = ga * .8; ctx.beginPath(); for (let m = 0; m < 4; m++) { const k = 5 + (m % 2), x = lerp(TLx[k], TX[k], .1 + m * .12), y = TY[k] - (m % 2) * .05 * PU - .02 * PU; ctx.moveTo(x + .13 * PU, y); ctx.ellipse(x, y, (.14 - m * .015) * PU, .045 * PU, -.3, 0, TAU); } ctx.fill(); ctx.globalAlpha = ga;
+  ctx.fillStyle = A.mossLit; ctx.beginPath(); for (let m = 0; m < 2; m++) { const k = 5 + m, x = lerp(TLx[k], TX[k], .12 + m * .12) - .02 * PU, y = TY[k] - .05 * PU; ctx.moveTo(x + .06 * PU, y); ctx.ellipse(x, y, .06 * PU, .022 * PU, -.3, 0, TAU); } ctx.fill();
+  ctx.fillStyle = A.rot; ctx.globalAlpha = ga * .7; ctx.beginPath(); for (let m = 0; m < 2; m++) { const k = 2 + m * 3, x = lerp(TRx[k], TX[k], .3), y = TY[k]; ctx.moveTo(x + .1 * PU, y); ctx.ellipse(x, y, .1 * PU, .28 * PU, .15, 0, TAU); } ctx.fill(); ctx.globalAlpha = ga;
+  for (let m = 0; m < 3; m++) { const k = 1 + m * 2, x = lerp(TRx[k], TX[k], .06), y = TY[k] + .05 * PU; ctx.fillStyle = A.fungusShade; ctx.beginPath(); ctx.ellipse(x + .03 * PU, y + .03 * PU, .2 * PU, .07 * PU, .12, 0, TAU); ctx.fill(); ctx.fillStyle = A.fungus; ctx.beginPath(); ctx.ellipse(x, y, .18 * PU, .05 * PU, .12, Math.PI, TAU); ctx.fill(); }
+  if (J.fv > .02) heartwood(ctx, glow);
+  ctx.restore();
+  if (J.fv > .1) face(ctx, glow);
 }
-// The root-toes splayed on the ground round a foot.
-function toes(ctx, side, col, w) {
-  const f = footOf(side), fx = f.x, fy = f.y; ctx.strokeStyle = col; ctx.lineWidth = Math.max(1, w * PU);
-  for (let i = 0; i < 4; i++) { const a = Math.PI * (.15 + .7 * i / 3) + (side > 0 ? .1 : -.1), len = (.35 + (i % 2) * .15) * PU; ctx.beginPath(); ctx.moveTo(fx, fy); ctx.quadraticCurveTo(fx + Math.cos(a) * len * .6, fy + Math.sin(a) * len * .15 - .06 * PU, fx + Math.cos(a) * len, fy + Math.sin(a) * len * .35); ctx.stroke(); }
+// The split heartwood in its chest: jagged bark lips curling back from an almond of sap-light (amber going green, white-hot at its core),
+// the light spilling over the bark round it (rings, no gradient) and running out along the bark's thin places. Hidden when it turns away.
+const HJ = f_([1, .82, 1.05, .9, 1, .78, 1.02, .88]); // the split's ragged edge
+function heartPath(ctx, k, dz) { const H = L.heart, kc = levelOfZ(H.z + dz * H.h), n = HJ.length;
+  for (let i = 0; i <= n; i++) { const a = i / n * TAU, j = HJ[i % n], s = Math.sin(a), c = Math.cos(a), p = barkAt(levelOfZ(H.z + dz * H.h + c * H.h * k * (i % 2 ? 1 : j)), s * H.ang * k * j, 1.02); if (i) ctx.lineTo(p.x, p.y); else ctx.moveTo(p.x, p.y); }
+  ctx.closePath(); return kc; }
+function heartwood(ctx, glow) { const ga = ctx.globalAlpha, fade = clamp01(J.fv * 1.5), pulse = J.quiet ? 0 : Math.sin(J.t * 2.1) * .07, g = clamp01(.55 + glow * .45 + pulse);
+  const c = barkAt(levelOfZ(L.heart.z), 0, 1), cx = c.x, cy = c.y, R = L.heart.h * PU;
+  ctx.fillStyle = A.sap; for (let i = 4; i >= 1; i--) { ctx.globalAlpha = ga * fade * g * .06 * (5 - i); ctx.beginPath(); ctx.ellipse(cx, cy, R * (.5 + i * .34), R * (1 + i * .22), 0, 0, TAU); ctx.fill(); }
+  // light running out through the bark's thin places
+  ctx.strokeStyle = A.sapDeep; ctx.lineWidth = Math.max(1, PU * .022); ctx.globalAlpha = ga * fade * g * .8; ctx.beginPath();
+  for (let v = 0; v < 6; v++) { const s = v < 3 ? -1 : 1, q = v % 3, p0 = barkAt(levelOfZ(L.heart.z + (q - 1) * .35), s * L.heart.ang * .8, 1), x0 = p0.x, y0 = p0.y, p1 = barkAt(levelOfZ(L.heart.z + (q - 1) * .6 + .15), s * (L.heart.ang * 2.2 + q * .12), 1); ctx.moveTo(x0, y0); ctx.quadraticCurveTo((x0 + p1.x) / 2, (y0 + p1.y) / 2 - .05 * PU, p1.x, p1.y); }
+  ctx.stroke(); ctx.globalAlpha = ga * fade;
+  ctx.fillStyle = A.ink; ctx.beginPath(); heartPath(ctx, 1.22, 0); ctx.fill();
+  ctx.fillStyle = P[4]; ctx.beginPath(); heartPath(ctx, 1.08, 0); ctx.fill(); // the inner bark of the lips
+  ctx.globalAlpha = ga * fade * (.4 + g * .6); ctx.fillStyle = A.sapDeep; ctx.beginPath(); heartPath(ctx, .84, .04); ctx.fill();
+  ctx.fillStyle = A.sap; ctx.beginPath(); heartPath(ctx, .64, .08); ctx.fill(); ctx.fillStyle = A.sapGreen; ctx.beginPath(); heartPath(ctx, .42, .12); ctx.fill(); ctx.fillStyle = A.sapHot; ctx.beginPath(); heartPath(ctx, .2, .14); ctx.fill();
+  // the lips: the left lit by the key, the right's edge hot with its own light
+  ctx.globalAlpha = ga * fade; ctx.lineWidth = Math.max(1, PU * .03); ctx.strokeStyle = P[1]; ctx.beginPath(); for (let i = 0; i <= 4; i++) { const p = barkAt(levelOfZ(L.heart.z + (1 - i / 2) * L.heart.h * 1.1), -L.heart.ang * 1.2 * Math.sin(i / 4 * Math.PI), 1.03); if (i) ctx.lineTo(p.x, p.y); else ctx.moveTo(p.x, p.y); } ctx.stroke();
+  ctx.globalAlpha = ga * fade * g; ctx.strokeStyle = A.sap; ctx.beginPath(); for (let i = 0; i <= 4; i++) { const p = barkAt(levelOfZ(L.heart.z + (1 - i / 2) * L.heart.h * .95), L.heart.ang * .95 * Math.sin(i / 4 * Math.PI), 1.03); if (i) ctx.lineTo(p.x, p.y); else ctx.moveTo(p.x, p.y); } ctx.stroke();
+  ctx.globalAlpha = ga; }
+// The face, only suggested: a heavy shelf of brow across the bark, lit along its top, the deep shadow under it where two hollow eye-knots
+// sit, glowing faintly from far inside; below, a ragged split (dark until it eats, when it opens and the sap-light shows).
+function face(ctx, glow) { const F = L.face, ga = ctx.globalAlpha, kz = levelOfZ(F.z), g = (.45 + glow * .55) * (J.husk ? Math.max(0, 1 - J.wither * 2) : 1), fade = clamp01((J.fv - .1) * 1.6), r = F.r * PU;
+  ctx.globalAlpha = ga * fade;
+  // the brow's shadow band and its lit shelf (across the face, bowed down at the middle: it glowers)
+  ctx.fillStyle = P[5]; ctx.beginPath(); for (let i = 0; i <= 8; i++) { const u = i / 8 * 2 - 1, p = barkAt(kz + .12 - (1 - Math.abs(u)) * .08, u * F.ang * 1.9, 1.01); if (i) ctx.lineTo(p.x, p.y); else ctx.moveTo(p.x, p.y); }
+  for (let i = 8; i >= 0; i--) { const u = i / 8 * 2 - 1, p = barkAt(kz - .16 + Math.abs(u) * .06, u * F.ang * 1.6, 1.01); ctx.lineTo(p.x, p.y); } ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = P[1]; ctx.lineWidth = Math.max(1, PU * .04); ctx.beginPath(); for (let i = 0; i <= 8; i++) { const u = i / 8 * 2 - 1, p = barkAt(kz + .15 - (1 - Math.abs(u)) * .09, u * F.ang * 1.8, 1.02); if (PT.d < .1) continue; if (i) ctx.lineTo(p.x, p.y); else ctx.moveTo(p.x, p.y); } ctx.stroke();
+  for (let s = -1; s <= 1; s += 2) { const p = barkAt(kz - .02, s * F.ang, 1), x = p.x, y = p.y, d = PT.d; if (d < .15) continue; const rx = r * (.45 + .55 * d), tilt = s * .25;
+    ctx.globalAlpha = ga * fade; ctx.fillStyle = A.ink; ctx.beginPath(); ctx.ellipse(x, y, rx * 1.1, r * .62, tilt, 0, TAU); ctx.fill(); // the hollow
+    ctx.strokeStyle = P[3]; ctx.lineWidth = Math.max(.8, PU * .02); ctx.beginPath(); ctx.ellipse(x, y + r * .1, rx * 1.35, r * .85, tilt, Math.PI * .2, Math.PI * .8); ctx.stroke(); // the knot's lower ring
+    if (g > .02) { ctx.fillStyle = A.sap; ctx.globalAlpha = ga * fade * g * .25; ctx.beginPath(); ctx.ellipse(x, y, rx * 1.6, r * .9, tilt, 0, TAU); ctx.fill();
+      ctx.fillStyle = A.sapDeep; ctx.globalAlpha = ga * fade * g * .9; ctx.beginPath(); ctx.ellipse(x, y + r * .08, rx * .5, r * .26, tilt, 0, TAU); ctx.fill();
+      ctx.fillStyle = A.sapHot; ctx.globalAlpha = ga * fade * g; ctx.beginPath(); ctx.arc(x + s * rx * .1, y + r * .08, Math.max(.6, r * .13), 0, TAU); ctx.fill(); } }
+  // the mouth: a ragged vertical-ish split low in the face, opening as it eats
+  const open = J.eat, km = levelOfZ(F.mouth); if (open < .05) { ctx.globalAlpha = ga; return; } ctx.globalAlpha = ga * fade; ctx.fillStyle = A.ink; ctx.beginPath();
+  for (let i = 0; i <= 5; i++) { const u = i / 5 - .5, p = barkAt(km + (i % 2 ? .05 : -.03) + u * u * .3, u * .5, 1.01); if (i) ctx.lineTo(p.x, p.y); else ctx.moveTo(p.x, p.y); }
+  for (let i = 5; i >= 0; i--) { const u = i / 5 - .5, p = barkAt(km - .05 - open * .22 * (1 - 4 * u * u) + u * u * .3, u * .5, 1.01); ctx.lineTo(p.x, p.y); } ctx.closePath(); ctx.fill();
+  ctx.fillStyle = A.sapDeep; ctx.globalAlpha = ga * fade * open * .8; ctx.fill();
+  ctx.globalAlpha = ga; }
+
+// ---------------------------------------------------------------- the limbs
+// A root-leg (side -1 left, +1 right): the thigh root and the shin down to the ankle, its foot planted by the gait; the root-toes splayed
+// round the foot, gripping down into the ground.
+const FT = { f: 0, r: 0, z: 0, lift: 0 };
+function footOf(side) { const Lg = L.leg, ph = J.gait + (side > 0 ? 0 : Math.PI), step = J.walk * Math.sin(ph) * Lg.step, lift = J.walk * Math.max(0, Math.cos(ph)) * Lg.lift; FT.f = Lg.ankle[0] + step; FT.r = side * Lg.ankle[1]; FT.z = Lg.ankle[2] + lift; FT.lift = lift; }
+function legChain(side) { const Lg = L.leg; footOf(side); chainAt(0, J.lean * .15, side * L.hip.r, L.hip.z + J.bob, Lg.w[0], Lg.belly[0]); chainAt(1, (FT.f + Lg.knee[0]) * .6 + J.lean * .05, side * Lg.knee[1], Lg.knee[2] + FT.lift * .6, Lg.w[1], Lg.belly[1]); chainAt(2, FT.f, FT.r, FT.z, Lg.w[2], 1); }
+function toeChain(side, i) { const q = L.toes[i], a = q[0], df = Math.cos(a), dr = side * Math.sin(a), l = q[1], lift = FT.lift;
+  chainAt(0, FT.f + df * .08, FT.r + dr * .08, FT.z - .02, q[2] * 1.1, 1.15); chainAt(1, FT.f + df * l * .5, FT.r + dr * l * .5, .1 + lift * .6, q[2] * .7, 1); chainAt(2, FT.f + df * l, FT.r + dr * l, lift * .3 - .04, q[2] * .22, 1); }
+function leg(ctx, side, far) {
+  legChain(side); if (SIL) sil(ctx, chainPath); else { shade(ctx, chainPath, far ? P[4] : P[3], far ? P[5] : P[4], far, CH.w[1] * 2); chainLight(ctx, far ? P[3] : P[2], far ? null : P[1], far ? null : P[5], true); ctx.restore(); }
+  for (let i = 0; i < L.toes.length; i++) { toeChain(side, i); if (CH.d[2] < CH.d[0] - .35 && !SIL) { /* behind the foot: hidden */ }
+    if (SIL) sil(ctx, chainPath); else { ctx.beginPath(); chainPath(ctx, 0, 0); ctx.fillStyle = far ? P[5] : P[4]; ctx.fill(); chainLight(ctx, far ? P[4] : P[2], null, null, false); } }
 }
-// The head: a heavy burl grown into the trunk's top (drawn as part of the silhouette), its mouth-seam and two small sap-light eyes.
-function headPath(ctx) { const c = at(J.lean * L.headZ * L.headZ / 14 + .12, 0, L.headZ + J.bob), w = .5 * PU * (1 - J.wither * .1); ctx.beginPath(); ctx.ellipse(c.x, c.y, w, w * .9, 0, 0, TAU); }
-// An arm: shoulder, elbow, wrist, then root-fingers to the ground (or into it: `reach`), or unspooled into the whip (`whip` 0..1).
-const AJ = new Float64Array(8);
-function armJoints(side, reach, hang) {
-  const sh = at(J.lean * L.shoulderZ * L.shoulderZ / 14 + .05, side * .78, L.shoulderZ + J.bob - .1); AJ[0] = sh.x; AJ[1] = sh.y;
-  const swing = J.walk * Math.sin(J.gait + (side > 0 ? Math.PI : 0)) * .25, el = at(.2 + swing * .5 + reach * .4, side * (1.18 + hang), 2.2 + J.bob * .5 - reach * .3); AJ[2] = el.x; AJ[3] = el.y;
-  const wr = at(.45 + swing + reach * 1, side * (1.02 + hang), .9 - reach * .8); AJ[4] = wr.x; AJ[5] = wr.y; AJ[6] = wr.d; AJ[7] = sh.d;
+// An arm: the shoulder's burl, the elbow's knot, the wrist, then root-fingers splayed down to the ground (or driven into it: `reach`).
+const AJ = { f: 0, r: 0, z: 0 };
+function armChain(side, reach) { const Ar = L.arm, swing = J.walk * Math.sin(J.gait + (side > 0 ? Math.PI : 0)) * .25, sz = lerp(TZ[4], TZ[5], .8), kf = levelOfZ(L.shoulder.z), k0 = Math.floor(kf), sf = lerp(TF[k0], TF[k0 + 1], kf - k0);
+  chainAt(0, sf, side * L.shoulder.r, L.shoulder.z + J.bob, Ar.w[0], Ar.belly[0]);
+  chainAt(1, Ar.elbow[0] + swing * .5 + reach * .45 + J.lean * .4, side * (Ar.elbow[1] - reach * .12), Ar.elbow[2] + J.bob * .5 - reach * .35, Ar.w[1], Ar.belly[1]);
+  AJ.f = Ar.wrist[0] + swing + reach * .6 + J.lean * .5; AJ.r = side * (Ar.wrist[1] - reach * .2); AJ.z = Ar.wrist[2] - reach * .72; chainAt(2, AJ.f, AJ.r, AJ.z, Ar.w[2], 1); return sz; }
+function fingerChain(side, i, reach) { const q = L.fingers[i], a = side * .45 + q[0], df = Math.cos(a), dr = Math.sin(a), l = q[1] * (1 - reach * .35);
+  chainAt(0, AJ.f + df * .05, AJ.r + dr * .05, AJ.z - .06, q[2] * 1.3, 1.1); chainAt(1, AJ.f + df * l * .34, AJ.r + dr * l * .34, Math.max(.06, AJ.z - l * .62), q[2] * .85, 1.15); chainAt(2, AJ.f + df * l * .72, AJ.r + dr * l * .72, Math.max(0, AJ.z - l * 1.5), q[2] * .35, 1); }
+function arm(ctx, side, far, reach) {
+  armChain(side, reach); const Ar = L.arm;
+  if (SIL) sil(ctx, chainPath); else { shade(ctx, chainPath, far ? P[4] : P[3], far ? P[5] : P[4], far, CH.w[1] * 2); chainLight(ctx, far ? P[3] : P[2], far ? null : P[1], far ? null : P[5], true);
+    // the elbow's burl: a swollen knot, lit on top
+    ctx.fillStyle = far ? P[4] : P[2]; ctx.beginPath(); ctx.ellipse(CH.x[1] + LT.x * CH.w[1] * .3, CH.y[1] + LT.y * CH.w[1] * .3, CH.w[1] * .8, CH.w[1] * .6, .4, 0, TAU); ctx.fill();
+    ctx.fillStyle = far ? P[5] : P[4]; ctx.beginPath(); ctx.ellipse(CH.x[1] - LT.x * CH.w[1] * .35, CH.y[1] - LT.y * CH.w[1] * .35, CH.w[1] * .35, CH.w[1] * .25, .4, 0, TAU); ctx.fill(); ctx.restore();
+    if (!far && !J.husk) { ctx.fillStyle = A.moss; ctx.beginPath(); ctx.ellipse(CH.x[0] + LT.x * CH.w[0] * .45, CH.y[0] + LT.y * CH.w[0] * .55, CH.w[0] * .7, CH.w[0] * .28, -.3, 0, TAU); ctx.fill(); } }
+  for (let i = 0; i < L.fingers.length; i++) { fingerChain(side, i, reach); if (SIL) sil(ctx, chainPath); else { ctx.beginPath(); chainPath(ctx, 0, 0); ctx.fillStyle = far ? P[5] : P[4]; ctx.fill(); chainLight(ctx, far ? P[4] : P[2], null, null, false); } }
+  return Ar; }
+// The whip: the right arm unspooled, from the shoulder out along etWhipA to `len` tiles, a travelling wave in it: one tapering root.
+function whip(ctx, e, k, lash) {
+  const a = Number(e.etWhipA) || 0, len = (lash > .5 ? U.whip.len : U.whip.reach) * k; armChain(1, 0); const sx = CH.x[0], sy = CH.y[0], s0 = CH.w[0];
+  const ex = B.x + Math.cos(a) * len, ey = B.y + Math.sin(a) * len, end = ground(ex, ey), endX = end.x, endY = end.y - .2 * PU, mx = (sx + endX) / 2, my = Math.min(sy, endY) - (1.2 - lash) * .9 * PU, w = J.quiet ? 0 : Math.sin(J.t * 9) * .3 * PU, N = 12;
+  CH.n = N + 1; CH.x[0] = sx; CH.y[0] = sy; CH.w[0] = s0; CH.b[0] = 1;
+  for (let i = 1; i <= N; i++) { const t = i / N, u = 1 - t, wv = w * Math.sin(t * Math.PI * 2); CH.x[i] = u * u * sx + 2 * u * t * (mx + wv) + t * t * endX; CH.y[i] = u * u * sy + 2 * u * t * my + t * t * endY; CH.w[i] = (.2 - .17 * t) * PU; CH.b[i] = i % 3 === 1 ? 1.25 : 1; }
+  if (SIL) { sil(ctx, chainPath); return; }
+  shade(ctx, chainPath, P[3], P[4], false, CH.w[2] * 2); chainLight(ctx, P[2], P[1], P[5], true); ctx.restore();
+  ctx.fillStyle = A.ink; ctx.beginPath(); for (let i = 2; i < N; i += 2) { const s = i % 4 ? 1 : -1, x = CH.x[i], y = CH.y[i], r = CH.w[i]; ctx.moveTo(x - r * .4, y - s * r * .8); ctx.lineTo(x + r * .2, y - s * r * 2.2); ctx.lineTo(x + r * .5, y - s * r * .7); ctx.closePath(); } ctx.fill(); // thorns
+  const ga = ctx.globalAlpha; ctx.fillStyle = A.sap; ctx.globalAlpha = ga * (.4 + lash * .6); ctx.beginPath(); ctx.arc(endX, endY, (.08 + lash * .08) * PU, 0, TAU); ctx.fill(); ctx.globalAlpha = ga;
 }
-function limb(ctx, x0, y0, x1, y1, w0, w1, col) { const dx = x1 - x0, dy = y1 - y0, m = Math.sqrt(dx * dx + dy * dy) || 1, nx = -dy / m, ny = dx / m; ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(x0 + nx * w0, y0 + ny * w0); ctx.lineTo(x1 + nx * w1, y1 + ny * w1); const an = Math.atan2(ny, nx); ctx.arc(x1, y1, w1, an, an + Math.PI, true); ctx.lineTo(x0 - nx * w0, y0 - ny * w0); ctx.arc(x0, y0, w0, an + Math.PI, an + TAU, true); ctx.closePath(); ctx.fill(); }
-function armShape(ctx, side, reach, ink, lit) {
-  armJoints(side, reach, 0); const a = L.arm, o = ink ? L.outline * PU : 0;
-  limb(ctx, AJ[0], AJ[1], AJ[2], AJ[3], a.shoulder * PU + o, a.elbow * PU + o, ink ? A.ink : P[lit ? 2 : 3]);
-  limb(ctx, AJ[2], AJ[3], AJ[4], AJ[5], a.elbow * PU + o, a.wrist * PU + o, ink ? A.ink : P[lit ? 2 : 3]);
-  if (!ink) { ctx.globalAlpha *= .8; limb(ctx, AJ[0] - a.shoulder * PU * .35, AJ[1], AJ[2] - a.elbow * PU * .35, AJ[3], a.shoulder * PU * .4, a.elbow * PU * .35, P[lit ? 1 : 2]); ctx.globalAlpha /= .8; }
-  // the root-fingers: from the wrist, splaying down to the ground and dragging
-  const wx = AJ[4], wy = AJ[5]; ctx.strokeStyle = ink ? A.ink : P[3]; ctx.lineCap = "round";
-  for (let i = 0; i < a.fingers; i++) { const k = i / (a.fingers - 1) - .5, gx = wx + (k * .7 + side * .12) * PU, gy = wy + (.55 + Math.abs(k) * .12 - reach * .35) * PU + (1 - B.rise) * 0;
-    ctx.lineWidth = Math.max(1, (a.finger * (1.2 - Math.abs(k)) * PU) + (ink ? o * 1.6 : 0)); ctx.beginPath(); ctx.moveTo(wx, wy); ctx.quadraticCurveTo(wx + k * .25 * PU, wy + .3 * PU, gx, gy); ctx.stroke(); }
-}
-// The whip: the right arm unspooled, from the shoulder out along etWhipA to `len` tiles, a travelling wave in it.
-function whipPath(ctx, e, k, lash, ink) {
-  const a = Number(e.etWhipA) || 0, len = (lash > .5 ? U.whip.len : U.whip.reach) * k; armJoints(1, 0, 0);
-  const ex = B.x + Math.cos(a) * len, ey = B.y + Math.sin(a) * len, end = ground(ex, ey), endX = end.x, endY = end.y - .25 * PU, sx = AJ[0], sy = AJ[1];
-  const mx = (sx + endX) / 2, my = Math.min(sy, endY) - (1.2 - lash) * .9 * PU, w = J.quiet ? 0 : Math.sin(J.t * 9) * .3 * PU;
-  let px = sx, py = sy; const N = 10;
-  for (let i = 1; i <= N; i++) { const t = i / N, u = 1 - t, x = u * u * sx + 2 * u * t * (mx + w) + t * t * endX, y = u * u * sy + 2 * u * t * my + t * t * endY, w0 = (.2 - .15 * (i - 1) / N) * PU, w1 = (.2 - .15 * t) * PU;
-    limb(ctx, px, py, x, y, w0 + (ink ? L.outline * PU : 0), w1 + (ink ? L.outline * PU : 0), ink ? A.ink : (i % 3 === 0 ? P[3] : P[2])); px = x; py = y; }
-  if (!ink) { ctx.fillStyle = A.sap; ctx.globalAlpha *= .5 + lash * .5; ctx.beginPath(); ctx.arc(endX, endY, .1 * PU, 0, TAU); ctx.fill(); ctx.globalAlpha = Math.min(1, ctx.globalAlpha / (.5 + lash * .5)); }
-}
-// The crown: branches rising from the shoulders and head, each one tapering chain of three limbs bending outward, forking near the tip;
-// its left half dead (bare, grey, crooked twigs), its right in leaf. The leaf masses of every living tip are drawn together in three
-// passes (ink, shadow, light), so the canopy reads as one mass, never balls stuck on sticks. [side, base height, angle from vertical,
-// length, bend] per branch.
-const BR = f_([[-1, 3.4, -1.15, 1.8, .45], [-1, 3.75, -.7, 2, .3], [-.5, 3.95, -.3, 1.7, -.2], [.2, 4, .12, 1.85, .25], [.6, 3.9, .45, 1.9, -.2], [1, 3.7, .8, 1.95, -.35], [1, 3.35, 1.2, 1.7, -.5]]);
-const TIPS = new Float64Array(BR.length * 6); let NTIP = 0; // the living tips this draw: x, y of the last two joints, a radius, depth
-const Q = new Float64Array(8);
-function chain(ctx, bx, by, ang, len, bend, w0, col, ink) { // writes Q: the joints (x, y) x4
-  let x = bx, y = by, a = ang; Q[0] = x; Q[1] = y;
-  for (let k = 1; k <= 3; k++) { const l = len * (k === 1 ? .42 : k === 2 ? .34 : .24); a += bend * (k === 1 ? .2 : .45); const nx = x + Math.sin(a) * l, ny = y - Math.cos(a) * l;
-    const wa = w0 * (1 - (k - 1) * .3), wb = w0 * (1 - k * .3) + .012 * PU; limb(ctx, x, y, nx, ny, wa + (ink ? L.outline * PU : 0), wb + (ink ? L.outline * PU : 0), col); x = nx; y = ny; Q[k * 2] = x; Q[k * 2 + 1] = y; }
-}
-function crown(ctx, e, front) {
-  const dead = A.dead, S = J.season ? A.seasons[J.season] : null, raise = Number(e.etCrown) || 0, sway = J.quiet ? 0 : Math.sin(J.t * .9) * .04, droop = J.husk ? J.wither * .5 : 0;
-  if (!front) NTIP = 0;
-  for (let b = 0; b < BR.length; b++) { const [side, z0, ang0, len0, bend0] = BR[b], isDead = side < 0;
-    const base = at(J.lean * z0 * z0 / 14 - .22, side * .5, z0 + J.bob), bx = base.x, by = base.y, d = PT.d, wantFront = d >= .02; if (wantFront !== front) continue;
-    const sgn = -B.sf * side >= 0 ? 1 : -1, spread = .68 + .32 * Math.abs(B.sf), ang = (Math.abs(ang0) * spread * (1 + raise * .2) + sway) * sgn + droop * sgn, len = len0 * (1 + raise * .12) * PU * (.35 + .65 * V.lift), bend = bend0 * sgn * (isDead ? 1 : .6) + droop * sgn;
-    const w0 = .12 * PU;
-    chain(ctx, bx, by, ang, len, bend, w0, A.ink, true); chain(ctx, bx, by, ang, len, bend, w0, isDead ? dead[2] : P[3], false);
-    // the key's lit edge along the wood
-    ctx.strokeStyle = isDead ? dead[0] : P[1]; ctx.lineWidth = Math.max(1, .035 * PU); ctx.beginPath(); ctx.moveTo(Q[0] - w0 * .5, Q[1]); ctx.lineTo(Q[2] - w0 * .4, Q[3]); ctx.lineTo(Q[4] - w0 * .25, Q[5]); ctx.stroke();
-    // the dead ones: crooked side twigs off alternate joints, their tips drooping, a tatter of grey moss hanging; the living ones fork to
-    // carry the leaves
-    if (isDead) { for (let k = 1; k <= 3; k++) { const jx = Q[k * 2], jy = Q[k * 2 + 1], s2 = k % 2 ? 1 : -1, l2 = len * (.34 - k * .06), a2 = ang + bend * .5 + s2 * (.75 + k * .1), mx = jx + Math.sin(a2) * l2 * .6, my = jy - Math.cos(a2) * l2 * .6, ex = mx + Math.sin(a2 + s2 * .9) * l2 * .45, ey = my - Math.cos(a2 + s2 * .9) * l2 * .3 + l2 * .12;
-        limb(ctx, jx, jy, mx, my, .04 * PU + L.outline * PU, .025 * PU + L.outline * PU, A.ink); limb(ctx, mx, my, ex, ey, .025 * PU + L.outline * PU, .01 * PU + L.outline * PU, A.ink);
-        limb(ctx, jx, jy, mx, my, .04 * PU, .025 * PU, dead[1]); limb(ctx, mx, my, ex, ey, .025 * PU, .01 * PU, dead[1]);
-        if (J.season === "winter") { ctx.fillStyle = S.leaf; ctx.beginPath(); ctx.ellipse(mx, my - .02 * PU, .08 * PU, .03 * PU, a2, 0, TAU); ctx.fill(); } }
-      if (!J.husk) { ctx.strokeStyle = A.dead[0]; ctx.globalAlpha *= .55; ctx.lineWidth = Math.max(1, .03 * PU); for (let k = 1; k <= 2; k++) { const jx = Q[k * 2], jy = Q[k * 2 + 1], hang = (.35 + k * .1) * PU, sw = J.quiet ? 0 : Math.sin(J.t * 1.3 + k + b) * .05 * PU; ctx.beginPath(); ctx.moveTo(jx, jy); ctx.quadraticCurveTo(jx + sw, jy + hang * .5, jx + sw * 2, jy + hang); ctx.stroke(); } ctx.globalAlpha /= .55; } }
-    else { const fx = Q[4], fy = Q[5];
-      for (let k = 0; k < 2; k++) { const s2 = k ? 1 : -1, l2 = len * (.3 + .06 * k), a2 = ang + bend + s2 * .55, mx = fx + Math.sin(a2) * l2 * .55, my = fy - Math.cos(a2) * l2 * .55, ex = mx + Math.sin(a2 + s2 * .2) * l2 * .5, ey = my - Math.cos(a2 + s2 * .2) * l2 * .5;
-        limb(ctx, fx, fy, mx, my, .05 * PU + L.outline * PU, .03 * PU + L.outline * PU, A.ink); limb(ctx, mx, my, ex, ey, .03 * PU + L.outline * PU, .012 * PU + L.outline * PU, A.ink);
-        limb(ctx, fx, fy, mx, my, .05 * PU, .03 * PU, P[3]); limb(ctx, mx, my, ex, ey, .03 * PU, .012 * PU, P[3]); } }
-    if (!isDead && NTIP < BR.length) { const keep = J.husk ? 1 - J.wither * 1.4 : 1; if (keep > 0) { TIPS[NTIP * 6] = Q[6]; TIPS[NTIP * 6 + 1] = Q[7]; TIPS[NTIP * 6 + 2] = Q[4]; TIPS[NTIP * 6 + 3] = Q[5]; TIPS[NTIP * 6 + 4] = (.58 + raise * .06) * PU * keep * (.5 + .5 * V.lift); TIPS[NTIP * 6 + 5] = sgn; NTIP++; } }
+
+// ---------------------------------------------------------------- the crown
+// Each limb's joints this draw (screen x, y, half-width px, depth) in ten slots: 0-3 the limb, 4-5 its fork (from 2), 6-7 a twig off its
+// tip, 8-9 a twig off the fork's tip. Leaf masses: x, y, radius, in front, seed.
+const NL = L.crown.length, QX = new Float64Array(NL * 10), QY = new Float64Array(NL * 10), QW = new Float64Array(NL * 10), QD = new Float64Array(NL * 10), QF = new Uint8Array(NL);
+const NLF = NL * 2, LFX = new Float64Array(NLF), LFY = new Float64Array(NLF), LFR = new Float64Array(NLF), LFF = new Uint8Array(NLF); let NLEAF = 0;
+const Bp = { f: 0, r: 0, z: 0 };
+function step(l, az, el) { const c = Math.cos(el); Bp.f += l * c * Math.cos(az); Bp.r += l * c * Math.sin(az); Bp.z += l * Math.sin(el); }
+function slot(b, j, w) { const p = at(Bp.f, Bp.r, Bp.z), i = b * 10 + j; QX[i] = p.x; QY[i] = p.y; QD[i] = p.d; QW[i] = Math.max(.018, w) * PU; }
+const SV = { f: 0, r: 0, z: 0 };
+function crownPose() { NLEAF = 0;
+  for (let b = 0; b < NL; b++) { const q = L.crown[b], th = q[0], kind = q[5], dead = kind > 0, w0 = q[6], sg = q[2] >= 0 ? 1 : -1;
+    const crumble = J.husk ? J.wither * (dead ? .6 : .45) : 0, len = q[4] * 1.1 * (1 + J.crown * .12) * (1 - crumble), sway = J.quiet ? 0 : Math.sin(J.t * .8 + b * 1.3) * (dead ? .02 : .05);
+    const el = q[3] + .16 + J.crown * .22 - (J.husk ? J.wither * .45 : 0), az = q[2] + sway, bend = dead ? .34 : .2, kf = levelOfZ(q[1]), k0 = Math.min(NT - 2, Math.floor(kf)), a = kf - k0, ins = .62;
+    Bp.f = lerp(TF[k0], TF[k0 + 1], a) + lerp(TDf[k0], TDf[k0 + 1], a) * ins * Math.cos(th); Bp.r = lerp(TWr[k0], TWr[k0 + 1], a) * ins * Math.sin(th); Bp.z = lerp(TZ[k0], TZ[k0 + 1], a);
+    slot(b, 0, w0);
+    for (let s = 1; s <= 3; s++) { const crook = dead ? (s % 2 ? .32 : -.28) * sg : .08 * s * sg; step(len * (s === 1 ? .38 : s === 2 ? .34 : .28), az + crook, el - bend * (s - 1)); slot(b, s, w0 * (s === 1 ? .7 : s === 2 ? .44 : .16));
+      if (s === 2) { SV.f = Bp.f; SV.r = Bp.r; SV.z = Bp.z; } }
+    const fa = az + (b % 2 ? .9 : -.9), fe = el - .2;
+    // the twig off its tip
+    step(len * .16, az + .95 * sg, el - .55); slot(b, 6, w0 * .12); step(len * .12, az + .45 * sg, el - (dead ? 1.1 : .3)); slot(b, 7, w0 * .06);
+    // the fork (from joint 2) and its twig
+    Bp.f = SV.f; Bp.r = SV.r; Bp.z = SV.z; step(len * .3, fa, fe); slot(b, 4, w0 * .26); step(len * .22, fa + .22 * sg, fe - (dead ? .45 : .15)); slot(b, 5, w0 * .11);
+    step(len * .14, fa - .9 * sg, fe - .35); slot(b, 8, w0 * .08); step(len * .1, fa - .4 * sg, fe - (dead ? 1 : .3)); slot(b, 9, w0 * .05);
+    const front = Math.max(QD[b * 10 + 2], QD[b * 10 + 3]) > .12; QF[b] = front ? 1 : 0;
+    if (!dead) { const keep = J.husk ? 1 - J.wither * 1.8 : 1; if (keep > .05) for (let m = 0; m < 2; m++) { const i = b * 10 + (m ? 5 : 3), jb = b * 10 + (m ? 4 : 2); LFX[NLEAF] = lerp(QX[jb], QX[i], 1.15); LFY[NLEAF] = lerp(QY[jb], QY[i], 1.15) + .06 * PU; LFR[NLEAF] = L.leafR[m] * (1 + J.crown * .1) * keep * PU; LFF[NLEAF] = front ? 1 : 0; NLEAF++; } }
   }
-  if (!front) return;
-  // the canopy: every living tip's leaf mass, in three passes so it reads as one mass (ink, shadow, the season's light)
-  const leaf = J.husk ? A.husk[0] : S ? S.leaf : A.leaf[1], leaf2 = J.husk ? A.husk[1] : S ? S.leaf2 : A.leaf[0], deep = J.husk ? A.husk[2] : A.leaf[2];
-  for (let pass = 0; pass < 4; pass++) for (let i = 0; i < NTIP; i++) { const tx = TIPS[i * 6], ty = TIPS[i * 6 + 1], mx = TIPS[i * 6 + 2], my = TIPS[i * 6 + 3], r = TIPS[i * 6 + 4], sg = TIPS[i * 6 + 5];
-    for (let c = 0; c < 3; c++) { const cx = c === 0 ? tx : c === 1 ? lerp(mx, tx, .45) + sg * .25 * PU : tx + sg * .35 * PU, cy = c === 0 ? ty - .1 * PU : c === 1 ? lerp(my, ty, .45) - .05 * PU : ty + .2 * PU, rr = r * (c === 0 ? 1 : c === 1 ? .8 : .7);
-      if (pass === 0) { ctx.fillStyle = A.ink; ctx.beginPath(); ctx.ellipse(cx, cy, rr + L.outline * PU, rr * .82 + L.outline * PU, 0, 0, TAU); ctx.fill(); }
-      else if (pass === 1) { ctx.fillStyle = deep; ctx.beginPath(); ctx.ellipse(cx, cy, rr, rr * .82, 0, 0, TAU); ctx.fill(); }
-      else if (pass === 2) { ctx.fillStyle = leaf2; ctx.beginPath(); ctx.ellipse(cx - rr * .14, cy - rr * .16, rr * .8, rr * .62, 0, 0, TAU); ctx.fill(); }
-      else { ctx.fillStyle = leaf; ctx.beginPath(); ctx.ellipse(cx - rr * .3, cy - rr * .34, rr * .46, rr * .32, -.3, 0, TAU); ctx.fill();
-        if (J.season === "spring" && !J.husk) { ctx.fillStyle = A.seasons.spring.bloom; ctx.beginPath(); ctx.arc(cx + rr * .35, cy - rr * .05, rr * .12, 0, TAU); ctx.arc(cx - rr * .05, cy + rr * .25, rr * .1, 0, TAU); ctx.fill(); }
-        if (J.season === "winter" && !J.husk) { ctx.fillStyle = "#f4f8ff"; ctx.beginPath(); ctx.ellipse(cx - rr * .1, cy - rr * .6, rr * .7, rr * .22, 0, 0, TAU); ctx.fill(); }
-        ctx.fillStyle = deep; ctx.globalAlpha *= .9; ctx.beginPath(); ctx.ellipse(cx + rr * .4, cy + rr * .3, rr * .16, rr * .1, .4, 0, TAU); ctx.ellipse(cx + rr * .05, cy + rr * .5, rr * .14, rr * .08, 0, 0, TAU); ctx.fill(); ctx.globalAlpha /= .9;
-        if (!J.season && !J.husk) { ctx.fillStyle = A.leaf[1]; ctx.globalAlpha *= .8; ctx.beginPath(); ctx.arc(cx - rr * .45, cy - rr * .45, rr * .14, 0, TAU); ctx.fill(); ctx.globalAlpha /= .8; } } } }
 }
-// The trunk's shading, clipped to the silhouette: the key's lit plane on the left, the shadow plane on the right, long bark cords, moss
-// on the lit shoulders, shelf fungus and rot in the shadow, the heartwood (front) or the back's deep cords.
-function trunkShade(ctx, e) {
-  const top = NZ - 1;
-  // the lit plane (a band down the left third), its warmer ridge, the shadow plane
-  ctx.fillStyle = P[2]; ctx.beginPath(); ctx.moveTo(LX[0] - PU, LY[0]); for (let i = 0; i <= top; i++) ctx.lineTo(lerp(LX[i], CX[i], .62), LY[i]); ctx.lineTo(LX[top] - PU, LY[top] - PU); ctx.closePath(); ctx.fill();
-  ctx.fillStyle = P[1]; ctx.beginPath(); ctx.moveTo(LX[0] - PU, LY[0]); for (let i = 0; i <= top; i++) ctx.lineTo(lerp(LX[i], CX[i], .28), LY[i]); ctx.lineTo(LX[top] - PU, LY[top] - PU); ctx.closePath(); ctx.fill();
-  ctx.fillStyle = P[4]; ctx.beginPath(); ctx.moveTo(RX[0] + PU, RY[0]); for (let i = 0; i <= top; i++) ctx.lineTo(lerp(RX[i], CX[i], .45), RY[i]); ctx.lineTo(RX[top] + PU, RY[top] - PU); ctx.closePath(); ctx.fill();
-  ctx.fillStyle = P[5]; ctx.beginPath(); ctx.moveTo(RX[0] + PU, RY[0]); for (let i = 0; i <= top; i++) ctx.lineTo(lerp(RX[i], CX[i], .12), RY[i]); ctx.lineTo(RX[top] + PU, RY[top] - PU); ctx.closePath(); ctx.fill();
-  // bark cords: long grooves running up the trunk (dark), each with a lit ridge beside it on the key's side
-  ctx.lineCap = "round";
-  for (let c = 0; c < 6; c++) { const k = .15 + c * .14, tw = Math.sin(c * 1.7) * .25; ctx.strokeStyle = P[4]; ctx.lineWidth = Math.max(1, .045 * PU); ctx.beginPath();
-    for (let i = L.split - 1; i <= top - 1; i++) { const x = lerp(LX[i], RX[i], k + Math.sin(i * .8 + c) * .03 + tw * (i / top) * .1), y = LY[i]; if (i === L.split - 1) ctx.moveTo(x, y); else ctx.lineTo(x, y); } ctx.stroke();
-    if (k < .6) { ctx.strokeStyle = P[0]; ctx.lineWidth = Math.max(1, .022 * PU); ctx.globalAlpha *= .7; ctx.beginPath(); for (let i = L.split; i <= top - 2; i++) { const x = lerp(LX[i], RX[i], k - .035 + Math.sin(i * .8 + c) * .03), y = LY[i]; if (i === L.split) ctx.moveTo(x, y); else ctx.lineTo(x, y); } ctx.stroke(); ctx.globalAlpha /= .7; } }
-  if (J.husk) { // the husk: cracks opening as it withers
-    ctx.strokeStyle = A.ink; ctx.lineWidth = Math.max(1, .05 * PU); for (let c = 0; c < 4; c++) { const x0 = lerp(LX[6], RX[6], .2 + c * .2); ctx.beginPath(); ctx.moveTo(x0, LY[9] + (c % 2) * .3 * PU); ctx.lineTo(x0 + (c % 2 ? .15 : -.12) * PU, LY[6]); ctx.lineTo(x0 + .05 * PU, LY[6] + J.wither * .9 * PU); ctx.stroke(); }
-    return; }
-  // moss on the lit shoulders (clusters), rot and shelf fungus in the shadow
-  ctx.fillStyle = A.moss; ctx.globalAlpha *= .5; for (let m = 0; m < 4; m++) { const i = 8 + (m % 3), x = lerp(LX[i], CX[i], .25 + m * .12), y = LY[i] - m * .05 * PU; ctx.beginPath(); ctx.ellipse(x, y, (.2 - m * .02) * PU, .09 * PU, -.3, 0, TAU); ctx.fill(); }
-  ctx.fillStyle = A.mossLit; ctx.globalAlpha *= .45; for (let m = 0; m < 2; m++) { const i = 9 + (m % 2), x = lerp(LX[i], CX[i], .2 + m * .1), y = LY[i] - .06 * PU; ctx.beginPath(); ctx.ellipse(x, y, .09 * PU, .04 * PU, -.3, 0, TAU); ctx.fill(); } ctx.globalAlpha /= .45; ctx.globalAlpha /= .5;
-  ctx.fillStyle = A.rot; ctx.globalAlpha *= .6; for (let m = 0; m < 2; m++) { const i = 5 + m * 3, x = lerp(RX[i], CX[i], .2), y = RY[i]; ctx.beginPath(); ctx.ellipse(x, y, .12 * PU, .34 * PU, .15, 0, TAU); ctx.fill(); } ctx.globalAlpha /= .6;
-  for (let m = 0; m < 3; m++) { const i = 5 + m * 2, x = lerp(RX[i], CX[i], .08), y = RY[i]; ctx.fillStyle = A.fungusShade; ctx.beginPath(); ctx.ellipse(x + .04 * PU, y + .03 * PU, .2 * PU, .07 * PU, .15, 0, TAU); ctx.fill(); ctx.fillStyle = A.fungus; ctx.beginPath(); ctx.ellipse(x, y, .18 * PU, .05 * PU, .15, Math.PI, TAU); ctx.fill(); }
+function crown(ctx, front) {
+  const D = A.dead, winter = J.season === "winter" && !J.husk;
+  for (let b = 0; b < NL; b++) { if ((QF[b] === 1) !== front) continue; const q = L.crown[b], dead = q[5] > 0, i = b * 10;
+    const base = J.husk ? P[3] : dead ? (front ? D[1] : D[2]) : (front ? P[2] : P[3]), dark = J.husk ? P[4] : dead ? (front ? D[2] : D[3]) : (front ? P[4] : P[5]), lit = J.husk ? P[1] : dead ? (front ? D[0] : D[1]) : (front ? P[1] : P[2]), hi = J.husk ? P[0] : dead ? D[0] : P[0];
+    // the limb (0-1-2-3), then its fork (2-4-5), then the twigs (3-6-7, 5-8-9)
+    CH.n = 4; for (let k = 0; k < 4; k++) { CH.x[k] = QX[i + k]; CH.y[k] = QY[i + k]; CH.w[k] = QW[i + k]; CH.b[k] = k === 0 ? 1.15 : 1.05; }
+    if (SIL) sil(ctx, chainPath); else { shade(ctx, chainPath, base, dark, !front, CH.w[0] * 2); chainLight(ctx, lit, null, front ? dark : null, false); ctx.restore(); if (winter) snowOn(ctx); }
+    for (let t = 0; t < 3; t++) { const a = t === 0 ? 2 : t === 1 ? 3 : 5, c = t === 0 ? 4 : t === 1 ? 6 : 8, d = t === 0 ? 5 : t === 1 ? 7 : 9;
+      CH.n = 3; CH.x[0] = QX[i + a]; CH.y[0] = QY[i + a]; CH.w[0] = t === 0 ? QW[i + a] * .6 : QW[i + c] * 1.2; CH.x[1] = QX[i + c]; CH.y[1] = QY[i + c]; CH.w[1] = QW[i + c]; CH.x[2] = QX[i + d]; CH.y[2] = QY[i + d]; CH.w[2] = QW[i + d]; CH.b[0] = CH.b[1] = 1;
+      if (SIL) sil(ctx, chainPath); else { ctx.beginPath(); chainPath(ctx, 0, 0); ctx.fillStyle = base; ctx.fill(); chainLight(ctx, lit, null, null, false); } }
+    // the dead hung with moss: ragged strands from the limb's middle joints, swaying
+    if (!SIL && q[5] === 2 && !J.husk) { const ga = ctx.globalAlpha;
+      for (let m = 0; m < 7; m++) { const j = i + 1 + (m % 2), u = ((m * 3) % 7) / 7, x = lerp(QX[j], QX[j + 1], u), y = lerp(QY[j], QY[j + 1], u) + QW[j] * .3, len = (.3 + (m * 7 % 5) * .1) * PU, sw = J.quiet ? 0 : Math.sin(J.t * 1.1 + m + b) * .04 * PU, w = Math.max(1, PU * .028);
+        ctx.globalAlpha = ga * (front ? .95 : .5); ctx.fillStyle = C_.mossHang; ctx.beginPath(); ctx.moveTo(x - w, y); ctx.quadraticCurveTo(x - w * .6 + sw, y + len * .5, x + sw * 2, y + len); ctx.lineTo(x + sw * 2 + w * .4, y + len * .8); ctx.quadraticCurveTo(x + w * .4 + sw, y + len * .45, x + w, y); ctx.closePath(); ctx.fill();
+        if (front) { ctx.strokeStyle = C_.mossHangLit; ctx.lineWidth = Math.max(.7, w * .4); ctx.beginPath(); ctx.moveTo(x - w * .5, y); ctx.quadraticCurveTo(x - w * .5 + sw, y + len * .35, x - w * .2 + sw * 1.5, y + len * .62); ctx.stroke(); } }
+      ctx.globalAlpha = ga; } }
 }
-// The hollow heartwood: an almond split in the chest, dark-rimmed, glowing sap-light (amber to green at its heart), veins of light out
-// through the thin bark. Seen from the front and the flanks; hidden when it walks away.
-function heartwood(ctx, e, glow) {
-  if (J.fv <= .02) return; const H = L.heart, c = at(J.lean * H.z * H.z / 14 + H.front, 0, H.z + J.bob), cx = c.x, cy = c.y, w = H.w * PU * (.35 + .65 * J.fv), h = H.h * PU, pulse = J.quiet ? 0 : Math.sin(J.t * 2.2) * .08, g = clamp01(.55 + glow * .45 + pulse) * (J.husk ? 1 - J.wither : 1);
-  const ga = ctx.globalAlpha; ctx.globalAlpha = ga * clamp01(J.fv * 1.4);
-  // the glow spilling out over the bark (three soft rings, no gradient)
-  ctx.fillStyle = A.sap; for (let i = 3; i >= 1; i--) { ctx.globalAlpha = ga * clamp01(J.fv * 1.4) * g * .07 * (4 - i); ctx.beginPath(); ctx.ellipse(cx, cy, w * (1 + i * .6), h * (1 + i * .22), 0, 0, TAU); ctx.fill(); }
-  ctx.globalAlpha = ga * clamp01(J.fv * 1.4);
-  // veins of light through the bark
-  ctx.strokeStyle = A.sap; ctx.lineWidth = Math.max(1, .025 * PU); ctx.globalAlpha = ga * clamp01(J.fv * 1.4) * g * .7;
-  for (let v = 0; v < 6; v++) { const a = -Math.PI / 2 + (v - 2.5) * .55, r0 = h * .9; ctx.beginPath(); ctx.moveTo(cx + Math.cos(a) * w * .8, cy + Math.sin(a) * r0 * .8); ctx.quadraticCurveTo(cx + Math.cos(a) * w * 2.2, cy + Math.sin(a) * r0 * 1.1, cx + Math.cos(a + .3) * w * 3, cy + Math.sin(a) * r0 * 1.45); ctx.stroke(); }
-  ctx.globalAlpha = ga * clamp01(J.fv * 1.4);
-  // the split: ink rim, the deep inner bark, then the light
-  const almond = (k, dy = 0) => { ctx.beginPath(); ctx.moveTo(cx, cy - h * k + dy); ctx.quadraticCurveTo(cx + w * 2 * k, cy + dy, cx, cy + h * k + dy); ctx.quadraticCurveTo(cx - w * 2 * k, cy + dy, cx, cy - h * k + dy); ctx.closePath(); };
-  ctx.fillStyle = A.ink; almond(1.08); ctx.fill();
-  if (J.husk) { ctx.fillStyle = A.husk[3]; almond(.8); ctx.fill(); ctx.globalAlpha = ga; return; } // the husk: a dead, dark hollow
-  ctx.fillStyle = A.sapDeep; ctx.globalAlpha = ga * clamp01(J.fv * 1.4) * (.35 + g * .65); almond(.9); ctx.fill();
-  ctx.fillStyle = A.sap; almond(.66, .04 * h); ctx.fill();
-  ctx.fillStyle = A.sapGreen; almond(.42, .08 * h); ctx.fill();
-  ctx.fillStyle = A.sapHot; almond(.22, .1 * h); ctx.fill();
-  // the warm rim on the bark's lips facing the light
-  ctx.globalAlpha = ga * clamp01(J.fv * 1.4) * g; ctx.strokeStyle = L.rimSap; ctx.lineWidth = Math.max(1, .035 * PU); almond(1.12); ctx.stroke();
-  ctx.globalAlpha = ga;
-}
-function face(ctx, e, glow) {
-  if (J.fv <= .1) return; const E = L.eyes, c = at(J.lean * E.z * E.z / 14 + .45, 0, E.z + J.bob), g = clamp01(.6 + glow * .4) * (J.husk ? 1 - J.wither * 1.5 : 1), gap = E.gap * PU * (.4 + .6 * J.fv), ga = ctx.globalAlpha, r = E.r * PU;
-  // the heavy brow: a dark ridge over each eye, lower at the middle (it glowers); the mouth: a jagged split in the burl, its middle high
-  ctx.fillStyle = P[5]; for (let s = -1; s <= 1; s += 2) { ctx.beginPath(); ctx.moveTo(c.x + s * gap * .15, c.y - r * .2); ctx.lineTo(c.x + s * gap * 2.1, c.y - r * 2.4); ctx.lineTo(c.x + s * gap * 2.2, c.y - r * 1.2); ctx.lineTo(c.x + s * gap * .5, c.y + r * .9); ctx.closePath(); ctx.fill(); }
-  const open = Number(e.etEat) || 0; ctx.strokeStyle = A.ink; ctx.lineWidth = Math.max(1, .06 * PU); ctx.beginPath(); ctx.moveTo(c.x - gap * 1.7, c.y + .34 * PU); ctx.lineTo(c.x - gap * .8, c.y + .27 * PU); ctx.lineTo(c.x - gap * .2, c.y + .31 * PU); ctx.lineTo(c.x + gap * .4, c.y + .25 * PU - open * .06 * PU); ctx.lineTo(c.x + gap * 1.1, c.y + .3 * PU); ctx.lineTo(c.x + gap * 1.7, c.y + .35 * PU); ctx.stroke();
-  if (open > .05) { ctx.fillStyle = A.sapDeep; ctx.globalAlpha = ga * open; ctx.beginPath(); ctx.ellipse(c.x, c.y + .3 * PU, gap * 1.1, .07 * PU * open, 0, 0, TAU); ctx.fill(); ctx.globalAlpha = ga; }
-  if (g <= 0) return;
-  for (let s = -1; s <= 1; s += 2) { const x = c.x + s * gap, y = c.y, tilt = s * .35;
-    ctx.fillStyle = A.sap; ctx.globalAlpha = ga * g * .3 * clamp01(J.fv * 1.3); ctx.beginPath(); ctx.ellipse(x, y, r * 2.2, r * 1.3, tilt, 0, TAU); ctx.fill();
-    ctx.globalAlpha = ga * g * clamp01(J.fv * 1.3); ctx.beginPath(); ctx.ellipse(x, y, r * 1.25, r * .5, tilt, 0, TAU); ctx.fill();
-    ctx.fillStyle = A.sapHot; ctx.beginPath(); ctx.ellipse(x - s * r * .2, y - r * .08, r * .5, r * .22, tilt, 0, TAU); ctx.fill(); }
-  ctx.globalAlpha = ga;
-}
-// The key's rim: a lit line on the trunk's left edge only (the edge facing the light), and the sap's warm rim low on the right.
-function rims(ctx) {
-  const top = NZ - 1; ctx.strokeStyle = J.husk ? A.husk[0] : L.keyRim; ctx.lineWidth = Math.max(1, .04 * PU); ctx.globalAlpha *= .9; ctx.beginPath();
-  for (let i = L.split + 1; i <= top - 1; i++) { const x = LX[i] + .04 * PU, y = LY[i]; if (i === L.split + 1) ctx.moveTo(x, y); else ctx.lineTo(x, y); } ctx.stroke(); ctx.globalAlpha /= .9;
-}
-// The swarm: seed-husk locusts wheeling round its body (fixed seeds; none move under reduced motion).
-function swarm(ctx, e, front, k) {
-  if (!(k > .01)) return; const n = U.swarm.motes, R = U.swarm.r, ga = ctx.globalAlpha;
-  for (let i = 0; i < n; i++) { const sp = .6 + (i % 5) * .22, a = i * 2.399 + (J.quiet ? 0 : J.t * sp * (i % 2 ? 1 : -1)), rr = (1 + (i * 7 % 11) / 11 * (R - 1.2)) * k, z = .6 + (i * 5 % 13) / 13 * 3.6 + (J.quiet ? 0 : Math.sin(J.t * 3 + i) * .2);
-    const wx = Math.cos(a) * rr, wy = Math.sin(a) * rr; if ((wy > 0) !== front) continue; const x = (B.x + .5 + wx) * S_ + OX, y = (B.y + .5) * S_ + OY + (wy * L.tilt - z) * PU;
-    ctx.globalAlpha = ga * k; ctx.fillStyle = A.locustDark; ctx.beginPath(); ctx.ellipse(x, y, .16 * PU, .07 * PU, a + Math.PI / 2, 0, TAU); ctx.fill();
-    ctx.fillStyle = A.locust; ctx.globalAlpha = ga * k * .8; ctx.beginPath(); ctx.ellipse(x - .03 * PU, y - .04 * PU, .13 * PU, .04 * PU, a + Math.PI / 2 + .5, 0, TAU); ctx.fill(); }
-  ctx.globalAlpha = ga;
-}
+function snowOn(ctx) { ctx.strokeStyle = C_.snow; ctx.lineWidth = Math.max(1, PU * .03); ctx.beginPath(); for (let k = 0; k + 1 < CH.n; k++) { const o = CH.w[k] * .7; if (k) ctx.lineTo(CH.x[k + 1], CH.y[k + 1] - o); else { ctx.moveTo(CH.x[k], CH.y[k] - o); ctx.lineTo(CH.x[k + 1], CH.y[k + 1] - o); } } ctx.stroke(); }
+// The leaf masses of one depth group, painted as clumped foliage: every mass's clumps (ragged-edged) together in one path per value, so
+// the canopy reads as one mass: the ink (silhouette), the shadowed body, the middle clumps toward the light, the lit clumps on top, then
+// leaf flecks on the lit edges and dark gaps in the shade.
+function lobes(ctx, front, scale, sh, upper, ox, oy) { const Lb = L.lobes, Jg = L.jag, nj = Jg.length;
+  for (let i = 0; i < NLEAF; i++) { if ((LFF[i] === 1) !== front) continue; const r = LFR[i], cx = LFX[i] + ox, cy = LFY[i] + oy;
+    for (let j = 0; j < Lb.length; j++) { const q = Lb[j]; if (q[1] > upper) continue; const rr = q[2] * r * scale, lx = cx + q[0] * r + LT.x * q[2] * r * sh, ly = cy + q[1] * r * .72 + LT.y * q[2] * r * sh, sd = i * 5 + j * 3;
+      for (let m = 0; m <= 12; m++) { const a = m / 12 * TAU + sd * .45, k = Jg[(m + sd) % nj], x = lx + Math.cos(a) * rr * k, y = ly + Math.sin(a) * rr * k * .8; if (m) ctx.lineTo(x, y); else ctx.moveTo(x, y); } ctx.closePath(); } } }
+let LBF = true, LBS = 1, LBSH = 0, LBU = 9;
+function lobesBuild(ctx, ox, oy) { lobes(ctx, LBF, LBS, LBSH, LBU, ox, oy); }
+function leaves(ctx, front) {
+  let any = false; for (let i = 0; i < NLEAF; i++) if ((LFF[i] === 1) === front) { any = true; break; } if (!any) return;
+  LBF = front; LBS = 1; LBSH = 0; LBU = 9;
+  if (SIL) { sil(ctx, lobesBuild); return; }
+  const S = J.season && !J.husk ? A.seasons[J.season] : null, deep = J.husk ? P[4] : S ? C_.seasonDeep[J.season] : C_.leafDeep, mid = J.husk ? P[3] : S ? (J.season === "spring" ? A.leaf[0] : S.leaf2) : A.leaf[0], lit = J.husk ? P[2] : S ? S.leaf : A.leaf[1], hi = J.husk ? P[1] : S ? (J.season === "winter" ? C_.snow : S.leaf) : C_.leafHi, ga = ctx.globalAlpha;
+  ctx.beginPath(); lobesBuild(ctx, 0, 0); ctx.fillStyle = deep; ctx.fill(); ctx.save(); ctx.clip();
+  ctx.fillStyle = front ? RIM : C_.rimFar; ctx.globalAlpha = ga * (front ? .5 : .25); ctx.fill(); ctx.globalAlpha = ga; // the cool rim on the shadow edge
+  LBS = 1; LBSH = .1; ctx.beginPath(); lobesBuild(ctx, 0, 0); ctx.fillStyle = deep; ctx.fill();
+  LBS = .74; LBSH = .3; LBU = .5; ctx.beginPath(); lobesBuild(ctx, 0, 0); ctx.fillStyle = front ? mid : deep; ctx.globalAlpha = ga * (front ? 1 : .8); ctx.fill(); ctx.globalAlpha = ga;
+  LBS = .42; LBSH = .6; LBU = .2; ctx.beginPath(); lobesBuild(ctx, 0, 0); ctx.fillStyle = front ? lit : mid; ctx.fill(); LBU = 9;
+  // leaf flecks on the lit clumps, dark gaps in the shade (fixed places per mass), spring's blossom, winter's snow
+  ctx.fillStyle = front ? hi : lit; ctx.beginPath();
+  for (let i = 0; i < NLEAF; i++) { if ((LFF[i] === 1) !== front) continue; const r = LFR[i], Lb = L.lobes;
+    for (let j = 0; j < Lb.length; j++) { const q = Lb[j]; if (q[1] > .2) continue; const cr = q[2] * r, bx = LFX[i] + q[0] * r + LT.x * cr * .55, by = LFY[i] + q[1] * r * .72 + LT.y * cr * .55, s = Math.max(.8, cr * .16);
+      { const x = bx + (j % 2 ? cr * .2 : -cr * .1), y = by; ctx.moveTo(x - s * 1.4, y); ctx.lineTo(x, y - s * .6); ctx.lineTo(x + s * 1.4, y); ctx.lineTo(x, y + s * .5); ctx.closePath(); } } }
+  ctx.fill();
+  ctx.fillStyle = A.ink; ctx.globalAlpha = ga * .55; ctx.beginPath(); for (let i = 0; i < NLEAF; i++) { if ((LFF[i] === 1) !== front) continue; const r = LFR[i], cx = LFX[i], cy = LFY[i];
+    for (let m = 0; m < 3; m++) { const x = cx + r * (.18 + m * .22 - .2), y = cy + r * (.32 + (m % 2) * .14), s = r * (.08 + (m % 2) * .03); ctx.moveTo(x + s, y); ctx.ellipse(x, y, s, s * .7, 0, 0, TAU); } } ctx.fill(); ctx.globalAlpha = ga;
+  if (J.season === "spring" && !J.husk) { ctx.fillStyle = A.seasons.spring.leaf2; ctx.beginPath(); for (let i = 0; i < NLEAF; i++) { const r = LFR[i]; for (let m = 0; m < 5; m++) { const x = LFX[i] + r * Math.cos(m * 1.9 + i) * .6, y = LFY[i] + r * Math.sin(m * 1.9 + i) * .5, s = Math.max(.8, r * .07); ctx.moveTo(x + s, y); ctx.arc(x, y, s, 0, TAU); } } ctx.fill(); }
+  ctx.restore(); }
+
+// The swarm: a buzzing cloud of small dark specks (seed-husk locusts) round its body, thick near it, thinning out; a few catching light.
+function swarm(ctx, front, k) {
+  if (!(k > .01)) return; const n = U.swarm.motes * 4, R = U.swarm.r, ga = ctx.globalAlpha, s = Math.max(1, PU * .055);
+  ctx.fillStyle = A.locustDark; ctx.globalAlpha = ga * k; ctx.beginPath();
+  for (let i = 0; i < n; i++) { const sp = .5 + (i % 7) * .16, a = i * 2.399 + (J.quiet ? 0 : J.t * sp * (i % 2 ? 1 : -1)), u = ((i * 37) % 101) / 101, rr = (.7 + u * u * (R - .7)) * k, z = .5 + ((i * 53) % 97) / 97 * 4 + (J.quiet ? 0 : Math.sin(J.t * 3 + i) * .25);
+    const jx = J.quiet ? 0 : Math.sin(J.t * 29 + i * 1.7) * .05, jy = J.quiet ? 0 : Math.cos(J.t * 31 + i * 2.3) * .05, wx = Math.cos(a) * rr + jx, wy = Math.sin(a) * rr; if ((wy > 0) !== front) continue;
+    const x = (B.x + .5 + wx) * S_ + OX, y = (B.y + .5) * S_ + OY + (wy * L.tilt - z * V.lift + jy) * PU, ss = i % 5 ? s : s * 1.5; ctx.rect(x, y, ss, ss * .7); }
+  ctx.fill(); ctx.fillStyle = A.locust; ctx.globalAlpha = ga * k * .7; ctx.beginPath();
+  for (let i = 0; i < n; i += 6) { const sp = .5 + (i % 7) * .16, a = i * 2.399 + (J.quiet ? 0 : J.t * sp * (i % 2 ? 1 : -1)), u = ((i * 37) % 101) / 101, rr = (.7 + u * u * (R - .7)) * k, z = .5 + ((i * 53) % 97) / 97 * 4 + (J.quiet ? 0 : Math.sin(J.t * 3 + i) * .25), wy = Math.sin(a) * rr; if ((wy > 0) !== front) continue;
+    const flick = J.quiet ? 1 : (Math.sin(J.t * 40 + i) > 0 ? 1 : 0); if (!flick) continue; const x = (B.x + .5 + Math.cos(a) * rr) * S_ + OX, y = (B.y + .5) * S_ + OY + (wy * L.tilt - z * V.lift) * PU; ctx.rect(x - s * .5, y - s * .6, s * 1.6, s * .4); }
+  ctx.fill(); ctx.globalAlpha = ga; }
 
 // ---------------------------------------------------------------- the body
 // Draw the figure at body point (x, y) facing `yaw`: `husk` the withered decoy (wither 0..1), else the living beast from its pose.
 function figure(ctx, e, x, y, yaw, husk, wither, portrait) {
   const quiet = J.quiet, t = J.t; B.x = x; B.y = y; B.cf = Math.cos(yaw); B.sf = Math.sin(yaw); B.k = V.scale * (portrait ? .5 : 1); PU = S_ * B.k;
-  J.husk = husk; J.wither = husk ? wither : 0; P = husk ? PAL.husk : PAL.bark;
+  J.husk = husk; J.wither = husk ? wither : 0; P = husk ? PAL.husk : PAL.bark; RIM = husk ? C_.rimHusk : C_.rim; J.season = husk ? "" : J.season;
   const walk = husk ? 0 : clamp01(Number(e.etWalk) || 0); J.walk = walk; J.gait = (Number(e.etGait) || 0) * Math.PI;
-  J.bob = quiet || husk ? 0 : walk * Math.abs(Math.sin(J.gait)) * .07; J.lean = husk ? .25 : .35 + walk * .15 + clamp01(Number(e.etReach) || 0) * .35 + (Number(e.etEat) || 0) * .4; J.sway = quiet || husk ? 0 : Math.sin(t * .7) * .04 + walk * Math.sin(J.gait) * .05;
-  J.fv = clamp01((B.sf + .45) / .9); J.back = B.sf < -.45;
-  B.sink = husk ? wither * .6 : clamp01(Number(e.etSink) || 0) * 1.2; B.rise = husk ? 1 : Math.max(.02, clamp01(Number(e.etRise ?? 1)));
-  const glow = husk ? 0 : clamp01(Number(e.etGlow) || 0), arm = husk ? 0 : clamp01(Number(e.etArm) || 0), reach = husk ? 0 : clamp01(Number(e.etReach) || 0), lash = clamp01(Number(e.etLash) || 0), sw = husk ? 0 : clamp01(Number(e.etSwarm) || 0);
-  trunkPose(); const near = B.cf >= 0 ? 1 : -1, far = -near, ga = ctx.globalAlpha;
-  // the shadow on the ground
-  { const g = ground(x, y); ctx.fillStyle = "rgba(6,4,10,.34)"; ctx.globalAlpha = ga * (husk ? 1 - wither * .8 : B.rise); ctx.beginPath(); ctx.ellipse(g.x, g.y + .05 * S_, 1.6 * PU, .62 * PU, 0, 0, TAU); ctx.fill(); ctx.globalAlpha = ga; }
+  const reach = husk ? 0 : clamp01(Number(e.etReach) || 0); J.eat = husk ? 0 : clamp01(Number(e.etEat) || 0); J.crown = husk ? 0 : clamp01(Number(e.etCrown) || 0); J.reach = reach;
+  J.bob = quiet || husk ? 0 : walk * Math.abs(Math.sin(J.gait)) * .07; J.lean = husk ? .25 + wither * .3 : .32 + walk * .12 + reach * .35 + J.eat * .4; J.sway = quiet || husk ? 0 : Math.sin(t * .7) * .04 + walk * Math.sin(J.gait) * .05;
+  J.fv = clamp01((B.sf + .45) / .9);
+  const rise = husk ? 1 : Math.max(0, clamp01(Number(e.etRise ?? 1))); B.sink = husk ? wither * .7 : clamp01(Number(e.etSink) || 0) * 1.2 + (1 - rise) * 5.2;
+  const glow = husk ? 0 : clamp01(Number(e.etGlow) || 0), arm = husk ? 0 : clamp01(Number(e.etArm) || 0), lash = clamp01(Number(e.etLash) || 0), sw = husk ? 0 : clamp01(Number(e.etSwarm) || 0);
+  trunkPose(); crownPose(); const near = B.cf >= 0 ? 1 : -1, far = -near, ga = ctx.globalAlpha, g = ground(x, y), gx = g.x, gy = g.y;
+  ctx.fillStyle = "rgba(6,4,10,.34)"; ctx.globalAlpha = ga * (husk ? 1 - wither * .8 : rise); ctx.beginPath(); ctx.ellipse(gx, gy + .05 * S_, 1.7 * PU, .64 * PU, 0, 0, TAU); ctx.fill(); ctx.globalAlpha = ga;
   if (husk && wither > .6) ctx.globalAlpha = ga * clamp01(1 - (wither - .6) / .4); // crumbling away at the end
-  swarm(ctx, e, false, sw);
-  crown(ctx, e, false);
-  // behind the trunk: the far arm (or the whip when it is the far one)
-  const whipSide = 1, whipFar = whipSide === far;
+  swarm(ctx, false, sw);
+  const clip = B.sink > .01; if (clip) { ctx.save(); ctx.beginPath(); ctx.rect(gx - 10 * PU, gy - 14 * PU, 20 * PU, 14 * PU + .1 * PU); ctx.clip(); } // rising through (or sinking into) the soil line
   ctx.lineJoin = "round"; ctx.lineCap = "round";
-  if (whipFar && arm > .05) { whipPath(ctx, e, arm, lash, true); whipPath(ctx, e, arm, lash, false); }
-  else { armShape(ctx, far, far === -1 ? reach : 0, true, false); armShape(ctx, far, far === -1 ? reach : 0, false, false); }
-  // the one silhouette: legs, trunk and head inked together, then filled
-  const o = L.outline * PU * 2; ctx.strokeStyle = A.ink; ctx.lineWidth = o;
-  legPath(ctx, far); ctx.stroke(); legPath(ctx, near); ctx.stroke(); trunkPath(ctx); ctx.stroke(); headPath(ctx); ctx.stroke();
-  toes(ctx, far, A.ink, .16 + L.outline * 2); toes(ctx, near, A.ink, .16 + L.outline * 2); toes(ctx, far, P[4], .16); toes(ctx, near, P[3], .16);
-  ctx.fillStyle = P[4]; legPath(ctx, far); ctx.fill(); ctx.fillStyle = P[3]; legPath(ctx, near); ctx.fill();
-  ctx.save(); legPath(ctx, near); ctx.clip(); ctx.fillStyle = P[2]; const f = footOf(near); ctx.fillRect(f.x - 2 * PU, CY[0] - 3 * PU, 2 * PU, 3.2 * PU); ctx.restore();
-  ctx.fillStyle = P[3]; trunkPath(ctx); ctx.fill(); headPath(ctx); ctx.fill();
-  ctx.save(); trunkPath(ctx); ctx.clip(); trunkShade(ctx, e); if (!J.back) heartwood(ctx, e, glow); ctx.restore();
-  ctx.save(); headPath(ctx); ctx.clip(); { const c = at(J.lean * L.headZ * L.headZ / 14 + .12, 0, L.headZ + J.bob); ctx.fillStyle = P[2]; ctx.beginPath(); ctx.ellipse(c.x - .12 * PU, c.y - .1 * PU, .34 * PU, .3 * PU, 0, 0, TAU); ctx.fill(); ctx.fillStyle = P[4]; ctx.beginPath(); ctx.ellipse(c.x + .3 * PU, c.y + .12 * PU, .3 * PU, .36 * PU, 0, 0, TAU); ctx.fill(); }
-  if (!J.back) face(ctx, e, glow); ctx.restore();
-  rims(ctx);
-  // in front: the near arm (or the whip), the crown's near half, the near locusts
-  if (!whipFar && arm > .05) { whipPath(ctx, e, arm, lash, true); whipPath(ctx, e, arm, lash, false); }
-  else { armShape(ctx, near, near === -1 ? reach : 0, true, true); armShape(ctx, near, near === -1 ? reach : 0, false, true); }
-  crown(ctx, e, true);
-  swarm(ctx, e, true, sw);
-  // a blow landing on it: the bark flashes pale
-  if (!husk && (Number(e.hitFlash) || 0) > 0) { ctx.globalAlpha = ga * .35; ctx.fillStyle = "#f3e6d0"; trunkPath(ctx); ctx.fill(); }
+  for (let pass = 0; pass < 2; pass++) { SIL = pass === 0;
+    crown(ctx, false); leaves(ctx, false);
+    if (far === 1 && arm > .05) whip(ctx, e, arm, lash); else arm_(ctx, far, true, far === -1 ? reach : 0);
+    leg(ctx, far, true); trunk(ctx, glow); leg(ctx, near, false);
+    if (near === 1 && arm > .05) whip(ctx, e, arm, lash); else arm_(ctx, near, false, near === -1 ? reach : 0);
+    crown(ctx, true); leaves(ctx, true); }
+  SIL = true;
+  if (husk && wither > .15) flakes(ctx, wither);
+  if (!husk && (Number(e.hitFlash) || 0) > 0) { ctx.globalAlpha = ga * .35; ctx.fillStyle = C_.flash; ctx.beginPath(); trunkPath(ctx, 0, 0); ctx.fill(); ctx.globalAlpha = ga; } // a blow landing: the bark flashes pale
+  if (clip) ctx.restore();
+  swarm(ctx, true, sw);
   ctx.globalAlpha = ga;
 }
+const arm_ = (ctx, side, far, reach) => arm(ctx, side, far, reach);
+// The husk crumbling: flakes of bark breaking from it and falling, dust at its foot (by its wither, never the clock).
+function flakes(ctx, w) { const ga = ctx.globalAlpha; ctx.fillStyle = P[2];
+  for (let i = 0; i < 12; i++) { const s = i / 12 * .7 + .12, k = clamp01((w - s) / .35); if (k <= 0 || k >= 1) continue; const kk = 1 + (i * 5) % (NT - 2), u = ((i * 7) % 10) / 10, x = lerp(TLx[kk], TRx[kk], .1 + u * .8) + (i % 2 ? 1 : -1) * k * .3 * PU, y = TY[kk] + k * k * (TY[0] - TY[kk] + .4 * PU), r = (.06 + (i % 3) * .03) * PU;
+    ctx.globalAlpha = ga * (1 - k * .6); ctx.beginPath(); ctx.moveTo(x - r, y); ctx.lineTo(x - r * .2, y - r * .8); ctx.lineTo(x + r, y - r * .2); ctx.lineTo(x + r * .3, y + r * .7); ctx.closePath(); ctx.fill(); }
+  ctx.fillStyle = P[1]; ctx.globalAlpha = ga * .35 * w; ctx.beginPath(); ctx.ellipse(TX[0], TY[0] + PU * .85, PU * (.8 + w * .8), PU * .25, 0, 0, TAU); ctx.fill(); ctx.globalAlpha = ga; }
 // The husk it leaves behind on Root Passage, and the beast itself (none while it is below the ground).
 export function drawElderthorn(ctx, e, s, now, ox = 0, oy = 0, pres = null) {
   if (!isElderthorn(e)) return false;
   const quiet = !!(pres?.reduceMotion || pres?.safeMode), portrait = !("etWalk" in e); J.quiet = quiet || portrait; J.t = J.quiet ? 0 : now / 1000;
-  S_ = s; OX = ox; OY = oy; J.season = e.etSeason || ""; J.seasonK = Number(e.etSeasonK) || 0;
+  S_ = s; OX = ox; OY = oy;
   ctx.save();
-  const H = e.etFx?.husk; if (H?.on && !e.dead) figure(ctx, e, H.x, H.y, H.yaw, true, clamp01(H.t / U.passage.husk), false);
+  const H = e.etFx?.husk; if (H?.on && !e.dead) { J.season = ""; figure(ctx, e, H.x, H.y, H.yaw, true, clamp01(H.t / U.passage.husk), false); }
   if (!e.etUnder) { const yaw = Number.isFinite(e.etYaw) ? e.etYaw : portrait ? Math.PI * .4 : (e.facingX < 0 ? Math.PI * .75 : Math.PI * .25);
-    const dead = !!e.dead, dk = dead ? clamp01((Number(e.deathSettle) || 0) / 3) : 0;
+    const dead = !!e.dead, dk = dead ? clamp01((Number(e.deathSettle) || 0) / 3) : 0; J.season = e.etSeason || "";
     figure(ctx, e, Number(e.x) || 0, Number(e.y) || 0, yaw, dead, dk, portrait);
     if (!dead && (Number(e.etRise ?? 1)) < 1) soilBurst(ctx, e.x, e.y, clamp01(Number(e.etRise)), quiet); }
   ctx.restore(); return true;
 }
+// Regrowth: the ground heaving and breaking round it as it rises, clods thrown, root tips whipping up out of the soil, dust.
 function soilBurst(ctx, x, y, k, quiet) {
-  const g = ground(x, y), gx = g.x, gy = g.y; ctx.fillStyle = A.soil;
-  for (let i = 0; i < 10; i++) { const a = i * TAU / 10 + .3, d = (.6 + k * 1.1) * S_, hgt = Math.sin(Math.PI * clamp01(k * 1.3 - i * .02)) * .9 * S_; ctx.globalAlpha = 1 - k * .6; ctx.beginPath(); ctx.arc(gx + Math.cos(a) * d, gy + Math.sin(a) * d * .4 - hgt, (.08 + (i % 3) * .03) * S_, 0, TAU); ctx.fill(); }
-  ctx.globalAlpha = 1;
+  const g = ground(x, y), gx = g.x, gy = g.y, ga = ctx.globalAlpha, R = S_ * (1 + k * .8);
+  ctx.fillStyle = A.soil; ctx.globalAlpha = ga * (1 - k * .5); ctx.beginPath(); ctx.ellipse(gx, gy, R * 1.1, R * .42, 0, 0, TAU); ctx.fill(); // the heaved ring of soil
+  ctx.strokeStyle = A.soilLit; ctx.lineWidth = Math.max(1, S_ * .05); ctx.beginPath(); ctx.ellipse(gx, gy - S_ * .04, R * 1.05, R * .38, 0, Math.PI * 1.05, Math.PI * 1.95); ctx.stroke();
+  ctx.strokeStyle = A.ink; ctx.lineWidth = Math.max(1, S_ * .04); ctx.beginPath(); for (let i = 0; i < 6; i++) { const a = i * TAU / 6 + .4; ctx.moveTo(gx + Math.cos(a) * R * .3, gy + Math.sin(a) * R * .12); ctx.lineTo(gx + Math.cos(a + .15) * R * .75, gy + Math.sin(a + .15) * R * .3); ctx.lineTo(gx + Math.cos(a) * R * 1.05, gy + Math.sin(a) * R * .4); } ctx.stroke(); // cracks
+  // root tips whipping up out of the soil round it
+  for (let i = 0; i < 7; i++) { const a = i * TAU / 7 + .2, bx = gx + Math.cos(a) * R * .8, by = gy + Math.sin(a) * R * .32, h = Math.sin(Math.PI * clamp01(k * 1.4 - i * .04)) * S_ * (.5 + (i % 3) * .25), lean = Math.cos(a) * S_ * .25;
+    if (h < 1) continue; ctx.fillStyle = A.ink; ctx.beginPath(); ctx.moveTo(bx - S_ * .09, by); ctx.quadraticCurveTo(bx + lean * .3, by - h * .6, bx + lean, by - h); ctx.quadraticCurveTo(bx + lean * .2 + S_ * .02, by - h * .5, bx + S_ * .09, by); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = A.bark[2]; ctx.beginPath(); ctx.moveTo(bx - S_ * .05, by); ctx.quadraticCurveTo(bx + lean * .3, by - h * .55, bx + lean * .95, by - h * .95); ctx.quadraticCurveTo(bx + lean * .2, by - h * .5, bx + S_ * .05, by); ctx.closePath(); ctx.fill(); }
+  // clods thrown out and falling
+  for (let i = 0; i < 12; i++) { const a = i * TAU / 12 + .3, kk = clamp01(k * 1.3 - (i % 4) * .05), d = (.5 + kk * 1.3) * S_, hgt = Math.sin(Math.PI * kk) * (.6 + (i % 3) * .3) * S_, r = (.07 + (i % 3) * .035) * S_, cx = gx + Math.cos(a) * d, cy = gy + Math.sin(a) * d * .4 - hgt;
+    ctx.globalAlpha = ga * (1 - kk * .5); ctx.fillStyle = A.ink; ctx.beginPath(); ctx.arc(cx, cy, r + 1, 0, TAU); ctx.fill(); ctx.fillStyle = A.soil; ctx.beginPath(); ctx.arc(cx, cy, r, 0, TAU); ctx.fill(); ctx.fillStyle = A.soilLit; ctx.beginPath(); ctx.arc(cx - r * .3, cy - r * .3, r * .45, 0, TAU); ctx.fill(); }
+  ctx.fillStyle = A.soilLit; ctx.globalAlpha = ga * .25 * (1 - k); ctx.beginPath(); ctx.ellipse(gx, gy - S_ * .4, R * 1.3, R * .6, 0, 0, TAU); ctx.fill(); // dust
+  ctx.globalAlpha = ga; void quiet;
 }
 
 // ---------------------------------------------------------------- the ground
