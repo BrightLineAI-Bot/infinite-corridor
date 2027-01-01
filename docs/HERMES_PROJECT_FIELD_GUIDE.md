@@ -8,7 +8,7 @@ Operator decision 2026-10-11: Test Bot makes all code changes through approved c
 
 
 
-## Unreleased — Relic upgrades for both presets
+## Release 1568 — Relic upgrades for both presets
 
 Tim (2027-01-01): relic notices and auto-salvage should count both presets ("I would love a better salvage blade"); the auto-salvage rules apply to both presets, so one click covers the weapons and tools of both.
 

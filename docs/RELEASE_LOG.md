@@ -15,12 +15,13 @@ merges, publishes or is dropped.** Newest first. Each release number is used exa
 
 ## Next free number
 
-Main is at r1567 (this merge, #1251); production serves `r1566-f859519555ee`. The next game release number is assigned from freshly fetched main at merge preparation.
+Main is at r1568 (this merge, #PRNUM); production serves `r1566-f859519555ee`. The next game release number is assigned from freshly fetched main at merge preparation.
 
 ## In flight
 
 | Release | Agent | Branch / PR | Scope | State |
 |---|---|---|---|---|
+| 1568 | Claude | claude/relic-presets / #PRNUM | Relic upgrades for both presets | Merged (#PRNUM); preview follows. |
 | 1567 | Claude | claude/scene-resume / #1251 | Beast shift skipped by a blow of more than half its health; kill scenes play with foes near (pace rules still apply); scenes and the Throne freeze when the app is backgrounded (tap to continue) | Merged (#1251); preview follows. |
 | 1566 | Claude | claude/scenes-wardens / #1250 | Capture scenes batch 2: Gravitant Bell, Choir of Knives, Void Sentinel, Vesperwing, Mire Apostle | Merged (#1250); preview follows. |
 | 1565 | Claude | claude/rendhorn / #1248 | The Rendhorn: a new Questing-Beast-tier world beast (greatsword, lava wakes, the Rend grab); Questing Beast and Rendhorn shift into each other at half health (30% each, up to twice a fight) | Merged (#1248); preview follows. |
