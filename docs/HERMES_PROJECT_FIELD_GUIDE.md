@@ -8,6 +8,14 @@ Operator decision 2026-10-11: Test Bot makes all code changes through approved c
 
 
 
+## Release 1570 — Fracture pacing: Fractured waves never stall
+
+Tim (2027-01-01): in Fractured mode he kills monsters and then nothing is on screen for up to a minute, with no consistent way to make the fracture continue. Four gates caused it: the 45–60 s rest after a broken wave, stragglers (kiters, creatures stuck behind walls, sea kinds) holding a wave "standing", spawn spots with no reachability check, and a full area retrying for ever.
+
+**CODE:** `src/fractured.ts`: `FRACTURED.modes.*.rest` 3 s in both modes (was 60 / 45), `grace` 3 s (was 6); `FRACTURED.flow` (`minRest`, `far`, `arrive`, `straggle`, `stuck`, `step`, `reach`, `detour`, `retry`, `rouse`); `waveRest(mode, pace)`, never under `minRest` (3), so the breath is 3 s at every pace (Tim: "there could be like a three second breath between waves"); the pace still adds packs, pack size, cap and a shorter `press`. `src/game.ts` `tickFractured` withdraws reinforcements that stay out of sight (`far`, for `straggle` s after `arrive`) or stuck (past `stuck.beyond` with no progress for `stuck.for` s), with no reward and no meter, on per-frame clocks capped at `step`; a wave broken that way rests `minRest`; with no room under `hardCap`, `fracRouse` sets the nearest `rouse` ordinary creatures hunting. `fracReach` is a bounded flood (at most (2·reach+1)² tiles, reused typed buffers with generation stamps) run once per wave; `fracSpot` accepts only reachable, open, safe, direct floor that is not a doorway, a plate or next to an object; `fracNearest` is the fallback; `fracWardenSpot` places the Warden and `tickFractureWarden` brings back a Warden out of sight. Sea kinds never join waves or the Warden's calls. Test: `tests/fracture-pacing.test.ts`.
+
+**BOUNDARY:** Runtime only: `fracState` and the reinforcements are never saved; the Warden's additive `fracAge` and `fracFar` resume exactly. Schema 14; no generator, density-pack or hash change. `cap`, `hardCap`, the Warden's add cap, the dungeon active cap and regional scaling are unchanged; no per-frame allocation is added. Not checked on a device.
+
 ## Release 1569 — Shared warnings, stage 2
 
 Tim (2027-01-01): get everything on the shared warning system so monsters are consistent and reliable, keeping the game modular so each piece can be tested in its own module; and "we're not changing the way the monsters move to make them less powerful or slower": a warning changes no timing.
