@@ -60,8 +60,9 @@ export const ELDER_LOOK = f_({
   lobes: f_([f_([0, -.55, .4]), f_([-.46, -.36, .38]), f_([.46, -.4, .38]), f_([-.2, -.12, .4]), f_([.24, -.14, .38]), f_([-.78, .04, .34]), f_([.78, 0, .34]), f_([-.36, .14, .4]), f_([.34, .1, .4]), f_([0, .36, .36]), f_([-.58, .44, .28]), f_([.54, .42, .28]), f_([.08, .68, .22]), f_([-.24, .74, .16])]),
   jag: f_([1, .7, .96, .74, 1.04, .68, .92, .76, 1, .72, .9, .7, 1.02]), // a clump's serrated edge (leaf tips and gaps)
   bark: f_(["#b88e60", "#8f6843", "#6a4b34", "#4a3529", "#2f2127", "#1a131d"]), // its bark's ramp, lit (warm umber) to deep (violet): ELDER_ART.bark a step lighter, so the lit planes read
+  husk: f_(["#c4beb4", "#a09a91", "#7e7872", "#5e5957", "#423e42", "#2a2730"]), // the withered husk's ash-grey ramp (ELDER_ART.husk, opened up so it reads grey, not black)
   colours: f_({ rim: "#7fb296", rimFar: "#4d6f62", rimHusk: "#b7b2aa", hi: "#c49a68", leafHi: "#a8cc62", leafDeep: "#1d3222", mossHang: "#5f6e4c", mossHangLit: "#8e9c6e", flash: "#f3e6d0",
-    seasonDeep: f_({ winter: "#5e7288", summer: "#4d4220", autumn: "#5a1e16", spring: "#2f5a2c" }), snow: "#f4f8ff", crack: "#1a1620" }),
+    seasonDeep: f_({ winter: "#5e7288", summer: "#4d4220", autumn: "#5a1e16", spring: "#2f5a2c" }), snow: "#f4f8ff", crack: "#1a1620", speck: "#140f0c" }),
 });
 const L = ELDER_LOOK, LT = L.light, NT = L.trunk.length, C_ = L.colours;
 let S_ = 32, OX = 0, OY = 0, PU = 32;
@@ -72,7 +73,7 @@ function at(f, r, z) { const wx = B.cf * f - B.sf * r, wy = B.sf * f + B.cf * r,
 const ground = (x, y) => { PT.x = (x + .5) * S_ + OX; PT.y = (y + .5) * S_ + OY; return PT; };
 const J = { lean: 0, sway: 0, walk: 0, gait: 0, bob: 0, t: 0, quiet: false, fv: 1, wither: 0, season: "", husk: false, crown: 0, glow: 0, eat: 0, reach: 0 };
 // Palettes: the living bark, or the husk's ash (lit to deep).
-const PAL = { bark: L.bark, husk: f_([A.husk[0], A.husk[0], A.husk[1], A.husk[2], A.husk[3], A.husk[3]]) };
+const PAL = { bark: L.bark, husk: L.husk };
 let P = PAL.bark, RIM = C_.rim;
 
 // ---------------------------------------------------------------- path builders (screen space; ox, oy a shift), one winding each
@@ -321,11 +322,14 @@ function leaves(ctx, front) {
 
 // The swarm: a buzzing cloud of small dark specks (seed-husk locusts) round its body, thick near it, thinning out; a few catching light.
 function swarm(ctx, front, k) {
-  if (!(k > .01)) return; const n = U.swarm.motes * 4, R = U.swarm.r, ga = ctx.globalAlpha, s = Math.max(1, PU * .055);
-  ctx.fillStyle = A.locustDark; ctx.globalAlpha = ga * k; ctx.beginPath();
-  for (let i = 0; i < n; i++) { const sp = .5 + (i % 7) * .16, a = i * 2.399 + (J.quiet ? 0 : J.t * sp * (i % 2 ? 1 : -1)), u = ((i * 37) % 101) / 101, rr = (.7 + u * u * (R - .7)) * k, z = .5 + ((i * 53) % 97) / 97 * 4 + (J.quiet ? 0 : Math.sin(J.t * 3 + i) * .25);
+  if (!(k > .01)) return; const n = U.swarm.motes * 10, R = U.swarm.r, ga = ctx.globalAlpha, s = Math.max(1.2, PU * .075);
+  if (!front) { ctx.fillStyle = A.locust; const cx = (B.x + .5) * S_ + OX, cy = (B.y + .5) * S_ + OY; ctx.beginPath(); // the cloud's dusty haze, so the specks read against any ground
+    for (let h = 0; h < 9; h++) { const a = h * 2.4 + (J.quiet ? 0 : J.t * .4), rr = R * (.35 + (h % 3) * .18) * k * PU, rx = R * .32 * k * PU * (1 - (h % 3) * .15), x = cx + Math.cos(a) * rr, y = cy - (1.2 + (h * 7 % 5) * .55) * V.lift * PU + Math.sin(a) * rr * .3; ctx.moveTo(x + rx, y); ctx.ellipse(x, y, rx, rx * .7, 0, 0, TAU); }
+    ctx.globalAlpha = ga * k * .07; ctx.fill(); }
+  ctx.fillStyle = C_.speck; ctx.globalAlpha = ga * k; ctx.beginPath();
+  for (let i = 0; i < n; i++) { const sp = .5 + (i % 7) * .16, a = i * 2.399 + (J.quiet ? 0 : J.t * sp * (i % 2 ? 1 : -1)), u = ((i * 37) % 101) / 101, rr = (.7 + u * u * (R - .7)) * k, z = 1 + ((i * 53) % 97) / 97 * 3.6 * (1 - u * .5) + (J.quiet ? 0 : Math.sin(J.t * 3 + i) * .25);
     const jx = J.quiet ? 0 : Math.sin(J.t * 29 + i * 1.7) * .05, jy = J.quiet ? 0 : Math.cos(J.t * 31 + i * 2.3) * .05, wx = Math.cos(a) * rr + jx, wy = Math.sin(a) * rr; if ((wy > 0) !== front) continue;
-    const x = (B.x + .5 + wx) * S_ + OX, y = (B.y + .5) * S_ + OY + (wy * L.tilt - z * V.lift + jy) * PU, ss = i % 5 ? s : s * 1.5; ctx.rect(x, y, ss, ss * .7); }
+    const x = (B.x + .5 + wx) * S_ + OX, y = (B.y + .5) * S_ + OY + (wy * L.tilt - z * V.lift + jy) * PU, ss = i % 4 ? s : s * 1.7; ctx.rect(x, y, ss, ss * .75); }
   ctx.fill(); ctx.fillStyle = A.locust; ctx.globalAlpha = ga * k * .7; ctx.beginPath();
   for (let i = 0; i < n; i += 6) { const sp = .5 + (i % 7) * .16, a = i * 2.399 + (J.quiet ? 0 : J.t * sp * (i % 2 ? 1 : -1)), u = ((i * 37) % 101) / 101, rr = (.7 + u * u * (R - .7)) * k, z = .5 + ((i * 53) % 97) / 97 * 4 + (J.quiet ? 0 : Math.sin(J.t * 3 + i) * .25), wy = Math.sin(a) * rr; if ((wy > 0) !== front) continue;
     const flick = J.quiet ? 1 : (Math.sin(J.t * 40 + i) > 0 ? 1 : 0); if (!flick) continue; const x = (B.x + .5 + Math.cos(a) * rr) * S_ + OX, y = (B.y + .5) * S_ + OY + (wy * L.tilt - z * V.lift) * PU; ctx.rect(x - s * .5, y - s * .6, s * 1.6, s * .4); }
@@ -398,24 +402,81 @@ function soilBurst(ctx, x, y, k, quiet) {
 }
 
 // ---------------------------------------------------------------- the ground
-function rootStroke(ctx, pts, n, w, col, lit, k = 1) { if (n < 2) return; ctx.lineCap = "round"; ctx.lineJoin = "round";
-  ctx.strokeStyle = A.ink; ctx.lineWidth = Math.max(2, (w + L.outline * 2) * S_); ctx.beginPath(); for (let i = 0; i < n; i++) { const g = ground(pts[i * 2], pts[i * 2 + 1]); if (i) ctx.lineTo(g.x, g.y - .12 * S_ * k); else ctx.moveTo(g.x, g.y - .12 * S_ * k); } ctx.stroke();
-  ctx.strokeStyle = col; ctx.lineWidth = Math.max(1.5, w * S_); ctx.stroke();
-  ctx.strokeStyle = lit; ctx.lineWidth = Math.max(1, w * .3 * S_); ctx.beginPath(); for (let i = 0; i < n; i++) { const g = ground(pts[i * 2], pts[i * 2 + 1]); if (i) ctx.lineTo(g.x - .04 * S_, g.y - .2 * S_ * k); else ctx.moveTo(g.x - .04 * S_, g.y - .2 * S_ * k); } ctx.stroke(); }
-function thorns(ctx, pts, n, k) { ctx.strokeStyle = A.bark[4]; ctx.lineWidth = Math.max(1, .05 * S_); for (let i = 1; i < n; i += 2) { const g = ground(pts[i * 2], pts[i * 2 + 1]), gx = g.x, gy = g.y - .15 * S_ * k, s = i % 4 < 2 ? 1 : -1; ctx.beginPath(); ctx.moveTo(gx, gy); ctx.lineTo(gx + s * .14 * S_, gy - .22 * S_ * k); ctx.stroke(); } }
-// A small tree standing on the ground (the grove's, spring's): trunk and a leaf mass, grown `k` of the way; `fruit` a glowing fruit on it.
-function sapling(ctx, x, y, k, leafCol, fruit, now, quiet, hot = 0) {
-  const g = ground(x, y), gx = g.x, gy = g.y, h = (.6 + 1.5 * k) * S_, w = .12 * S_ * (.5 + k * .5);
-  ctx.fillStyle = "rgba(6,4,10,.3)"; ctx.beginPath(); ctx.ellipse(gx, gy, .6 * S_ * k + 2, .22 * S_ * k + 1, 0, 0, TAU); ctx.fill();
-  ctx.strokeStyle = A.ink; ctx.lineWidth = w * 2 + 3; ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(gx, gy); ctx.quadraticCurveTo(gx + .12 * S_, gy - h * .5, gx, gy - h); ctx.stroke();
-  ctx.strokeStyle = A.bark[3]; ctx.lineWidth = w * 2; ctx.stroke(); ctx.strokeStyle = A.bark[1]; ctx.lineWidth = Math.max(1, w * .6); ctx.beginPath(); ctx.moveTo(gx - w * .4, gy); ctx.quadraticCurveTo(gx + .1 * S_, gy - h * .5, gx - w * .3, gy - h); ctx.stroke();
-  const r = (.28 + .42 * k) * S_, cx = gx, cy = gy - h - r * .3; ctx.fillStyle = A.ink; ctx.beginPath(); ctx.arc(cx, cy, r + 2, 0, TAU); ctx.fill(); ctx.fillStyle = A.leaf[2]; ctx.beginPath(); ctx.arc(cx, cy, r, 0, TAU); ctx.fill();
-  ctx.fillStyle = leafCol; ctx.beginPath(); ctx.arc(cx - r * .2, cy - r * .22, r * .72, 0, TAU); ctx.fill(); ctx.fillStyle = A.leaf[1]; ctx.globalAlpha *= .6; ctx.beginPath(); ctx.arc(cx - r * .4, cy - r * .42, r * .38, 0, TAU); ctx.fill(); ctx.globalAlpha /= .6;
-  if (hot > 0) { ctx.fillStyle = A.sap; ctx.globalAlpha *= hot * .55; ctx.beginPath(); ctx.arc(cx, cy, r * 1.05, 0, TAU); ctx.fill(); ctx.globalAlpha /= Math.max(.001, hot * .55); }
-  if (fruit) { const p = quiet ? 1 : .85 + Math.sin(now / 240) * .15, fx = cx + r * .35, fy = cy + r * .3; ctx.fillStyle = A.fruit; ctx.globalAlpha *= .35; ctx.beginPath(); ctx.arc(fx, fy, .3 * S_ * p, 0, TAU); ctx.fill(); ctx.globalAlpha /= .35;
-    ctx.fillStyle = A.ink; ctx.beginPath(); ctx.arc(fx, fy, .16 * S_ + 1.5, 0, TAU); ctx.fill(); ctx.fillStyle = A.fruit; ctx.beginPath(); ctx.arc(fx, fy, .16 * S_, 0, TAU); ctx.fill(); ctx.fillStyle = A.fruitCore; ctx.beginPath(); ctx.arc(fx - .05 * S_, fy - .05 * S_, .06 * S_, 0, TAU); ctx.fill(); }
+// A root-vine along ground points (tiles): gnarled and tapering from its base to its tip, arched a little out of the soil it has heaved up
+// along its path, barked (a lit top edge, a shadowed underside, rings and splits across it), side rootlets dug into the soil and thorns
+// up off it. `state` 2 withers it: ash-grey, cracking, crumbling away from its tip, crumbs falling. `det`: sap-light in its cracks before
+// the blast. Screen points in preallocated arrays.
+const GX = new Float64Array(64), GY = new Float64Array(64), GW = new Float64Array(64);
+const RVP = { living: L.bark, husk: PAL.husk };
+function rootVine(ctx, pts, n, thick, state, wither, det, now, quiet) {
+  if (n < 2) return; const pal = state === 2 ? RVP.husk : RVP.living, keep = state === 2 ? Math.max(2, Math.ceil(n * (1 - wither * .75))) : n, ga = ctx.globalAlpha, s = S_;
+  for (let i = 0; i < keep; i++) { const g = ground(pts[i * 2], pts[i * 2 + 1]), t = i / Math.max(1, n - 1); GW[i] = thick * s * (1 - t * .78) * (i % 4 === 2 ? 1.25 : i % 4 === 0 ? .9 : 1) * .5; GX[i] = g.x; GY[i] = g.y - GW[i] * .7; }
+  // the soil heaved along its path: dark clods under it, their lit tops
+  if (det) { ctx.strokeStyle = A.sap; ctx.globalAlpha = ga * (quiet ? .3 : .22 + Math.sin(now / 90) * .1); ctx.lineWidth = thick * s * 1.6; ctx.beginPath(); for (let i = 0; i < keep; i++) if (i) ctx.lineTo(GX[i], GY[i]); else ctx.moveTo(GX[i], GY[i]); ctx.stroke(); ctx.globalAlpha = ga; }
+  ctx.fillStyle = A.soil; ctx.beginPath(); for (let i = 0; i < keep; i++) { const r = GW[i] * 2.7 + s * .06, oy = GW[i] * .9 + ((i * 5) % 3 - 1) * s * .03; ctx.moveTo(GX[i] + r, GY[i] + oy); ctx.ellipse(GX[i] + ((i * 7) % 3 - 1) * s * .05, GY[i] + oy, r, r * .4, 0, 0, TAU); } ctx.fill();
+  ctx.fillStyle = A.soilLit; ctx.beginPath(); for (let i = 0; i < keep; i++) { const r = GW[i] * .4 + s * .02, x = GX[i] + (i % 2 ? GW[i] * 1.9 : -GW[i] * 2.1), y = GY[i] + GW[i] * (i % 3 ? .2 : 1.4); ctx.moveTo(x + r, y); ctx.ellipse(x, y, r, r * .7, 0, 0, TAU); } ctx.fill();
+  // rootlets off its sides, into the soil
+  ctx.strokeStyle = A.ink; ctx.lineCap = "round"; ctx.lineWidth = Math.max(1, s * .05); ctx.beginPath();
+  for (let i = 1; i < keep - 1; i += 2) { const dx = GX[i + 1] - GX[i - 1], dy = GY[i + 1] - GY[i - 1], m = Math.sqrt(dx * dx + dy * dy) || 1, nx = -dy / m, ny = dx / m, sd = i % 4 === 1 ? 1 : -1, l = GW[i] * 2.6;
+    ctx.moveTo(GX[i] + nx * GW[i] * sd * .6, GY[i] + ny * GW[i] * sd * .6 + GW[i] * .4); ctx.quadraticCurveTo(GX[i] + nx * l * sd * .7 + dx / m * l * .3, GY[i] + ny * l * sd * .5 + GW[i], GX[i] + nx * l * sd + dx / m * l * .5, GY[i] + ny * l * sd * .4 + GW[i] * 1.4); }
+  ctx.stroke();
+  // the vine: ink, its body, the shadowed underside, the lit top edge (one chain of tapering segments)
+  CH.n = keep; for (let i = 0; i < keep; i++) { CH.x[i] = GX[i]; CH.y[i] = GY[i]; CH.w[i] = GW[i]; CH.b[i] = i % 4 === 1 ? 1.2 : 1; }
+  const o = Math.max(1, s * .035); ctx.fillStyle = A.ink; ctx.beginPath(); for (let i = 0; i + 1 < keep; i++) segSub(ctx, GX[i], GY[i], GX[i + 1], GY[i + 1], GW[i] + o, GW[i + 1] + o, CH.b[i], 0, o * .4); for (let i = 0; i < keep; i++) disc(ctx, GX[i], GY[i] + o * .4, GW[i] + o); ctx.fill();
+  ctx.beginPath(); chainPath(ctx, 0, 0); ctx.fillStyle = pal[3]; ctx.fill(); ctx.save(); ctx.clip();
+  ctx.beginPath(); chainPath(ctx, 0, -Math.max(1, s * .06)); ctx.fillStyle = pal[2]; ctx.fill(); // the lit top
+  ctx.beginPath(); chainPath(ctx, 0, -Math.max(1.5, s * .12)); ctx.fillStyle = pal[3]; ctx.fill();
+  ctx.strokeStyle = pal[1]; ctx.lineWidth = Math.max(1, s * .03); ctx.beginPath(); for (let i = 0; i < keep; i++) { const y = GY[i] - GW[i] * .62; if (i) ctx.lineTo(GX[i], y); else ctx.moveTo(GX[i], y); } ctx.stroke();
+  // rings and splits across the bark
+  ctx.strokeStyle = pal[5]; ctx.lineWidth = Math.max(1, s * .028); ctx.beginPath(); for (let i = 0; i + 1 < keep; i++) { const x = lerp(GX[i], GX[i + 1], .5), y = lerp(GY[i], GY[i + 1], .5), w = lerp(GW[i], GW[i + 1], .5); ctx.moveTo(x - w * .25, y - w * .8); ctx.lineTo(x + w * .15, y + w * .1); ctx.lineTo(x - w * .05, y + w * .8); } ctx.stroke();
+  if (state === 2) { ctx.strokeStyle = C_.crack; ctx.lineWidth = Math.max(1, s * .035); ctx.beginPath(); for (let i = 0; i + 1 < keep; i++) { const x = GX[i], y = GY[i], w = GW[i]; ctx.moveTo(x - w * .8, y - w * .3); ctx.lineTo(x - w * .1, y + w * .2 * (i % 2 ? 1 : -1)); ctx.lineTo(x + w * .3 + wither * w, y - w * .2); } ctx.stroke(); }
+  if (det) { const pul = quiet ? .7 : .55 + Math.sin(now / 90) * .3; ctx.strokeStyle = A.sap; ctx.globalAlpha = ga * pul; ctx.lineWidth = Math.max(1, s * .045); ctx.beginPath(); for (let i = 0; i + 1 < keep; i++) { const x = lerp(GX[i], GX[i + 1], .5), y = lerp(GY[i], GY[i + 1], .5), w = lerp(GW[i], GW[i + 1], .5); ctx.moveTo(x - w * .25, y - w * .6); ctx.lineTo(x + w * .15, y + w * .1); ctx.lineTo(x - w * .05, y + w * .6); } ctx.stroke(); ctx.globalAlpha = ga; }
+  ctx.restore();
+  // thorns up off it (ink, a lit edge)
+  ctx.fillStyle = A.ink; ctx.beginPath(); for (let i = 1; i < keep; i += 2) { const x = GX[i], y = GY[i] - GW[i] * .8, sd = i % 4 < 2 ? 1 : -1, h = GW[i] * 1.5 + s * .06; ctx.moveTo(x - GW[i] * .45, y + GW[i] * .2); ctx.lineTo(x + sd * h * .55, y - h); ctx.lineTo(x + GW[i] * .45, y + GW[i] * .2); ctx.closePath(); } ctx.fill();
+  ctx.strokeStyle = state === 2 ? pal[1] : pal[0]; ctx.lineWidth = Math.max(.8, s * .02); ctx.beginPath(); for (let i = 1; i < keep; i += 2) { const x = GX[i], y = GY[i] - GW[i] * .8, sd = i % 4 < 2 ? 1 : -1, h = GW[i] * 1.5 + s * .06; ctx.moveTo(x - GW[i] * .3, y); ctx.lineTo(x + sd * h * .5, y - h * .92); } ctx.stroke();
+  if (det) { ctx.fillStyle = A.sapHot; ctx.globalAlpha = ga * (quiet ? .8 : .6 + Math.sin(now / 70) * .3); ctx.beginPath(); for (let i = 0; i < keep; i += 3) { const r = Math.max(1, GW[i] * .35); ctx.moveTo(GX[i] + r, GY[i]); ctx.arc(GX[i], GY[i], r, 0, TAU); } ctx.fill(); ctx.globalAlpha = ga; }
+  // withering: grey crumbs falling away from where it is breaking off
+  if (state === 2 && wither > .05) { ctx.fillStyle = pal[2]; ctx.beginPath(); for (let i = 0; i < 8; i++) { const j = Math.min(n - 1, keep - 1 + (i % 3)), g = ground(pts[j * 2], pts[j * 2 + 1]), d = ((i * 7) % 5 - 2) * .12 * s, r = Math.max(1, s * (.04 + (i % 3) * .02)); ctx.moveTo(g.x + d + r, g.y - r); ctx.rect(g.x + d - r, g.y - r - wither * s * .1 * (i % 2), r * 2, r * 1.4); } ctx.fill(); }
 }
-function fruitBall(ctx, x, y, z, r) { const g = ground(x, y), gx = g.x, gy = g.y - z * S_; ctx.fillStyle = A.ink; ctx.beginPath(); ctx.arc(gx, gy, r * S_ + 1.5, 0, TAU); ctx.fill(); ctx.fillStyle = A.fruit; ctx.beginPath(); ctx.arc(gx, gy, r * S_, 0, TAU); ctx.fill(); ctx.fillStyle = A.fruitCore; ctx.beginPath(); ctx.arc(gx - r * .3 * S_, gy - r * .3 * S_, r * .35 * S_, 0, TAU); ctx.fill(); }
+// A small tree standing on the ground (the grove's, spring's): a real little tree: a tapering, leaning trunk forking into two limbs, a
+// crown of clumped foliage (shadowed body, lit clumps toward the light, flecks), grown `k` of the way; `hot` the sap-light rising in it
+// before it bursts (cracks glowing, the crown lit from within, a shiver); `fruit` a glowing seed-pod hanging in it.
+const TREE = f_({ h: f_([.5, 1.7]), w: .14, crown: f_([.3, .62]), clumps: f_([f_([0, -.5, .55]), f_([-.5, -.2, .48]), f_([.5, -.22, .5]), f_([-.2, .12, .5]), f_([.28, .14, .46]), f_([-.62, .2, .34]), f_([.62, .18, .34])]) });
+function clumpPath(ctx, cx, cy, r, scale, sh, upper) { const Cl = TREE.clumps, Jg = L.jag, nj = Jg.length;
+  for (let j = 0; j < Cl.length; j++) { const q = Cl[j]; if (q[1] > upper) continue; const rr = q[2] * r * scale, lx = cx + q[0] * r + LT.x * q[2] * r * sh, ly = cy + q[1] * r * .8 + LT.y * q[2] * r * sh;
+    for (let m = 0; m <= 10; m++) { const a = m / 10 * TAU + j, kk = Jg[(m + j * 2) % nj], x = lx + Math.cos(a) * rr * kk, y = ly + Math.sin(a) * rr * kk * .82; if (m) ctx.lineTo(x, y); else ctx.moveTo(x, y); } ctx.closePath(); } }
+function sapling(ctx, x, y, k, leafCol, fruit, now, quiet, hot = 0) {
+  const g = ground(x, y), s = S_, shiver = quiet || hot <= 0 ? 0 : Math.sin(now / 35) * hot * .04 * s, gx = g.x + shiver, gy = g.y, h = (TREE.h[0] + TREE.h[1] * k) * s, w = TREE.w * s * (.5 + k * .5), lean = .14 * s, ga = ctx.globalAlpha;
+  ctx.fillStyle = "rgba(6,4,10,.3)"; ctx.beginPath(); ctx.ellipse(g.x, gy, .7 * s * k + 2, .24 * s * k + 1, 0, 0, TAU); ctx.fill();
+  // the trunk and its two limbs (ink, bark, the lit edge), roots flaring at its foot
+  const tx = gx + lean, ty = gy - h * .62, lx = tx - h * .22, ly = ty - h * .3, rx = tx + h * .26, ry = ty - h * .26;
+  for (let pass = 0; pass < 2; pass++) { const o = pass ? 0 : Math.max(1, s * .04); ctx.fillStyle = pass ? L.bark[3] : A.ink; ctx.beginPath();
+    segSub(ctx, gx, gy, tx, ty, w + o, w * .62 + o, 1.05, 0, 0); segSub(ctx, tx, ty, lx, ly, w * .55 + o, w * .2 + o, 1, 0, 0); segSub(ctx, tx, ty, rx, ry, w * .55 + o, w * .22 + o, 1, 0, 0);
+    disc(ctx, tx, ty, w * .62 + o); segSub(ctx, gx - w * .6, gy + w * .2, gx - w * 2.2, gy + w * .5, w * .45 + o, w * .1 + o, 1, 0, 0); segSub(ctx, gx + w * .6, gy + w * .2, gx + w * 2.4, gy + w * .4, w * .45 + o, w * .1 + o, 1, 0, 0); ctx.fill(); }
+  ctx.strokeStyle = L.bark[1]; ctx.lineWidth = Math.max(1, w * .45); ctx.beginPath(); ctx.moveTo(gx - w * .45, gy - w); ctx.quadraticCurveTo(tx - w * .9, (gy + ty) / 2, tx - w * .35, ty); ctx.lineTo(lx - w * .1, ly + w * .2); ctx.stroke();
+  if (hot > 0) { ctx.strokeStyle = A.sap; ctx.globalAlpha = ga * hot; ctx.lineWidth = Math.max(1, s * .035); ctx.beginPath(); ctx.moveTo(gx + w * .1, gy - w); ctx.lineTo(gx + lean * .3 - w * .2, gy - h * .3); ctx.lineTo(tx + w * .1, ty + w); ctx.stroke(); ctx.globalAlpha = ga; }
+  // its crown
+  const r = (TREE.crown[0] + TREE.crown[1] * k) * s, cx = tx + r * .05, cy = ty - h * .26 - r * .15, S = J.season && A.seasons[J.season];
+  ctx.fillStyle = A.ink; ctx.beginPath(); clumpPath(ctx, cx + s * .03, cy + s * .04, r, 1.12, 0, 9); ctx.fill();
+  ctx.fillStyle = C_.leafDeep; ctx.beginPath(); clumpPath(ctx, cx, cy, r, 1, 0, 9); ctx.fill();
+  ctx.fillStyle = leafCol; ctx.beginPath(); clumpPath(ctx, cx, cy, r, .74, .32, .3); ctx.fill();
+  ctx.fillStyle = leafCol === A.leaf[0] ? A.leaf[1] : C_.leafHi; ctx.beginPath(); clumpPath(ctx, cx, cy, r, .4, .62, 0); ctx.fill();
+  if (hot > 0) { ctx.fillStyle = A.sap; ctx.globalAlpha = ga * hot * .5; ctx.beginPath(); clumpPath(ctx, cx, cy, r, .8, -.2, 9); ctx.fill(); ctx.globalAlpha = ga; }
+  void S;
+  if (fruit) seedPod(ctx, cx + r * .32, cy + r * .5, s, now, quiet, 0);
+}
+let PC = 1, PS = 0, PX0 = 0, PY0 = 0; const X = (u, v) => PX0 + u * PC - v * PS, Y = (u, v) => PY0 + u * PS + v * PC; // the pod's own frame
+// The glowing seed-pod: a ribbed teardrop husk hanging from its stalk, split down its front on a glowing core of seeds, haloed.
+function seedPod(ctx, x, y, s, now, quiet, spin) { const p = quiet ? 1 : .88 + Math.sin(now / 260) * .12, ga = ctx.globalAlpha, h = .26 * s, w = .15 * s, a = spin;
+  PC = Math.cos(a); PS = Math.sin(a); PX0 = x; PY0 = y;
+  ctx.fillStyle = A.fruit; ctx.globalAlpha = ga * .22 * p; ctx.beginPath(); ctx.arc(x, y, .5 * s * p, 0, TAU); ctx.fill(); ctx.globalAlpha = ga * .3 * p; ctx.beginPath(); ctx.arc(x, y, .3 * s * p, 0, TAU); ctx.fill(); ctx.globalAlpha = ga;
+  ctx.strokeStyle = A.ink; ctx.lineWidth = Math.max(1, s * .03); ctx.beginPath(); ctx.moveTo(X(0, -h), Y(0, -h)); ctx.lineTo(X(.04 * s, -h - .14 * s), Y(.04 * s, -h - .14 * s)); ctx.stroke(); // the stalk
+  for (let pass = 0; pass < 2; pass++) { const o = pass ? 0 : Math.max(1, s * .035); ctx.fillStyle = pass ? L.bark[2] : A.ink; ctx.beginPath(); ctx.moveTo(X(0, -h - o), Y(0, -h - o)); ctx.quadraticCurveTo(X(w + o, -h * .2), Y(w + o, -h * .2), X(0, h * .9 + o), Y(0, h * .9 + o)); ctx.quadraticCurveTo(X(-w - o, -h * .2), Y(-w - o, -h * .2), X(0, -h - o), Y(0, -h - o)); ctx.closePath(); ctx.fill(); }
+  ctx.strokeStyle = L.bark[1]; ctx.lineWidth = Math.max(1, s * .022); ctx.beginPath(); ctx.moveTo(X(-w * .55, -h * .5), Y(-w * .55, -h * .5)); ctx.quadraticCurveTo(X(-w * .8, h * .1), Y(-w * .8, h * .1), X(-w * .3, h * .6), Y(-w * .3, h * .6)); ctx.stroke(); // a lit rib
+  ctx.fillStyle = A.sapDeep; ctx.beginPath(); ctx.moveTo(X(0, -h * .62), Y(0, -h * .62)); ctx.quadraticCurveTo(X(w * .5, 0), Y(w * .5, 0), X(0, h * .6), Y(0, h * .6)); ctx.quadraticCurveTo(X(-w * .4, 0), Y(-w * .4, 0), X(0, -h * .62), Y(0, -h * .62)); ctx.fill(); // the split
+  ctx.fillStyle = A.fruit; ctx.globalAlpha = ga * p; ctx.beginPath(); for (let i = 0; i < 3; i++) { const v = (i - 1) * h * .34; ctx.moveTo(X(w * .12, v) + w * .2, Y(w * .12, v)); ctx.arc(X(w * .06, v), Y(w * .06, v), w * .2, 0, TAU); } ctx.fill();
+  ctx.fillStyle = A.fruitCore; ctx.beginPath(); ctx.arc(X(w * .02, 0), Y(w * .02, 0), w * .11, 0, TAU); ctx.fill(); ctx.globalAlpha = ga; }
 // The season over the whole section (its tint and its weather), under the actors: `k` its strength.
 function seasonField(ctx, id, k, t, quiet, w, h) {
   if (!id || !(k > .01)) return; const S = A.seasons[id], ga = ctx.globalAlpha; ctx.globalAlpha = ga * k; ctx.fillStyle = S.tint; ctx.fillRect(0, 0, w * S_, h * S_);
@@ -426,9 +487,39 @@ function seasonField(ctx, id, k, t, quiet, w, h) {
   else if (id === "spring") { ctx.fillStyle = S.bloom; for (let i = 0; i < 36; i++) { const x = (((i * 37.1) % w) + (quiet ? 0 : Math.sin(t * .5 + i) * .6)) % w, y = (((i * 23.9) % h) + (quiet ? 0 : t * .3)) % h; ctx.globalAlpha = ga * k * .7; ctx.beginPath(); ctx.ellipse(x * S_, y * S_, .06 * S_, .035 * S_, i, 0, TAU); ctx.fill(); } }
   ctx.globalAlpha = ga;
 }
+// A root erupting from the soil (the brambles' lanes, the cage's posts): one tapering, gnarled spike from a clod of heaved soil, curving
+// (`lean` px at its tip), thorned, lit down its key side; `grey` withering.
+function spike(ctx, gx, gy, hgt, w, lean, grey, glow) { const pal = grey ? RVP.husk : RVP.living, kink = w * .6;
+  ctx.fillStyle = A.soil; ctx.beginPath(); ctx.ellipse(gx, gy, w * 2.6, w * .9, 0, 0, TAU); ctx.fill(); ctx.fillStyle = A.soilLit; ctx.beginPath(); ctx.ellipse(gx - w * 1.2, gy - w * .3, w * .8, w * .32, 0, 0, TAU); ctx.ellipse(gx + w * 1.5, gy + w * .1, w * .5, w * .22, 0, 0, TAU); ctx.fill();
+  ctx.strokeStyle = A.ink; ctx.lineWidth = Math.max(1, w * .35); ctx.beginPath(); for (let i = 0; i < 3; i++) { const sd = i - 1, ex = gx + sd * w * 2.8 + w * .4, ey = gy + (i === 1 ? w * .9 : w * .2); ctx.moveTo(gx + sd * w * .5, gy); ctx.quadraticCurveTo(gx + sd * w * 1.6, gy - w * .3, ex, ey); } ctx.stroke(); // rootlets gripping the soil
+  P = pal; RIM = grey ? C_.rimHusk : C_.rim; J.husk = grey; PU = S_;
+  chainAt0(0, gx, gy, w, 1.1); chainAt0(1, gx + lean * .15 + kink, gy - hgt * .36, w * .74, 1.15); chainAt0(2, gx + lean * .5 - kink * .7, gy - hgt * .7, w * .46, 1.1); chainAt0(3, gx + lean, gy - hgt, w * .07, 1);
+  sil(ctx, chainPath); shade(ctx, chainPath, pal[2], pal[4], false, w * 2); chainLight(ctx, pal[1], null, pal[5], false);
+  ctx.strokeStyle = pal[5]; ctx.lineWidth = Math.max(1, w * .22); ctx.beginPath(); for (let i = 0; i < 2; i++) { const x = CH.x[i + 1], y = CH.y[i + 1], r = CH.w[i + 1]; ctx.moveTo(x - r * .9, y - r * .3); ctx.lineTo(x + r * .2, y + r * .2); ctx.lineTo(x + r * .9, y - r * .1); } ctx.stroke(); // rings at its knots
+  if (glow) { ctx.strokeStyle = A.sap; ctx.lineWidth = Math.max(1, w * .28); ctx.beginPath(); ctx.moveTo(CH.x[0], CH.y[0] - w * .5); ctx.lineTo(CH.x[1] - w * .1, CH.y[1]); ctx.lineTo(CH.x[2] + w * .1, CH.y[2]); ctx.stroke(); }
+  ctx.restore();
+  ctx.fillStyle = A.ink; ctx.beginPath(); for (let i = 0; i < 3; i++) { const t = .22 + i * .24, k0 = Math.min(2, Math.floor(t * 3)), a = t * 3 - k0, x = lerp(CH.x[k0], CH.x[k0 + 1], a), y = lerp(CH.y[k0], CH.y[k0 + 1], a), r = lerp(CH.w[k0], CH.w[k0 + 1], a), sd = i % 2 ? 1 : -1; ctx.moveTo(x + sd * r * .6, y + r * .5); ctx.lineTo(x + sd * (r + w * 1.1), y - w * .9); ctx.lineTo(x + sd * r * .6, y - r * .4); ctx.closePath(); } ctx.fill(); // thorns
+}
+function chainAt0(i, x, y, w, belly) { CH.x[i] = x; CH.y[i] = y; CH.w[i] = w; CH.b[i] = belly; CH.n = i + 1; }
+// A burst: 3 and 7 the detonation (splinters flying, sap-fire), 4 a grove tree bursting (splinters and leaves), 5 a bomblet's pop of sap-fire,
+// 6 a fruit bursting (golden juice), 1 and 2 soil (clods, dust).
+function burstFx(ctx, q, s) { const k = clamp01(q.t / q.total), g = ground(q.x, q.y), gx = g.x, gy = g.y, ga = ctx.globalAlpha, R = q.r * s, fire = q.kind === 3 || q.kind === 7 || q.kind === 5, wood = q.kind === 3 || q.kind === 7 || q.kind === 4;
+  if (fire) { ctx.fillStyle = A.sapDeep; ctx.globalAlpha = ga * (1 - k) * .5; ctx.beginPath(); ctx.ellipse(gx, gy, R * (.6 + k * .6), R * .42 * (.6 + k * .6), 0, 0, TAU); ctx.fill();
+    for (let j = 0; j < 7; j++) { const a = -Math.PI / 2 + (j - 3) * .42, fl = .7 + ((j * 5) % 3) * .2, hh = R * (.5 + .7 * fl) * (1 - k * .8), bx = gx + (j - 3) * R * .16;
+      ctx.globalAlpha = ga * (1 - k); ctx.fillStyle = j % 2 ? A.sap : A.sapDeep; ctx.beginPath(); ctx.moveTo(bx - R * .12, gy); ctx.quadraticCurveTo(bx + Math.cos(a) * hh * .3 - R * .08, gy + Math.sin(a) * hh * .6, bx + Math.cos(a) * hh * .5, gy + Math.sin(a) * hh); ctx.quadraticCurveTo(bx + Math.cos(a) * hh * .3 + R * .08, gy + Math.sin(a) * hh * .6, bx + R * .12, gy); ctx.closePath(); ctx.fill(); }
+    ctx.fillStyle = A.sapHot; ctx.globalAlpha = ga * (1 - k) * (1 - k); ctx.beginPath(); ctx.ellipse(gx, gy - R * .15, R * .35, R * .2, 0, 0, TAU); ctx.fill(); }
+  else if (q.kind === 6) { ctx.fillStyle = A.fruit; for (let j = 0; j < 9; j++) { const a = j * TAU / 9, d = R * (.2 + k * .9); ctx.globalAlpha = ga * (1 - k); ctx.beginPath(); ctx.arc(gx + Math.cos(a) * d, gy + Math.sin(a) * d * .45 - Math.sin(Math.PI * k) * R * .4, Math.max(1, s * .06 * (1 - k * .5)), 0, TAU); ctx.fill(); } ctx.globalAlpha = ga * (1 - k) * .4; ctx.beginPath(); ctx.ellipse(gx, gy, R * .8, R * .35, 0, 0, TAU); ctx.fill(); }
+  else if (!wood) { ctx.fillStyle = A.soilLit; ctx.globalAlpha = ga * (1 - k) * .5; ctx.beginPath(); ctx.ellipse(gx, gy, R * (.5 + k * .6), R * .4 * (.5 + k * .6), 0, 0, TAU); ctx.fill();
+    for (let j = 0; j < 8; j++) { const a = j * TAU / 8 + q.r, d = R * (.3 + k), r = Math.max(1, s * (.05 + (j % 3) * .025)); ctx.globalAlpha = ga * (1 - k * .7); ctx.fillStyle = j % 2 ? A.soil : A.soilLit; ctx.beginPath(); ctx.arc(gx + Math.cos(a) * d, gy + Math.sin(a) * d * .4 - Math.sin(Math.PI * k) * .6 * s, r, 0, TAU); ctx.fill(); } }
+  if (wood) { // splinters: pale-cored shards of wood tumbling out
+    for (let j = 0; j < 10; j++) { const a = j * TAU / 10 + q.r * 3, d = R * (.2 + k * 1.1), x = gx + Math.cos(a) * d, y = gy + Math.sin(a) * d * .45 - Math.sin(Math.PI * k) * (.5 + (j % 3) * .25) * s, rot = a + k * (4 + j), l = s * (.12 + (j % 3) * .05), w = Math.max(1, s * .03), c = Math.cos(rot), sn = Math.sin(rot);
+      ctx.globalAlpha = ga * (1 - k * .8); ctx.fillStyle = A.ink; ctx.beginPath(); ctx.moveTo(x - c * l - sn * w * 1.6, y - sn * l + c * w * 1.6); ctx.lineTo(x + c * l, y + sn * l); ctx.lineTo(x - c * l + sn * w * 1.6, y - sn * l - c * w * 1.6); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = j % 2 ? L.bark[0] : L.bark[2]; ctx.beginPath(); ctx.moveTo(x - c * l * .8 - sn * w * .8, y - sn * l * .8 + c * w * .8); ctx.lineTo(x + c * l * .85, y + sn * l * .85); ctx.lineTo(x - c * l * .8 + sn * w * .8, y - sn * l * .8 - c * w * .8); ctx.closePath(); ctx.fill(); }
+    if (q.kind === 4) { ctx.fillStyle = A.leaf[1]; for (let j = 0; j < 8; j++) { const a = j * TAU / 8 + .3, d = R * (.3 + k * .9); ctx.globalAlpha = ga * (1 - k); ctx.beginPath(); ctx.ellipse(gx + Math.cos(a) * d, gy + Math.sin(a) * d * .4 - Math.sin(Math.PI * k) * .9 * s, s * .08, s * .035, a + k * 5, 0, TAU); ctx.fill(); } } }
+  ctx.globalAlpha = ga; }
 export function drawElderthornGround(ctx, e, s, now, opts = null) {
   const Fx = e?.etFx; if (!Fx || e.dead) return false;
-  const quiet = !!opts?.quiet, t = quiet ? 0 : now / 1000, W = opts?.width || 32, H = opts?.height || 32; S_ = s; OX = 0; OY = 0; ctx.save(); ctx.lineCap = "round"; ctx.lineJoin = "round";
+  const quiet = !!opts?.quiet, t = quiet ? 0 : now / 1000, W = opts?.width || 32, H = opts?.height || 32; S_ = s; OX = 0; OY = 0; ctx.save(); ctx.lineCap = "round"; ctx.lineJoin = "round"; J.season = "";
   const Sn = Fx.season; seasonField(ctx, Sn.on ? Sn.id : "", Sn.on ? Math.min(1, Sn.left / 1.2, (U.season.time - Sn.left) / 1.2 + .15) : 0, t, quiet, W, H);
   // winter's frost on the ground
   for (const q of Fx.frost) { if (!q.on) continue; const g = ground(q.x, q.y), k = clamp01(q.t / .8); ctx.fillStyle = A.seasons.winter.frost; ctx.globalAlpha = k; ctx.beginPath(); ctx.ellipse(g.x, g.y, q.r * S_, q.r * S_ * .62, 0, 0, TAU); ctx.fill();
@@ -436,36 +527,32 @@ export function drawElderthornGround(ctx, e, s, now, opts = null) {
   drawBeastTells(ctx, Fx.marks, "elderthorn", s, now, quiet); // every warning before a blow (beast-tells.ts, the one drawing path)
   // the underground passage: a ripple of soil where it travels (it is not drawn)
   if (e.etUnder) { const g = ground(e.x, e.y); ctx.strokeStyle = A.soilLit; ctx.lineWidth = Math.max(1, .06 * s); for (let i = 0; i < 3; i++) { ctx.globalAlpha = .6 - i * .15; ctx.beginPath(); ctx.ellipse(g.x, g.y, (.6 + i * .45 + (quiet ? 0 : (t * 2) % .45)) * s, (.25 + i * .18) * s, 0, 0, TAU); ctx.stroke(); } ctx.globalAlpha = 1; }
-  // the husk's roots, gripping where it stood
-  if (Fx.husk.on) { const g = ground(Fx.husk.x, Fx.husk.y), k = clamp01(1 - Fx.husk.t / U.passage.husk); ctx.strokeStyle = A.husk[2]; ctx.lineWidth = Math.max(1, .1 * s); ctx.globalAlpha = k; for (let i = 0; i < 7; i++) { const a = i * TAU / 7; ctx.beginPath(); ctx.moveTo(g.x, g.y); ctx.lineTo(g.x + Math.cos(a) * 1.2 * s, g.y + Math.sin(a) * .5 * s); ctx.stroke(); } ctx.globalAlpha = 1; }
-  // Bramble Rush: the lanes erupting out to the front
+  // the husk's roots, gripping where it stood: grey, tapering, crumbling as it withers
+  if (Fx.husk.on) { const g = ground(Fx.husk.x, Fx.husk.y), w = clamp01(Fx.husk.t / U.passage.husk), pal = RVP.husk; ctx.globalAlpha = 1 - w * .7;
+    for (let pass = 0; pass < 2; pass++) { ctx.fillStyle = pass ? pal[2] : A.ink; ctx.beginPath(); for (let i = 0; i < 7; i++) { const a = i * TAU / 7 + .2, l = (1 + (i % 3) * .2) * s * (1 - w * .5), o = pass ? 0 : Math.max(1, s * .03), ex = g.x + Math.cos(a) * l, ey = g.y + Math.sin(a) * l * .42;
+      segSub(ctx, g.x + Math.cos(a) * s * .4, g.y + Math.sin(a) * s * .16, ex, ey, s * .09 + o, s * .02 + o, 1.2, 0, 0); } ctx.fill(); }
+    ctx.globalAlpha = 1; }
+  // Bramble Rush: the lanes of thorned roots erupting out to the front
   const R = Fx.rush; if (R.on) { const B_ = U.bramble, fade = clamp01(1 - (R.t - (B_.len - B_.from) / B_.speed) / B_.stay);
-    for (let l = 0; l < B_.lanes; l++) { const c = Math.cos(R.a[l]), sn = Math.sin(R.a[l]); for (let u = B_.from; u <= R.front; u += .55) { const x = R.x + c * u, y = R.y + sn * u, g = ground(x, y), gx = g.x, gy = g.y, hgt = (.35 + ((u * 7.3) % 1) * .35) * s * (R.front - u < 1 ? (R.front - u) : 1) * fade;
-        ctx.globalAlpha = fade; ctx.strokeStyle = A.ink; ctx.lineWidth = Math.max(2, .16 * s); ctx.beginPath(); ctx.moveTo(gx - .12 * s, gy); ctx.lineTo(gx + ((u * 13) % 1 - .5) * .2 * s, gy - hgt); ctx.lineTo(gx + .12 * s, gy); ctx.stroke(); ctx.strokeStyle = A.bark[2]; ctx.lineWidth = Math.max(1, .09 * s); ctx.stroke();
-        ctx.fillStyle = A.soil; ctx.beginPath(); ctx.ellipse(gx, gy, .2 * s, .07 * s, 0, 0, TAU); ctx.fill(); } } ctx.globalAlpha = 1; }
+    ctx.globalAlpha = fade; for (let l = 0; l < B_.lanes; l++) { const c = Math.cos(R.a[l]), sn = Math.sin(R.a[l]); for (let u = B_.from; u <= R.front; u += .55) { const x = R.x + c * u, y = R.y + sn * u, g = ground(x, y), gx = g.x, gy = g.y, hgt = (.45 + ((u * 7.3) % 1) * .45) * s * (R.front - u < 1 ? (R.front - u) : 1) * fade;
+        if (hgt > 1) spike(ctx, gx + ((u * 17) % 1 - .5) * .2 * s, gy, hgt, s * (.07 + ((u * 3.1) % 1) * .04), ((u * 13) % 1 - .5) * .35 * s, false, false); } } ctx.globalAlpha = 1; }
   // the tangles: growing after her, standing (a wall), glowing to a blast, withering
-  for (const q of Fx.tangles) { if (!q.on) continue; const k = q.state === 2 ? 1 - q.wither : 1; ctx.globalAlpha = k;
-    rootStroke(ctx, q.pts, q.n, U.tangle.thick * 1.3, q.state === 2 ? A.husk[2] : A.bark[3], q.state === 2 ? A.husk[0] : A.bark[1]); thorns(ctx, q.pts, q.n, 1);
-    if (q.det) { ctx.strokeStyle = A.sap; ctx.globalAlpha = .4 + (quiet ? .2 : Math.sin(now / 90) * .2); ctx.lineWidth = Math.max(1, .09 * s); ctx.beginPath(); for (let i = 0; i < q.n; i++) { const g = ground(q.pts[i * 2], q.pts[i * 2 + 1]); if (i) ctx.lineTo(g.x, g.y - .14 * s); else ctx.moveTo(g.x, g.y - .14 * s); } ctx.stroke(); ctx.globalAlpha = k; }
-    if (q.state === 0) { const g = ground(q.hx, q.hy); ctx.fillStyle = A.soil; ctx.beginPath(); ctx.ellipse(g.x, g.y, .3 * s, .12 * s, 0, 0, TAU); ctx.fill(); ctx.fillStyle = A.bark[1]; ctx.beginPath(); ctx.arc(g.x, g.y - .12 * s, .12 * s, 0, TAU); ctx.fill(); }
+  for (const q of Fx.tangles) { if (!q.on) continue; ctx.globalAlpha = q.state === 2 ? clamp01(1.4 - q.wither * 1.4) : 1;
+    rootVine(ctx, q.pts, q.n, U.tangle.thick * 1.3, q.state, q.wither, q.det, now, quiet);
+    if (q.state === 0) { const g = ground(q.hx, q.hy); ctx.fillStyle = A.soil; ctx.beginPath(); ctx.ellipse(g.x, g.y, .34 * s, .13 * s, 0, 0, TAU); ctx.fill(); ctx.fillStyle = A.soilLit; for (let i = 0; i < 4; i++) { const a = i * 1.6 + (quiet ? 0 : now / 200); ctx.beginPath(); ctx.arc(g.x + Math.cos(a) * .22 * s, g.y - .1 * s - Math.abs(Math.sin(a)) * .12 * s, .04 * s, 0, TAU); ctx.fill(); } }
     ctx.globalAlpha = 1; }
   // the cage: a ring of root-posts rising, arched over; shut, a wall; withering
   const c = Fx.cage; if (c.on) { const C = U.cage, n = C.posts, rise = c.state === 0 ? clamp01(1 - c.left / C.close) : 1, k = c.state === 2 ? 1 - c.wither : 1, Rr = (C.r0 + C.r) / 2;
-    for (let i = 0; i < n; i++) { const a = i * TAU / n, x = c.x + Math.cos(a) * Rr, y = c.y + Math.sin(a) * Rr, g = ground(x, y), gx = g.x, gy = g.y, hgt = (.5 + 1.3 * rise) * s, lean = -Math.cos(a) * .35 * s * rise;
-      ctx.globalAlpha = k; ctx.strokeStyle = A.ink; ctx.lineWidth = Math.max(2, .26 * s); ctx.beginPath(); ctx.moveTo(gx, gy); ctx.quadraticCurveTo(gx, gy - hgt * .6, gx + lean, gy - hgt); ctx.stroke();
-      ctx.strokeStyle = c.state === 2 ? A.husk[1] : A.bark[3]; ctx.lineWidth = Math.max(1.5, .18 * s); ctx.stroke(); ctx.strokeStyle = c.state === 2 ? A.husk[0] : A.bark[1]; ctx.lineWidth = Math.max(1, .05 * s); ctx.beginPath(); ctx.moveTo(gx - .05 * s, gy); ctx.quadraticCurveTo(gx - .05 * s, gy - hgt * .6, gx + lean - .04 * s, gy - hgt); ctx.stroke();
-      if (c.det) { ctx.fillStyle = A.sap; ctx.globalAlpha = .45; ctx.beginPath(); ctx.arc(gx, gy - hgt * .5, .12 * s, 0, TAU); ctx.fill(); } }
-    if (c.tleft > 0) for (const q of c.td) { if (!q.on) continue; } ctx.globalAlpha = 1; }
+    ctx.globalAlpha = k; for (let i = 0; i < n; i++) { const a = i * TAU / n, x = c.x + Math.cos(a) * Rr, y = c.y + Math.sin(a) * Rr, g = ground(x, y), gx = g.x, gy = g.y, hgt = (.5 + 1.3 * rise) * s * (c.state === 2 ? 1 - c.wither * .5 : 1), lean = -Math.cos(a) * .4 * s * rise;
+      spike(ctx, gx, gy, hgt, s * .11, lean, c.state === 2, c.det); } ctx.globalAlpha = 1; }
   // the grove: saplings rising into trees; then a burst (or the fruit thrown)
   for (const q of Fx.trees) { if (!q.on) continue; const Gv = U.grove, k = clamp01(q.t / Gv.grow), hot = q.fruit ? 0 : clamp01((q.t - Gv.grow) / Gv.fuse); ctx.globalAlpha = q.burst ? clamp01(1 - q.fade / (q.fruit ? 1.6 : .4)) : 1;
     sapling(ctx, q.x, q.y, k, q.fruit ? A.leaf[1] : A.leaf[0], q.fruit && !q.burst, now, quiet, hot * hot); ctx.globalAlpha = 1; }
-  for (const f of Fx.fruit) { if (!f.on || !f.fly) continue; const k = clamp01(f.t / U.grove.flight), x = lerp(f.x0, f.x1, k), y = lerp(f.y0, f.y1, k), z = 2 + Math.sin(Math.PI * k) * 1.6 - k * 2; fruitBall(ctx, x, y, z, .14); }
+  for (const f of Fx.fruit) { if (!f.on || !f.fly) continue; const k = clamp01(f.t / U.grove.flight), x = lerp(f.x0, f.x1, k), y = lerp(f.y0, f.y1, k), z = 2 + Math.sin(Math.PI * k) * 1.6 - k * 2, g = ground(x, y); seedPod(ctx, g.x, g.y - z * s, s * .8, now, quiet, k * 9); }
   for (const q of Fx.seeds) { if (!q.on) continue; const g = ground(q.x, q.y); ctx.fillStyle = A.ember; ctx.globalAlpha = .35; ctx.beginPath(); ctx.arc(g.x, g.y - .2 * s, .2 * s, 0, TAU); ctx.fill(); ctx.globalAlpha = 1; ctx.fillStyle = A.ink; ctx.beginPath(); ctx.ellipse(g.x, g.y - .2 * s, .12 * s, .09 * s, q.a, 0, TAU); ctx.fill(); ctx.fillStyle = A.fungus; ctx.beginPath(); ctx.ellipse(g.x, g.y - .2 * s, .09 * s, .06 * s, q.a, 0, TAU); ctx.fill(); ctx.fillStyle = A.sapHot; ctx.beginPath(); ctx.arc(g.x - .02 * s, g.y - .22 * s, .025 * s, 0, TAU); ctx.fill(); }
-  // spring's trees and their glowing fruit
+  // spring's trees and their glowing seed-pods
   for (const q of Fx.bloom) { if (!q.on || !q.up) continue; const k = clamp01(q.t / .6 - ELDER_SEASONS.spring.lead / .6 + 1); ctx.globalAlpha = q.fade > 0 ? clamp01(1 - q.fade / 1.2) : 1; sapling(ctx, q.x, q.y, Math.max(.3, k), A.seasons.spring.leaf, q.fruit, now, quiet); ctx.globalAlpha = 1; }
-  // the bursts: soil and splinters, sap flashes
-  for (const q of Fx.bursts) { if (!q.on) continue; const k = clamp01(q.t / q.total), g = ground(q.x, q.y), gx = g.x, gy = g.y; ctx.globalAlpha = 1 - k;
-    ctx.fillStyle = q.kind === 6 ? A.fruit : q.kind === 3 || q.kind === 4 || q.kind === 5 ? A.sap : A.soilLit; ctx.beginPath(); ctx.ellipse(gx, gy, q.r * s * (.5 + k * .6), q.r * s * .4 * (.5 + k * .6), 0, 0, TAU); ctx.fill();
-    ctx.fillStyle = A.bark[2]; for (let i = 0; i < 6; i++) { const a = i * TAU / 6 + q.r, d = q.r * s * (.3 + k); ctx.beginPath(); ctx.arc(gx + Math.cos(a) * d, gy + Math.sin(a) * d * .4 - Math.sin(Math.PI * k) * .5 * s, .06 * s, 0, TAU); ctx.fill(); } }
+  // the bursts
+  for (const q of Fx.bursts) if (q.on) burstFx(ctx, q, s);
   ctx.globalAlpha = 1; ctx.restore(); return true;
 }
