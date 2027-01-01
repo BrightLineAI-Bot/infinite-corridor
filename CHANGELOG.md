@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Unreleased: Atlas: the pages open in the colour mosaic again, and the tattoo style is an option (Options → Accessibility → Atlas tattoo style). Pages are mostly bare, just your threads through the octagons: only important places show (the Refuge, your home, the Listener's Mouth, the Machine Queen's homeworld, the Watcher's places, a world beast's home), plus now and then a hunt, a Pentagon, Sky Stair or great tree within 8 sections of a lit Wayglass, which a tap picks for Travel. Wayglasses, towns, crossings, arenas and the Watcher's tombs are no longer marked.
 - Release 1571.
   - **Questing Beast and Rendhorn strength:** both now always meet you at the strength of the farthest place you have travelled from the Ember Refuge, never weaker.
   - **Shatterstar:**

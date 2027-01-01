@@ -8,6 +8,14 @@ Operator decision 2026-10-11: Test Bot makes all code changes through approved c
 
 
 
+## Unreleased — Atlas: colour by default, sparse landmarks and hunts
+
+Tim (2027-01-01): the tattoo is too jarring as the default between the colourful map and the star mural, so the pages go back to the colour mosaic and the tattoo becomes an option; and the Atlas is cluttered: mark only truly important sites, leave most pages sparse with just the trajectory lines, and now and then show a hunt (a Pentagon, great tree, skyway) near a Wayglass to give a reason to explore.
+
+**CODE:** `atlas-view.ts`: looks `["mosaic","stars","wolfram"]`; `PAGE_LANDMARKS.important` (refuge, hometown, mouth from `save.relayNetwork.coordinate`, queen from `machine-homeworld.ts` `homeworldCentre`, the Watcher's own `save.watcher.sites`, a met beast's home); `PAGE_LANDMARKS.hunts` (every 10, spacing 2, glasses 3, tries 4; kinds Pentagon / Sky Stair / great tree); `pageLandmarks(save, { home, queenAt })`; `atlasPageModel({ probe: { pentagon, tree } })`, where a hunt needs a lit Wayglass whose `wayglassReach` (8) holds a feature the world really places (`pentagonHere` via the probe, `wonderAt(…, "skyway")`, `greatTreeKnown`). A tapped hunt opens on its feature and picks the nearest lit Wayglass within 8 for Travel. `main.ts`: `atlasHuntProbe`; `atlasTattoo` reads `settings.atlasTattoo`; the Ink button is removed. `persistence.ts`: `DEFAULT_SETTINGS.atlasTattoo` (off). `atlas-mural.ts`: motifs for mouth, queen and tree; no wayglass motif. The clutter was the Watcher's tombs (a `watcherTomb` site in most sections) drawn as the important Watcher eye. Test: `tests/atlas-colour-default.test.ts`.
+
+**BOUNDARY:** Hunts reveal only a kind and a section, use the world's own placement rules (no generation change) and appear only with a lit Wayglass within 8 sections; unfound features count. No save change; the tattoo setting is per device and the old Ink key is no longer read. Layers 2 and 3 are unchanged. Not checked on a device.
+
 ## Release 1571 — Farthest-reach beasts and the Shatterstar
 
 **CODE:**
