@@ -146,7 +146,6 @@ export const WATCHER_FIGHT = f({
     lives: f(["THE SHUT EYE", "THE STROKE", "THE UNREAD PAGE"]), lifeDetail: f(["", "its second life · the floor breaks", "its last life · the page"]),
     fold: "The floor folds, and you with it.", pageFold: "The page folds over, and you with it.",
     crack: "The edge of the floor is cracking.", fall: "The floor goes from under you. You catch the stones further in.",
-    chose: "It could have been anything. It chose to be this.", // Tim 2027-01-01: the Swordsman is how it chooses to show itself; the line read as the Throne lifts
     last: "It comes to the last line. One place on the page is left blank.",
     fell: "THE LID COMES DOWN", fellDetail: "Journal → Quests → Main arcs · choose its boon",
     breath: "It does not close. The lid stays up, and the eye is very near, and it is not asking to be struck.", breathNotice: "ITS LAST BREATH", breathDetail: "Touch it, or strike",
@@ -364,7 +363,7 @@ function layPage(e, w, F) {
   for (const q of F.ink) q.on = false;
   if (typeof w.lay !== "function" || !w.map) return false;
   const base = floorBase(w.map); if (!base) return false;
-  w.lay(pageFloor(base, A, V.page, w.map.id)); w.moveOut?.(V.page.out.x, V.page.out.y); settle(e, w, false); w.say?.(WATCHER_FIGHT.text.phase.page); w.say?.(WATCHER_FIGHT.text.chose); return true;
+  w.lay(pageFloor(base, A, V.page, w.map.id)); w.moveOut?.(V.page.out.x, V.page.out.y); settle(e, w, false); w.say?.(WATCHER_FIGHT.text.phase.page); return true;
 }
 function settle(e, w, hurt) {
   const p = w.player; if (w.open(p.x, p.y)) return;
