@@ -251,7 +251,7 @@ import { lynxJoinTick, lynxJoinersTick, lynxRestore } from "./lumen-lynx-join.ts
 import { sidelongSwing, sidelongTick, sidelongGrabInput } from "./sidelong-hooks.ts"; // the Sidelong (2026-12-28): its hooks, thin, one line each
 import { kaijuGrabInput, kaijuQuake, titanTreadTick } from "./kaiju-hooks.ts"; // the Joka (2026-12-29): its hooks, thin, one line each
 import { kaijuKinTick, kaijuRestore } from "./kaiju-kin.ts"; // the Joka's side of the kin join (2026-12-29)
-import { tickRendCall, blowRendHorn, rendCallEarned, REND_CALL } from "./rendhorn-call.ts"; // the Shatterstar: the Rendhorn's call (2027-01-01)
+import { tickRendCall, blowRendHorn, rendCallEarned, rendCallMoved, REND_CALL } from "./rendhorn-call.ts"; // the Shatterstar: the Rendhorn's call (2027-01-01)
 import { rendhornGrabInput, beastShiftCheck, beastShiftFrame } from "./rendhorn-hooks.ts"; // the Rendhorn (2026-12-31): the Rend's hard mash, one line; the shift between it and the Questing Beast (rendhorn.ts BEAST_SHIFT)
 import { belfryGrabInput, belfryTick, belfryDodge, belfrySlain } from "./belfry-hooks.ts"; // the Wandering Belfry (2026-12-27): its hooks, thin, one line each
 import { BELFRY_GROVE, isBelfryGroveId, parseBelfryGroveId, generateBelfryGroveFloor, generateBelfryGroveAnnex, generateBelfryShrine } from "./belfry-grove.ts"; // the Hollow Grove inside the fallen Belfry (2026-12-27)
@@ -5053,6 +5053,7 @@ export class Game {
     applyDungeonDiscovery(this.map,next,this.map._dungeonRevealMode||"normal");return changed;
   }
   loadArea(area, capture = true) {
+    rendCallMoved(this); // the Shatterstar's Rendhorn travels with her: beside her wherever she arrives, if he may be there (rendhorn-call.ts)
     this.mountAnim = null; // a mount or dismount animation never carries across a load (beast-mounts.ts MOUNT_ANIM)
     const nimbusMessageBefore = this.message; // the Nimbus's scent and rumour never cover a message this load already said (a dream's first section, a region's name)
     if (area === "overworld" && watcherReopenDue(this.save)) this.settleWatcherReopen(reopenIsRefight(watcherReopenedCount(this.save))); // the Watcher's arc, step 10: the eye opens again farther out, settled once on unexplored ground (watcher-reopen.ts)
@@ -9166,6 +9167,7 @@ export class Game {
   // The recovery after a fall (moved here from update by release 329, unchanged): beasts reset for a fresh duel, the
   // Wayfarer wakes at the active checkpoint.
   resolveDeath(now, input, fellIntoHazard = false, terrainHazard = null) {
+    rendCallMoved(this); // the Shatterstar's Rendhorn stays through her death: beside her where she wakes, if he may be there (rendhorn-call.ts)
     if ((fellIntoHazard && NIMBUS_FALL_KINDS.includes(terrainHazard)) || this._fatalFall) noteNimbusFall(this.save); // a death by falling (a lethal drop, a pit, a chasm): one of the Nimbus lead's hidden conditions (nimbus-find.ts NIMBUS_QUEST)
     const p = this.player, home = this.area === "overworld" ? this.glideHome : null; this.glideHome = null; // TREE_GLIDE.home: read before the carried states clear
     const lostTo = fellIntoHazard ? hazardDeathWords(terrainHazard, tileUnder(this.map, mapWidth(this.map, this.area), p.x, p.y)) : null; // QA 926 (HAZARD_DEATH): read where it happened
@@ -16450,7 +16452,7 @@ export class Game {
     if (this.area === "overworld" && this._pentOfferAt !== `${this.rx},${this.ry}` && (this._pentOfferWait = (this._pentOfferWait || 0) + Math.max(0, Number(dt) || 0)) >= PENTAGON_FINDING.hunts.settle) { this._pentOfferAt = `${this.rx},${this.ry}`; this._pentOfferWait = 0; this.warmPentagonCatchments(); this.offerPentagonHunt(); } // Pentagon finding: once a section has settled (never per frame), warm the catchments the next crossing may ask about and look for a hunt
     this.syncResonance(); // QA 926: a new Resonance tier's health, as a level-up's
     this.save.playSeconds = (Number(this.save.playSeconds) || 0) + Math.max(0, Math.min(1, Number(dt) || 0)); // release 379: playtime (paused time is not counted)
-    if (this.fallen) { if (this.player.hurtVisual?.v === 1) this.player.hurtVisual = null; this.tickFallen(dt, input, now); return; } // release 329
+    if (this.fallen) { if (this.player.hurtVisual?.v === 1) this.player.hurtVisual = null; tickRendCall(this, 0, now, this.rendCallKit()); /* the Shatterstar's Rendhorn holds still beside her, his visit frozen */ this.tickFallen(dt, input, now); return; } // release 329
     if (this.area === "dungeon" && this.map?.watcherArena && watcherWakeDue(this.save, this.areaId())) this.watcherWake(now); // the Watcher's arc, step 7: felled, the Wayfarer wakes at the Refuge (the frame after; or on a load into a felled eye's arena)
     if (!((this._watcherOddIn = (Number(this._watcherOddIn) || 0) - Math.max(0, Number(dt) || 0)) > 0)) { this._watcherOddIn = WATCHER_HIDDEN.every; watcherOddLines(this.save); } // the Watcher's arc, step 9: a hidden condition met leaves one odd line (every `every` s of play, never per frame)
     reconcileAstralCompanions(this);

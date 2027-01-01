@@ -25,8 +25,19 @@
 //    creature of the section: never in game.enemies, so she cannot strike or target him, nothing of hers is his to harm (his blows, his
 //    lava and his orbs strike only the foe he fights and the foes round it, which game.miteFoeOk keeps to hostile creatures), no foe hunts
 //    him, and no world beast's roll or claim sees him. Into a town with her he comes along and only walks (no moves, no pools, no blow:
-//    nobody there is his to strike). Into a dungeon or a Rite, or once a scripted fight or his own kind's begins, he will not go: he waits
-//    outside and his visit ends there (the horn's cold time from then). She fallen, he goes. At its end he lifts and flies off.
+//    nobody there is his to strike). Into a dungeon, the Pentagon or a Rite he will not follow (groundOk):
+//    his visit ends there (the open-air dungeons excepted: the Skylands and the grove dungeons, openAirDungeon): he does not wait, he is gone (the horn's cold time from then; nothing pending). Once a scripted fight or his own
+//    kind's begins he lifts and flies off, as at its end.
+// 4a. RIDE OR DIE (Tim, 2027-01-01). TRAVEL: any travel that moves her (a Wayglass, a checkpoint, the Transit Lattice, a relay, a
+//    Crossing Sigil, a far gate, a section's edge: every one loads its area through game.ts loadArea, which calls rendCallMoved) takes
+//    him with her: on the next frame he stands beside her where she arrived, his visit's time intact, if that is somewhere he may be
+//    (groundOk); a dungeon or a Rite ends the visit there, a scripted fight or his own kind's sends him off, as a walk in would.
+//    THE CROWN SLING (crown-sling.ts looseCrownSling: rendCallMoved(g, "fly")): he is slung with her; the flight scene shows his
+//    silhouette beside her (crown-sling-scene.ts crownSlingSequence(true)), and on the far crown he comes down beside her with his own
+//    landing (the arrive phase again, its shockwave harmless to her; his visit's time intact; a reload mid-sling lands him again).
+//    HER DEATH: he stays. While she is down (her health at none, or game.fallen) his visit is frozen: no time counted, no move, no foe,
+//    nothing of his drawn in motion; nothing of the death flow waits on him. Woken (resolveDeath calls rendCallMoved) he is beside her
+//    at the respawn point with the rest of his visit, if that is somewhere he may be; else his visit ends there, as a teleport's would.
 // 5. BOUNDED. One visit at a time; one actor made once per game (game.rendAlly), its pools the Rendhorn's own, made once (REND.caps);
 //    one proxy for his foe and one world record, both made once; nothing allocated per frame.
 // 6. EXACT RESUME (save.rendCall, additive at schema 14; ensureRendCall in freshSave/migrateSave). A pending answer is its play-time
@@ -80,14 +91,14 @@ const CALL_TEXT = Object.freeze({
   get earned() { return `Where ${mid()} fell, a horn lies in the ash: the tip of one of its own, broken off and hollowed, still warm. It fought you as itself, as the beast it was hunted into, and as itself again, and you beat all three. Blow it, and it will come. Not at once. When it can.`; },
   get earnedDetail() { return `a horn that calls ${mid()} · Pack → Supplies`; },
   get journal() { return `${REND_NAME} fell as itself, after the Questing Beast and back. It left a horn: the Shatterstar. Blown in the open, it answers when it will, and fights beside you a while.`; },
-  get describe() { return `${REND_NAME}'s own horn, hollowed. Blow it in the open world and, somewhere between ${Math.round(REND_CALL.answer.min)} seconds and ${Math.round(REND_CALL.answer.max / 60)} minutes later, it comes down beside you and fights with you for about a minute, world bosses and world beasts included, then flies off. It will not answer in a dungeon, a town, a Rite or a set-piece boss fight, and never against the Questing Beast or its own kind. Rests ${Math.round(REND_CALL.cooldown / 60)} minutes after each visit. Not spent: set it on a preset (below) and press a slot set to Item.`; },
+  get describe() { return `${REND_NAME}'s own horn, hollowed. Blow it in the open world and, somewhere between ${Math.round(REND_CALL.answer.min)} seconds and ${Math.round(REND_CALL.answer.max / 60)} minutes later, it comes down beside you and fights with you for about a minute, world bosses and world beasts included, then flies off. It will not answer in a dungeon (the Skylands and the grove dungeons excepted), the Pentagon, a town, a Rite or a set-piece boss fight, and never against the Questing Beast or its own kind. Rests ${Math.round(REND_CALL.cooldown / 60)} minutes after each visit. Not spent: set it on a preset (below) and press a slot set to Item.`; },
   get deaf() { return `The note goes nowhere here. ${REND_NAME} will not answer.`; },
   get kin() { return `The note dies in the horn. ${REND_NAME} will not come to fight itself.`; },
   get coming() { return `The note is still out there. ${REND_NAME} is coming, when it can.`; },
   get here() { return `${REND_NAME} is already at your side.`; },
   cold: (s) => `The horn is still cold. It will sound again in ${s >= 90 ? `${Math.ceil(s / 60)} minutes` : `${Math.max(1, Math.ceil(s))} seconds`}.`,
   get gone() { return `${REND_NAME} lifts on its wings, looks back once, and is gone into the sky.`; },
-  get stays() { return `${REND_NAME} will not go in there. It waits a while outside, then beats away into the sky.`; },
+  get stays() { return `${REND_NAME} will not follow you in there, and is gone.`; }, // Tim 2027-01-01: he does not wait; he just leaves
 });
 
 // ---------------------------------------------------------------- the save (save.rendCall; additive at schema 14)
@@ -132,11 +143,20 @@ export function scriptedFight(game) {
   const S = REND_CALL.scripted; for (const e of game?.enemies || []) { if (!awake(e)) continue; for (let i = 0; i < S.length; i++) if (e[S[i]]) return true; }
   return false;
 }
-// The ground itself: the open world (far regions and far domains included), the Skylands included (Tim 2027-01-01), never a dungeon or a Rite; `town` whether a
-// town counts (he is never called into one, but walks into one with her).
+// The ground itself: the open world (far regions and far domains included, a keep's or a castle's outdoor ground too), the Skylands
+// included (Tim 2027-01-01), never a dungeon (every interior: a building's floors, the Stillworks, a Deep, a keep's or a castle's
+// halls), a Rite, or the Pentagon (Tim 2027-01-01: "a dungeon or a Pentagon ... he's just gonna leave"; its courts and roofs are
+// open-world sections marked map.pentagon, its halls are dungeons); `town` whether a town counts (he is never called into one, but
+// walks into one with her).
+// The open-air dungeons he goes into (Tim 2027-01-01: "he can come with you in grove dungeons ... the walking bell tower"): the Skylands
+// (map.skyland), a great tree's Grove Ascent (map.groveAscent) and the Wandering Belfry's grove tiers (map.belfryGrove; not its shrine,
+// the enclosed treasure annex of root and stone under it). Every other dungeon is enclosed.
+export const openAirDungeon = (m) => !!(m?.skyland || m?.groveAscent || (m?.belfryGrove && !m.belfryGrove.shrine));
+export const rendBannedGround = (m) => !!(m?.pentagon || m?.greatBuilding?.pentagon);
 function groundOk(game, town) {
   const m = game?.map; if (!game || !m || game.rite) return false;
-  if (game.area !== "overworld" && !(game.area === "dungeon" && m.skyland)) return false; // Tim 2027-01-01: the Skylands too ("he can wreck the Skylands with you")
+  if (game.area !== "overworld" && !(game.area === "dungeon" && openAirDungeon(m))) return false; // Tim 2027-01-01: the Skylands too ("he can wreck the Skylands with you"), and the grove dungeons
+  if (rendBannedGround(m)) return false;
   if (m.settlement && !town) return false;
   return game.player?.hp > 0;
 }
@@ -167,7 +187,7 @@ function cue(game, sound, x, y) { const q = (game.stormCues ||= []); if (q.lengt
 function actorOf(game) {
   let A = game.rendAlly; if (A) return A;
   A = game.rendAlly = { id: "rend-call", kind: REND_KIND, rendAlly: true, on: false, x: 0, y: 0, hp: 1, maxHp: 1, damage: 1, aggro: false, packAttacks: REND_CALL.moves, bodyRadius: REND.radius, facingX: 1, hitFlash: 0,
-    map: null, alpha: 1, shock: null, foe: null, pickIn: 0, sx: 0, sy: 0, lx: 0, ly: 0, dealt: 0, ...rendhornPoseDefaults() };
+    map: null, moved: false, down: false, alpha: 1, shock: null, foe: null, pickIn: 0, sx: 0, sy: 0, lx: 0, ly: 0, dealt: 0, ...rendhornPoseDefaults() };
   rendhornPools(A);
   const proxy = A.proxy = { x: 0, y: 0, hp: 0 }; // the foe he fights, as his moves read "her" (rendhorn-moves.ts)
   A.world = { dt: 0, width: 32, height: 32, player: proxy,
@@ -217,12 +237,18 @@ export function tickRendCall(game, dt, now, kit) {
   if (!R.visit) { if (A.on) endActor(A);
     if (R.answerAt != null && t >= R.answerAt && callPlaceOk(game)) begin(game, A, R, kit, "arrive");
     return R.visit ? A : null; }
-  // a visit under way (after a reload: its actor is made again from the save)
+  // a visit under way. She down (dead, or lying fallen): he stays, his visit frozen (rendCallMoved brings him to her when she wakes).
+  if (!(p?.hp > 0) || game.fallen) { if (A.on) holdStill(A); return A.on ? A : null; }
+  // after a reload: its actor is made again from the save
   if (!A.on) { const v = R.visit; if (v.phase === "leave" || !groundOk(game, true)) { finish(game, A, R, null); return null; } // a reload as he left, or somewhere he cannot be: the visit ends cleanly
     begin(game, A, R, kit, v.phase, v); }
-  if (A.map !== game.map) { // she walked on: he comes along, into the open world or a town; nowhere else
-    if (groundOk(game, true) && R.visit.phase !== "leave") { A.map = game.map; besideHer(game, A, kit, `${save.seed}:rend-call:heel:${R.calls}:${sectionKey(game)}`); clearRendhornPools(A); resetRendhornRuntime(A); A.foe = null; A.damage = blowOf(kit); A.bossScale = bossScaleOf(kit, A.damage); R.visit.at = sectionKey(game); toFight(A, R); }
+  if (A.map !== game.map || A.moved) { // she walked on, travelled or woke: he comes along, into the open world, a town or the Skylands; nowhere else
+    A.moved = false; A.down = false;
+    if (groundOk(game, true) && R.visit.phase !== "leave") {
+      if (R.visit.phase === "arrive") begin(game, A, R, kit, "arrive", R.visit); // slung with her (or landing still): he comes down beside her again
+      else { A.map = game.map; besideHer(game, A, kit, `${save.seed}:rend-call:heel:${R.calls}:${sectionKey(game)}`); clearRendhornPools(A); resetRendhornRuntime(A); A.foe = null; A.damage = blowOf(kit); A.bossScale = bossScaleOf(kit, A.damage); R.visit.at = sectionKey(game); toFight(A, R); } }
     else { finish(game, A, R, R.visit.phase === "leave" ? null : T.stays); return null; } }
+  if (A.down) A.down = false;
   const v = R.visit, quiet = quietOf(game); v.t += dt; BOSS_SCALE = Number(A.bossScale) || 1; A.world.dt = dt; A.world.width = kit?.width?.() || 32; A.world.height = kit?.height?.() || 32;
   if (A.shock) { A.shock.t += dt; if (A.shock.t >= REND_CALL.shock.time) A.shock = null; }
   if (v.phase !== "leave" && !visitPlaceOk(game)) toLeave(game, A, R); // she fell, or a scripted fight or his own kind's began: he goes
@@ -294,9 +320,23 @@ function leaveFrame(game, A, R, quiet) {
 }
 // The visit over (flown off, or ended where he would not go): the horn's cold time from now.
 function finish(game, A, R, message) { R.visit = null; R.readyAt = num(game.save.playSeconds) + REND_CALL.cooldown; endActor(A); if (message) game.message = message; }
-function endActor(A) { A.on = false; A.foe = null; A.aggro = false; A.shock = null; A.proxy.hp = 0; clearRendhornPools(A); resetRendhornRuntime(A); A.map = null; }
+function endActor(A) { A.moved = false; A.down = false; A.on = false; A.foe = null; A.aggro = false; A.shock = null; A.proxy.hp = 0; clearRendhornPools(A); resetRendhornRuntime(A); A.map = null; }
+
+// She is down: he stands still beside where she fell (his move in hand dropped, his pools emptied once), fights nothing, counts nothing.
+function holdStill(A) { if (A.down) return; A.down = true; A.foe = null; A.aggro = false; A.proxy.hp = 0; A.shock = null; resetRendhornRuntime(A); }
+// Travel (game.ts loadArea and resolveDeath; crown-sling.ts looseCrownSling with "fly"): she has been moved. His visit, if one is under
+// way, goes with her: placed beside her on the next frame (after the traveller has set her down), or, slung with her ("fly"), landing
+// beside her again. Nothing is placed here: where she ends up is only known once the travel is done. Returns whether he is coming.
+export function rendCallMoved(game, how = "walk") {
+  const R = game?.save?.rendCall, v = R?.visit; if (!v || v.phase === "leave") return false;
+  const A = game.rendAlly; if (A?.on) A.moved = true;
+  if (how === "fly" && v.phase === "fight") { v.phase = "arrive"; v.t = 0; } // kept in the save: a reload mid-sling lands him again
+  return true;
+}
+// Whether he would fly with her now (main.ts, before the Crown Sling's flight: the scene with his silhouette beside hers).
+export const rendCallWithHer = (game) => { const v = game?.save?.rendCall?.visit; return !!v && v.phase !== "leave" && !!game.rendAlly?.on; };
 
 // ---------------------------------------------------------------- for the art and the tests
 // The called Rendhorn to draw this frame, or null (renderer.ts: its body in depth with the actors, its ground under them).
-export const rendCallShown = (game) => { const A = game?.rendAlly; return A?.on && A.map === game.map ? A : null; };
+export const rendCallShown = (game) => { const A = game?.rendAlly; return A?.on && !A.moved && A.map === game.map ? A : null; };
 export const rendCallState = (save) => { const R = save?.rendCall; return { won: hornWon(save), pending: R?.answerAt != null, visiting: !!R?.visit, phase: R?.visit?.phase || null, answerAt: R?.answerAt ?? null, readyAt: R?.readyAt ?? 0, calls: R?.calls || 0 }; };

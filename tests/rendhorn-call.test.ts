@@ -3,7 +3,8 @@
 // 45-120 s (never at once), lands with a harmless shockwave and "Violence", fights her foes (world beasts included, at a share) and
 // never harms her, then flies off after 60 s; its cold time; refusals that spend nothing (a dungeon, a town, a Rite, a scripted boss
 // fight, the Questing Beast or a hostile Rendhorn fighting her); far domains answer; a pending call waits until she is somewhere it can
-// answer; he walks with her into a town, and a dungeon ends his visit; exact resume; determinism; reduced motion; bounded; old saves.
+// answer; he walks with her into a town, and a dungeon ends his visit; ride or die: he travels with her (Wayglass, any teleport, the
+// Crown Sling, his silhouette in its flight) and stays through her death, his visit frozen; exact resume; determinism; reduced motion; bounded; old saves.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -12,7 +13,11 @@ import { Game } from '../src/game.ts';
 import { ensureWorldBeasts, WORLD_BEASTS } from '../src/world-beasts.ts';
 import { REND_ID, REND_KIND, REND, beastShiftForms } from '../src/rendhorn.ts';
 import { beastShiftRolls, beastShiftCheck } from '../src/rendhorn-hooks.ts';
-import { REND_CALL, rendCallEarned, rendCallDelay, rendCallState, ensureRendCall, blowRendHorn, callPlaceOk, rendCallShown, kinFightOn, scriptedFight } from '../src/rendhorn-call.ts';
+import { REND_CALL, rendCallEarned, rendCallDelay, rendCallState, ensureRendCall, blowRendHorn, callPlaceOk, rendCallShown, kinFightOn, scriptedFight, rendCallMoved, rendCallWithHer } from '../src/rendhorn-call.ts';
+import { crownSpot } from '../src/game.ts';
+import { looseCrownSling } from '../src/crown-sling.ts';
+import { crownSlingSequence, slingRendPath, slingArcPath, SLING_REND, SLING_SCENE } from '../src/crown-sling-scene.ts';
+import { renderSequence, sequenceStats } from '../src/pixel-scene.ts';
 import { BUTTON_ITEMS } from '../src/spell-slots.ts';
 import { BATTLE_SFX, SFX_NAMES } from '../src/battle-sfx.ts';
 import { serializeSave, deserializeSave } from '../src/persistence.ts';
@@ -214,4 +219,104 @@ test('the Skylands answer the horn; a dungeon and a Rite do not', async () => {
   assert.ok(!callPlaceOk(at('dungeon', {})), 'a dungeon: no');
   assert.ok(!callPlaceOk(at('overworld', {}, true)), 'a Rite: no');
   assert.ok(callPlaceOk(at('overworld', {})), 'the open world: yes');
+});
+
+// ---------------------------------------------------------------- ride or die (Tim, 2027-01-01): travel, the Crown Sling, her death
+const near = (A, p, d = REND_CALL.walk.heel + 1.5) => Math.hypot(A.x - p.x, A.y - p.y) < d;
+function visiting(o: any = {}) { const J = journey(o); keepHer(J.g); J.s.rendCall.answerAt = 0; let now = until(J.g, 1000, () => rendCallState(J.s).phase === 'fight', 10); now = step(J.g, now, 6, () => keepHer(J.g)); return { ...J, now }; }
+const reloadGame = (s) => { const s2: any = migrateSave(deserializeSave(serializeSave(s))); const g2: any = new Game(s2, 0); g2.paused = false; s2.session.paused = false; return g2; };
+
+test('a Wayglass teleport takes him with her: beside her where she arrives, his visit intact; the same section too; a reload mid-teleport agrees', () => {
+  const { g, s, p } = visiting(); let now = 0; const left = s.rendCall.visit.left, A = g.rendAlly;
+  assert.ok(rendCallWithHer(g)); assert.equal(g.travelToCheckpoint(), true, 'to the Ember Refuge'); assert.deepEqual([g.rx, g.ry], [0, 0]);
+  assert.equal(rendCallShown(g), null, 'not drawn at his old place on the new ground');
+  const mid = serializeSave(s); // saved mid-teleport
+  g.update(DT, idle, (now = 3000)); assert.equal(rendCallShown(g), A, 'he came'); assert.ok(near(A, g.player), 'beside her at the Wayglass');
+  assert.equal(s.rendCall.visit.at, '0,0'); assert.ok(Math.abs(s.rendCall.visit.left - (left - DT)) < .05, 'his minute kept, not restarted'); assert.ok(!g.enemies.includes(A));
+  // a travel that lands on the same section (the section loaded again where she stands): still placed beside her where she is now
+  g.player.x = 6; g.player.y = 20; g.loadArea('overworld', false); g.player.x = 6; g.player.y = 20; g.update(DT, idle, (now += 33)); assert.ok(near(A, g.player), 'beside her after a same-section travel');
+  const g2 = reloadGame(deserializeSave(mid)); g2.update(DT, idle, 5000); const A2 = rendCallShown(g2); assert.ok(A2 && near(A2, g2.player), 'a reload mid-teleport: beside her where she arrived'); assert.equal(rendCallState(g2.save).phase, 'fight');
+});
+
+test('a teleport into a dungeon ends the visit (he will not follow, and is gone); into a scripted fight he flies off', () => {
+  { const { g, s } = visiting(); g.area = 'dungeon'; g.map = { ...g.map, skyland: false }; rendCallMoved(g); g.update(DT, idle, 9000);
+    assert.equal(rendCallState(s).visiting, false, 'ended'); assert.equal(rendCallShown(g), null); assert.match(g.message, /will not follow you in there, and is gone/); assert.doesNotMatch(g.message, /wait/); assert.equal(s.rendCall.answerAt, null, 'nothing pending to bring him back'); assert.ok(rendCallState(s).readyAt > s.playSeconds); }
+  { const { g, s } = visiting(); g.area = 'dungeon'; g.map = { ...g.map, skyland: true }; rendCallMoved(g); g.update(DT, idle, 9000); assert.equal(rendCallState(s).phase, 'fight', 'the Skylands: he comes along'); }
+  { const { g, s } = visiting(); g.enemies.push({ id: 'gen', kind: 'calcineKeeper', calcine: true, aggro: true, hp: 10, maxHp: 10, x: 5, y: 5 }); rendCallMoved(g); g.update(DT, idle, 9000); assert.equal(rendCallState(s).phase, 'leave', 'a scripted fight: he goes'); }
+});
+
+test('the Crown Sling slings him with her: he comes down beside her with his own landing, harmless to her, his visit intact; a reload mid-sling lands him again', () => {
+  const sling = (o: any = {}) => { const s: any = freshSave(); s.seed = 'brine-77'; Object.assign(s.session, { area: 'overworld', rx: 7, ry: 9, x: 16, y: 16, activeDungeonId: null, activeDungeonLevelId: null });
+    s.watcher = { ...(s.watcher || {}), felled: 1 }; s.skylands.viscera = 100; ensureWorldBeasts(s); for (const id of Object.keys(WORLD_BEASTS)) { s.worldBeasts[id].active = null; s.worldBeasts[id].cooldown = 1e9; } s.questingBeast.cooldown = 1e9;
+    s.rendCall = { won: true, answerAt: 0 }; ensureRendCall(s); const g: any = new Game(s, 0); g.paused = false; s.session.paused = false; g.enemies = [];
+    const spot = crownSpot(g.map); Object.assign(g.player, { x: spot.x, y: spot.y }); g.player.hp = s.maxHp; let now = until(g, 1000, () => rendCallState(s).phase === 'fight', 10); now = step(g, now, 4); return { g, s, now }; };
+  const { g, s } = sling(); let now = 20000; const left = s.rendCall.visit.left, hp = g.player.hp, A = g.rendAlly;
+  const hurtBy = []; const packHurt = g.packHurt.bind(g); g.packHurt = (src, ...a) => { if (src?.rendAlly) hurtBy.push(src); return packHurt(src, ...a); };
+  assert.ok(rendCallWithHer(g), 'main.ts plays the flight with him');
+  const r = looseCrownSling(g, { mode: 'dir', dir: 'N', steps: 100 }); assert.equal(r.ok, true, r.message); assert.equal(r.rend, true); assert.equal(g.slingFlight.rend, true);
+  assert.equal(rendCallState(s).phase, 'arrive', 'slung with her: he will land again'); const mid = serializeSave(s);
+  now = until(g, now, () => rendCallState(s).phase === 'fight', 10); assert.ok(near(A, g.player), 'down beside her on the far crown'); assert.equal(g.message, 'Violence');
+  assert.ok(Math.abs(s.rendCall.visit.left - left) < .05, 'his visit intact (the landing counts nothing)'); assert.equal(g.player.hp, hp, 'no harm to her'); assert.equal(hurtBy.length, 0);
+  assert.equal(s.rendCall.visit.at, `${g.rx},${g.ry}`);
+  const g2 = reloadGame(deserializeSave(mid)); g2.update(DT, idle, 40000); assert.equal(rendCallState(g2.save).phase, 'arrive', 'a reload mid-sling lands him again');
+  until(g2, 40000, () => rendCallState(g2.save).phase === 'fight', 10); assert.ok(near(g2.rendAlly, g2.player), 'beside her');
+  // the flight: his silhouette beside hers through both shots; the plain flight unchanged without him
+  const seq = crownSlingSequence(true), plain = crownSlingSequence(false); assert.notEqual(seq, plain); assert.equal(crownSlingSequence(true), seq, 'built once');
+  assert.ok(!plain.scenes.loose.layers.some((L) => String(L.id).startsWith('rendhorn')), 'no Rendhorn without him');
+  const his = seq.scenes.loose.layers.findIndex((L) => L.id === 'rendhorn'), hers = seq.scenes.loose.layers.findIndex((L) => String(L.id).startsWith('wayfarer')); assert.ok(his >= 0 && his < hers, 'drawn behind her (farther off)');
+  const P = slingRendPath(), W = slingArcPath(); for (let i = 0; i < W.two.length; i++) assert.ok(Math.abs(P.two[i].x - W.two[i].x) < SLING_SCENE.w * .6 && P.two[i].px <= P.two[Math.max(0, i - 1)].px + 1e-9, 'beside her, shrinking into the distance with her');
+  const at = (q) => seq.scenes.loose.layers.find((L) => L.id === 'rendhorn').keys.find((k) => k.t >= q); const still = at(.3), her0 = W.one[0]; assert.ok(Math.hypot(still.x - her0.x, still.y - her0.y) < 90, 'the still frame: he hovers beside her at the crown');
+  assert.ok(new Set(seq.scenes.beyond.layers.find((L) => L.id === 'rendhornFar').keys.map((k) => k.pose.replace(/^\d+/, ''))).size === SLING_REND.wing.length, 'his wings beat through every pose');
+  const st = sequenceStats(seq), frame = (t, q) => { const tg = { width: st.w, height: st.h, data: new Uint8ClampedArray(st.w * st.h * 4) }; renderSequence(q, t, tg); return Buffer.from(tg.data).toString('base64'); };
+  for (const t of [.3, 1.0, 2.2]) { assert.equal(frame(t, seq), frame(t, seq), 'deterministic'); assert.notEqual(frame(t, seq), frame(t, plain), `t ${t}: he is in the frame`); }
+});
+
+test('her death: he stays, his visit frozen while she is down, doing nothing; he is beside her where she wakes with the rest of his visit; a reload mid-death agrees', () => {
+  const { g, s, now: t0 } = visiting({ foes: true }); let now = t0; const A = g.rendAlly; g.deathBeat = 2; const left = s.rendCall.visit.left;
+  const blows = []; const blow = g.rendCallBlow.bind(g); g.rendCallBlow = (e, ...a) => { blows.push(e); return blow(e, ...a); };
+  g.player.hp = 0; g.update(DT, idle, (now += 33)); assert.ok(g.fallen, 'she is down (the death beat)');
+  assert.equal(rendCallState(s).phase, 'fight', 'he does not go'); const mid = serializeSave(s); const n0 = blows.length;
+  now = step(g, now, 1); assert.ok(g.fallen); assert.equal(rendCallShown(g), A, 'he stays with her body'); assert.equal(A.foe, null, 'fighting nothing'); assert.equal(A.rhRun?.move ?? null, null, 'no move');
+  assert.equal(blows.length, n0, 'no blow while she is down'); assert.ok(Math.abs(s.rendCall.visit.left - left) < DT * 1.5, 'his time frozen');
+  now = until(g, now, () => !g.fallen && g.player.hp > 0, 5); g.update(DT, idle, (now += 33));
+  assert.deepEqual([g.rx, g.ry], [0, 0], 'woken at the checkpoint'); assert.equal(rendCallShown(g), A); assert.ok(near(A, g.player), 'beside her where she wakes');
+  assert.ok(Math.abs(s.rendCall.visit.left - left) < DT * 3, 'the rest of his visit'); assert.equal(g.fallen, null, 'the death flow ran through');
+  const g2 = reloadGame(deserializeSave(mid)); for (let i = 0; i < 90 && !(g2.player.hp > 0 && !g2.fallen && rendCallShown(g2)); i++) g2.update(DT, idle, 50000 + i * 33);
+  assert.ok(rendCallShown(g2) && near(g2.rendAlly, g2.player), 'a reload mid-death: beside her where she woke'); assert.equal(rendCallState(g2.save).phase, 'fight'); assert.ok(g2.save.rendCall.visit.left > left - 1, 'his time kept');
+});
+
+test('a respawn somewhere he may not be ends the visit there', () => {
+  const { g, s } = visiting(); let now = 60000; const rd = g.resolveDeath.bind(g);
+  g.resolveDeath = (...a) => { const r = rd(...a); g.area = 'dungeon'; g.map = { ...g.map, skyland: false }; return r; }; // woken in a dungeon (a building's floor, a Waystone)
+  g.player.hp = 0; g.update(DT, idle, (now += 33)); g.update(DT, idle, (now += 33));
+  assert.equal(rendCallState(s).visiting, false, 'ended'); assert.equal(rendCallShown(g), null); assert.ok(!g.enemies.includes(g.rendAlly));
+});
+
+// Tim 2027-01-01: "if you go into a place where he can't go like a dungeon or a Pentagon, then he's just gonna leave".
+test('the Pentagon is a place he cannot go: its open-world courts and roofs, its halls (dungeons) and the Stillworks; outdoor keep ground, towns and the Skylands are fine', () => {
+  const at = (area: string, map: any) => ({ area, map, rite: null, player: { hp: 100, x: 5, y: 5 }, enemies: [] });
+  assert.ok(!callPlaceOk(at('overworld', { pentagon: { V: 9 } })), 'a Pentagon section: never answered into');
+  assert.ok(!callPlaceOk(at('overworld', { greatBuilding: { pentagon: true } })), 'the Pentagon as a great building');
+  assert.ok(!callPlaceOk(at('dungeon', { building: { pentagon: true, adventure: true } })), 'its halls');
+  assert.ok(!callPlaceOk(at('dungeon', { pentArena: true, stillworks: {} })), 'the Stillworks');
+  assert.ok(!callPlaceOk(at('dungeon', { building: { id: 'keep' }, keep: {} })), 'a keep\'s halls');
+  assert.ok(callPlaceOk(at('overworld', { keep: {}, greatBuilding: { castle: true } })), 'a keep\'s or a castle\'s outdoor ground: the open world');
+  const { g, s } = visiting(); g.map = { ...g.map, pentagon: { V: 9 } }; g.update(DT, idle, 9000);
+  assert.equal(rendCallState(s).visiting, false, 'she walks into the Pentagon: he is gone at once'); assert.match(g.message, /will not follow you in there, and is gone/);
+  assert.ok(Math.abs(rendCallState(s).readyAt - (s.playSeconds + REND_CALL.cooldown)) < .1, 'the cold time as at a normal end'); assert.equal(rendCallState(s).pending, false, 'nothing pending');
+  g.map = { ...g.map, pentagon: null }; step(g, 9000, 5); assert.equal(rendCallState(s).visiting, false, 'and he does not come back');
+});
+
+// Tim 2027-01-01: "he can come with you in grove dungeons ... if you enter the walking bell tower dungeon ... he can come with you in that".
+test('the grove dungeons are open air: the Belfry\'s grove and a Grove Ascent let him in and answer; an ordinary dungeon does not', async () => {
+  const { visitPlaceOk } = await import('../src/rendhorn-call.ts');
+  const at = (map: any) => ({ area: 'dungeon', map, rite: null, player: { hp: 100, x: 5, y: 5 }, enemies: [] });
+  assert.ok(callPlaceOk(at({ belfryGrove: { floor: 1, of: 3, base: 'b' } })) && visitPlaceOk(at({ belfryGrove: { floor: 2, of: 3 } })), 'the Wandering Belfry\'s grove');
+  assert.ok(callPlaceOk(at({ groveAscent: { v: 1 } })), 'a Grove Ascent');
+  assert.ok(!callPlaceOk(at({ belfryGrove: { shrine: true } })), 'not the enclosed shrine under it');
+  assert.ok(!callPlaceOk(at({})) && !visitPlaceOk(at({ building: { id: 'x' } })), 'an ordinary dungeon: no');
+  assert.ok(!callPlaceOk({ ...at({ belfryGrove: { floor: 1 } }), rite: { key: 'x' } }), 'a Rite is never his');
+  const { g, s } = visiting(); g.area = 'dungeon'; g.map = { ...g.map, belfryGrove: { floor: 1, of: 3 } }; g.update(DT, idle, 9000);
+  assert.equal(rendCallState(s).phase, 'fight', 'into the Belfry\'s grove with her'); assert.ok(near(g.rendAlly, g.player));
+  g.map = { ...g.map, belfryGrove: null }; g.update(DT, idle, 9033); assert.equal(rendCallState(s).visiting, false, 'on into an enclosed dungeon: he is gone');
 });

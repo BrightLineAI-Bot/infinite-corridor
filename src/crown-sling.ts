@@ -28,6 +28,7 @@ import { siteSections } from "./watcher-gate.ts";
 import { ridingMount } from "./beast-mounts.ts";
 import { aboard } from "./boats.ts";
 import { striderRiding } from "./strider-rig.ts";
+import { rendCallMoved } from "./rendhorn-call.ts"; // the Shatterstar's Rendhorn is slung with her (Tim, 2027-01-01)
 
 const f = Object.freeze;
 export const CROWN_SLING = f({
@@ -348,11 +349,12 @@ export function looseCrownSling(g, req) {
   const F = CROWN_SLING.flight, now = g.lastUpdateNow || 0;
   g.player.invulnerableUntil = Math.max(g.player.invulnerableUntil || 0, now + F.riseMs + F.cloudMs + F.fallMs); // she is in the air; the overlay pauses the game too
   g.slingGrace = CROWN_SLING.landing.graceMs; // and a breath more once the flight is over (game.ts updateFrame applies it)
-  g.slingFlight = { dir: plan.dir, sections: plan.sections, tree: plan.tree, region: plan.region, cue };
+  const rend = rendCallMoved(g, "fly"); // the Rendhorn, if he walks with her, flies with her and comes down beside her on the far crown (rendhorn-call.ts)
+  g.slingFlight = { dir: plan.dir, sections: plan.sections, tree: plan.tree, region: plan.region, cue, rend };
   g.crownSlingPlan = null;
   g.message = `${plan.tree ? T.landedTree(plan.dir, plan.sections, g.rx, g.ry) : T.landedGround(plan.dir, plan.sections, g.rx, g.ry)}${cue ? ` ${cue}` : ""}`;
   g.sync();
-  return { ok: true, message: g.message, to: { rx: g.rx, ry: g.ry }, tree: plan.tree, cost: plan.cost, mark: plan.mark };
+  return { ok: true, message: g.message, to: { rx: g.rx, ry: g.ry }, tree: plan.tree, cost: plan.cost, mark: plan.mark, rend };
 }
 
 // ------------------------------------------------------------------------------------------------ the sling on the crown

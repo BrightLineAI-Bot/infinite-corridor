@@ -221,7 +221,7 @@ test('the flight: a short pixel scene (the bough loosed from the canopy, then th
   const ctx = new Proxy({}, { get: (_t, k) => (k in { globalAlpha: 1, fillStyle: 1 } ? 1 : () => {}), set: () => true }); drawSlingFlightFrame(ctx, 800, 600, 100, { reduce: true });
   const main = readFileSync('src/main.ts', 'utf8'), src = readFileSync('src/crown-sling-scene.ts', 'utf8');
   assert.match(main, /if\(reduce\)playSlingFlight\(\{reduce:true,mid:work\}/, 'main.ts: reduced motion or safe mode play the white fade, the commit at its whitest');
-  assert.match(main, /playCrownSlingScene\(\{label,work\},\(\)=>resume\(\),failed\)/, 'main.ts: else the scene, the commit behind its first frame, then the game resumes');
+  assert.match(main, /playCrownSlingScene\(\{label,work,rend\},\(\)=>resume\(\),failed\)/, 'main.ts: else the scene, the commit behind its first frame, then the game resumes');
   assert.match(src, /requestAnimationFrame\(\(\) => requestAnimationFrame\(\(\) => \{ \/\/ the first frame is on screen/, 'the commit waits for the first painted frame'); assert.match(src, /player\.seek\(0\)/, 'and the clock restarts from it');
   assert.match(src, /root\.onclick = \(\) => \{ if \(performance\.now\(\) - started > SLING_SCENE\.skipAfterMs\) toWhite\(\); \}/, 'a tap skips to the white');
   assert.ok(!/Math\.random/.test(src), 'deterministic');
