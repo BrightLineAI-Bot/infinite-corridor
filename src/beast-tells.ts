@@ -107,7 +107,11 @@ export const BEAST_TELL_KINDS = Object.freeze({
   rendhorn: Object.freeze({ cap: 14, life: 10, oy: .6, steal: true, kinds: Object.freeze({
     arc: T_("sector", "blow"), circle: T_("circle", "blow"), wave: T_("circle", "zone"), cleave: T_("sector", "heavy"), lane: T_("capsule", "heavy"),
     slam: T_("circle", "heavy"), fissure: T_("lane", "blow"), rent: T_("circle", "heavy"), fist: T_("circle", "heavy"),
-    shift: T_("circle", "heavy") /* the shift between it and the Questing Beast (rendhorn.ts BEAST_SHIFT): the ring that heaves as the new form stands */ }) }),
+    shift: T_("circle", "heavy") /* the shift between it and the Questing Beast (rendhorn.ts BEAST_SHIFT): the ring that heaves as the new form stands */,
+    // its empowered form's lightning (rendhorn.ts REND_EMPOWERED): a circle per bolt (the Red Bolt, each of the volley's, each of the
+    // storm's as it is called), the storm's ground (a zone: where its bolts will fall), the Thunder Cleave's cut and each widening band
+    // of bolts beyond it
+    bolt: T_("circle", "blow"), volley: T_("circle", "blow"), storm: T_("circle", "zone"), sbolt: T_("circle", "blow"), tcut: T_("sector", "heavy"), twave: T_("sector", "blow") }) }),
   // Stage 2 (2027-01-01). The Aeromantle (octopus-moves.ts): its moves' own warnings are its pack telegraph (`pack.tele`, drawn as tells
   // by tells-minor.ts with the shape hints it gives); this pool holds the rest: each Rising Arm's and ink drop's circle (their hazards'
   // warning), the Maelstrom's stinging eye, the hatch drop's landing.

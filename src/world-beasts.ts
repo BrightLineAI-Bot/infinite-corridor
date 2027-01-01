@@ -23,7 +23,7 @@ import { SIDELONG_PROFILE, SIDELONG_APERTURE, SIDELONG_POOL } from "./sidelong.t
 import { GNASH_KIND, GNASH_PROFILE, GNASH_POOL } from "./gnashmane.ts"; // Gnashmane (Tim, 2026-12-29; POOL version 5)
 import { LYNX_PROFILE, LYNX_APERTURE, LYNX_POOL } from "./lumen-lynx.ts"; // Lumenlynx (2026-12-29)
 import { KAIJU_PROFILE, KAIJU_APERTURE, KAIJU_POOL } from "./kaiju.ts"; // the Joka (2026-12-29; world-beast id `kaiju`)
-import { REND_ID, REND_PROFILE, REND_SPAWN, rendhornRollKey } from "./rendhorn.ts"; // the Rendhorn (Tim, 2026-12-31; never a pool member: its own roll)
+import { REND_ID, REND_PROFILE, REND_SPAWN, rendhornRollKey, rendhornHunt } from "./rendhorn.ts"; // the Rendhorn (Tim, 2026-12-31; never a pool member: its own roll)
 // World beasts (release 235; Tim, 2026-10-19: "more monsters similar to the Questing Beast … strong … varied moves and
 // attacks … hyper-aggressive … crazy amounts of health … roaming world bosses … you still get three tries" (four since release 307: "4 tries... is fair"). Each one
 // works the way the Questing Beast does (src/questing-beast.ts, which is left as it was): now and then it claims a wild
@@ -1096,7 +1096,7 @@ export function worldBeastFor(save, map, rx, ry) {
     const regions = new Map(), ground = (id) => { const k = groundKey(id); if (!regions.has(k)) regions.set(k, (id !== "greatOctopus" || octoGroundHere(map, save.seed, save.worldBeasts[id].cycle || 0, rx, ry)) && hasGround(map, id)); return regions.get(k); }; // the Aeromantle: coastal or sea ground, inland only on its rare roll (great-octopus.ts OCTO_GROUND)
     const id = poolClaim(save, rx, ry, (k) => freeNow.has(k), ground, undefined, !save.explored?.[`${rx},${ry}`]); // POOL_FRESH: a first entry (game.ts records it after this)
     if (id) { save.worldBeasts[id].active = { rx, ry, tries: 0 }; here = id; encounterMet(save); claimed = true; }
-    else if (freeNow.has(REND_ID) && rendhornClaim(save, map, rx, ry)) { save.worldBeasts[REND_ID].active = { rx, ry, tries: 0 }; here = REND_ID; encounterMet(save); claimed = true; } // the Rendhorn: only where no pool beast claimed (every pool claim is as it was)
+    else if (freeNow.has(REND_ID) && rendhornClaim(save, map, rx, ry)) { save.worldBeasts[REND_ID].active = rendhornHunt(save.seed, Math.max(0, Math.floor(Number(save.worldBeasts[REND_ID].cycle) || 0)), rx, ry); /* its empowered form on its own roll (rendhorn.ts REND_EMPOWERED.spawn) */ here = REND_ID; encounterMet(save); claimed = true; } // the Rendhorn: only where no pool beast claimed (every pool claim is as it was)
   }
   if (!here) return null;
   const q = save.worldBeasts[here];

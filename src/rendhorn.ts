@@ -26,7 +26,8 @@
 // game's hooks rendhorn-hooks.ts, the Standard View art rendhorn-render.ts (Close View shows the same drawing on its card, as the
 // Watcher's Swordsman does) and its capture scene capture-scene-rendhorn.ts.
 import { BEAST_TELL_KINDS } from "./beast-tells.ts";
-import { QUESTING_BEAST, QB_SEA } from "./questing-tables.ts"; // a leaf module (questing-beast.ts imports world-beasts.ts, which imports this one)
+import { QUESTING_BEAST, QB_SEA } from "./questing-tables.ts";
+import { hashSeed } from "./random.ts"; // the empowered form's rolls (REND_EMPOWERED) // a leaf module (questing-beast.ts imports world-beasts.ts, which imports this one)
 
 export const REND_ID = "rendhorn"; // its world-beast id (WORLD_BEASTS key) and its pack kind: stable forever (saves hold it)
 export const REND_KIND = REND_ID;
@@ -143,10 +144,71 @@ export const REND_ATTACKS = Object.freeze({
   rhFlight: { id: "rhFlight", name: "Wake of Embers", range: [2, 12], cooldown: 9, windup: .8, minWindup: .62, recover: .6, damage: 1.2, big: true, tags: ["charge", "fire", "sword"], text: "It lifts on its wings and flies down the marked lane, its blade tearing a burning wake through the ground that lingers. Get off the lane, then off the wake." },
   rhOverhead: { id: "rhOverhead", name: "Sundering Slam", range: [0, 4.2], cooldown: 6, windup: .85, minWindup: .62, recover: .7, damage: 1.2, big: true, tags: ["melee", "ground", "fire", "sword"], text: "It raises the greatsword overhead and brings it down on the marked spot; the ground erupts along the marked fissure and burns for a while. Roll out of both." },
   rhRend: { id: "rhRend", name: "The Rend", range: [0, 7], cooldown: 14, windup: 1, minWindup: .62, recover: .8, damage: 1.3, big: true, tags: ["grab", "fire"], text: "It cuts the air open and thrusts its arm through: a hand comes up out of a rent under you. Caught, mash hard to break free before it tears its arm out and rushes you with a burning fist. Dodge as the hand comes." },
+  // The empowered Rendhorn's lightning (2027-01-01; REND_EMPOWERED below): `empowered` rows are only in its kit (REND_EMPOWERED.kit), never
+  // the plain one's (REND_MOVES). Shares in line with its fists and sword: the bolt as the rake, the volley as the flurry, the storm's bolts
+  // as the spiral's orbs (chip), the Thunder Cleave's cut as the Great Cleave and each of its waves a little under it.
+  rhBolt: { id: "rhBolt", name: "Red Bolt", empowered: true, range: [1.5, 11], cooldown: 3.4, windup: .55, minWindup: .62, recover: .35, damage: 1, tags: ["ranged", "lightning"], text: "It throws its free fist at the sky: a bolt of red and black lightning comes down on the marked circle under you. The mark follows you, then holds: roll out of it." },
+  rhVolley: { id: "rhVolley", name: "Bolt Volley", empowered: true, range: [0, 10], cooldown: 5.5, windup: .65, minWindup: .62, recover: .4, damage: .9, tags: ["ranged", "lightning"], text: "Several bolts at once: one on you and a ring of them round you, each marked. Find the gap between the circles." },
+  rhStorm: { id: "rhStorm", name: "Red Storm", empowered: true, range: [0, 12], cooldown: 11, windup: .8, minWindup: .62, active: 2.6, recover: .5, damage: .55, tags: ["ranged", "lightning", "zone"], text: "It calls the storm down over the marked ground: bolt after bolt falls, each on its own marked circle, some of them on you. Keep moving through the gaps, or get out from under it." },
+  rhThunder: { id: "rhThunder", name: "Thunder Cleave", empowered: true, range: [0, 8.5], cooldown: 7, windup: .75, minWindup: .62, recover: .55, damage: 1.15, big: true, tags: ["melee", "sword", "lightning"], text: "It cuts a wide arc with the greatsword and the cut goes on without it: waves of bolts strike out beyond the blade, each wider and farther than the last, every one marked. Roll through the cut and between the waves, or get behind it." },
 });
-export const REND_MOVES = Object.freeze(Object.keys(REND_ATTACKS));
+// Its plain kit: the ten moves it was made with (the empowered rows are its empowered form's alone).
+export const REND_MOVES = Object.freeze(Object.keys(REND_ATTACKS).filter((id) => !REND_ATTACKS[id].empowered));
 // How often each is chosen among those ready (a weighted, hashed pick: no Math.random). Its sword most.
 export const REND_WEIGHTS = Object.freeze({ rhRake: 3, rhFlurry: 3, rhPounce: 2, rhSpiral: 2, rhWave: 2, rhBarrage: 2, rhCleave: 4, rhFlight: 2, rhOverhead: 3, rhRend: 3 });
+
+// ---------------------------------------------------------------- the empowered Rendhorn (Tim, 2027-01-01; the Unreal port designs the same form)
+// The same creature (kind `rendhorn`, the same world-beast row, vitals, reach scaling, bounty, codex kill and Bestiary page), in another
+// skin (the Questing Beast's dark hide, rendhorn-render.ts REND_INK_EMPOWERED) and with red and black lightning in place of its blood-fire:
+// different, not stronger. Its flag is `e.rendEmpowered` on the actor and `empowered: true` on its hunt (save.worldBeasts.rendhorn.active,
+// additive at schema 14; a hunt without it is the plain form, so every hunt a journey had before stays as it was). Three ways to meet it:
+// - `spawn`: a hunt it claims (world-beasts.ts worldBeastFor) is empowered on its own hashed roll per hunt cycle (rendEmpoweredRollKey);
+// - `rise`: a plain Rendhorn brought to half its health whose shift roll (BEAST_SHIFT) missed asks a second roll (rendRiseRollKey): it
+//   rises into the empowered form, through the shift's own rise (untargetable, the ring, its pools cleared), the same hunt and the same
+//   health; no shift is counted and its forms are unchanged (it is the same form);
+// - `fromQuest`: a Questing Beast whose shift roll makes it the Rendhorn asks a second roll (rendShiftEmpoweredRollKey): the Rendhorn
+//   it becomes is the empowered one (the same shift: the cap of two a fight, the skip blow, the killing blow and the one bounty all hold).
+// The Shatterstar's Rendhorn (rendhorn-call.ts) is always the plain one.
+export const REND_EMPOWERED = Object.freeze({
+  version: 1,
+  spawn: .25, rise: .35, fromQuest: .4, resolution: 1000,
+  // its kit: its fists and its sword (rake, flurry, pounce, wave, the cleave, the flight, the slam, the Rend) and its lightning in place of
+  // the blood-fire (the spiral and the burning charge); chosen by weight among those ready, as the plain one's (REND_WEIGHTS)
+  kit: Object.freeze(["rhRake", "rhFlurry", "rhPounce", "rhWave", "rhCleave", "rhFlight", "rhOverhead", "rhRend", "rhBolt", "rhVolley", "rhStorm", "rhThunder"]),
+  weights: Object.freeze({ rhRake: 3, rhFlurry: 2, rhPounce: 2, rhWave: 2, rhCleave: 3, rhFlight: 2, rhOverhead: 2, rhRend: 3, rhBolt: 3, rhVolley: 2, rhStorm: 2, rhThunder: 3 }),
+  // Red Bolt: one bolt on the circle `r` under her (it follows her for `track` of the wind-up, then holds).
+  bolt: Object.freeze({ r: 1.05, track: .7 }),
+  // Bolt Volley: `n` bolts at once, each `r` round: one on her, the rest round her between `ring[0]` and `ring[1]` tiles out (hashed
+  // angles, at least `gap` radians apart, so there is always a way out); it follows her for `track` of the wind-up. One blow at most.
+  volley: Object.freeze({ n: 6, r: .85, ring: Object.freeze([1.75, 2.6]), track: .6 }),
+  // Red Storm: over the marked ground (`area` tiles round where she stood), `bolts` bolts one every `every` s, each marked `lead` s before
+  // it falls within `r`; every `aim`th falls where she is as it is marked. Each is its own blow (chip).
+  storm: Object.freeze({ area: 4.2, bolts: 12, every: .16, lead: .62, r: .9, aim: 3 }),
+  // Thunder Cleave: the cut (the Great Cleave's arc: `reach`, `inner`, `arc`), then `waves` bands of bolts out from it: wave k from
+  // reach + gap + k × (depth + gap), `depth` deep, `widen` radians wider each side than the one before, `between` s after the one before,
+  // each a blow of `waveShare`; every band is marked from the start, its lead its own.
+  thunder: Object.freeze({ reach: 3.7, inner: .3, arc: 3.0, waves: 3, gap: .35, depth: 1.3, widen: .22, between: .3, waveShare: .8, track: .7, bolts: 3 }),
+  // its bounded pools (rendhorn-moves.ts): the storm's falling bolts, the bolts drawn (a strike, then its scorch)
+  caps: Object.freeze({ strikes: 8, bolts: 20 }),
+  // a drawn bolt: `life` s bright (reduced motion: `quietLife`, held still), its scorch `scorch` s
+  look: Object.freeze({ life: .34, quietLife: .5, scorch: 1.4 }),
+  get text() { return EMP_TEXT; },
+});
+const EMP_TEXT = Object.freeze({
+  get risen() { return `${REND_NAME}'s hide splits along every seam and red light pours out of it: it stands up again in a darker skin, lightning in its fist.`; },
+  banner: "THE RENDHORN RISES",
+  get bannerDetail() { return `${REND_NAME} is empowered!`; },
+  get storm() { return `${REND_NAME} calls the storm down!`; },
+});
+export const isRendEmpowered = (e) => isRendhorn(e) && !!e.rendEmpowered && !e.rendAlly;
+export const rendEmpoweredRollKey = (seed, cycle) => `${seed}:rendhorn-empowered:v${REND_EMPOWERED.version}:${cycle}`;
+export const rendRiseRollKey = (seed, cycle, rx, ry, shift = 0) => `${seed}:rendhorn-rise:v${REND_EMPOWERED.version}:${cycle}:${rx}:${ry}${shift > 0 ? `:s${shift}` : ""}`;
+export const rendShiftEmpoweredRollKey = (seed, cycle, rx, ry, shift = 0) => `${seed}:rendhorn-from-quest:v${REND_EMPOWERED.version}:${cycle}:${rx}:${ry}${shift > 0 ? `:s${shift}` : ""}`;
+// Each roll: its key hashed to [0, 1) at REND_EMPOWERED.resolution (no Math.random).
+export const rendEmpoweredRoll = (key) => (hashSeed(key) % REND_EMPOWERED.resolution) / REND_EMPOWERED.resolution;
+export const rendSpawnsEmpowered = (seed, cycle) => rendEmpoweredRoll(rendEmpoweredRollKey(seed, cycle)) < REND_EMPOWERED.spawn;
+// A new hunt of it on (rx, ry) (world-beasts.ts worldBeastFor's claim): empowered on its roll for this cycle (written only when it is).
+export function rendhornHunt(seed, cycle, rx, ry) { const h = { rx, ry, tries: 0 }; if (rendSpawnsEmpowered(seed, cycle)) h.empowered = true; return h; }
 
 // ---------------------------------------------------------------- its art's sizes and colours (rendhorn-render.ts)
 // `height` tiles to the top of its shoulders standing (the Stalker stands about 1.3 at its back, the Questing Beast about 2.4 with its
@@ -174,6 +236,8 @@ export const REND_LORE = Object.freeze({
   met: "A brute that walks on goat's legs under a pair of torn wings, horns swept out like a held breath, a blade of black iron dragging behind it that is taller than it is. Where it has been, the air is cut, and the cuts take a long time to close.",
   deeper: "It does not chase. It opens the air in front of it and reaches through, and what it reaches for is already in its hand. Hunters who lived say the hand was cold, and the fist that came after it was not.",
   deepest: "The Questing Beast and the Rendhorn are two pages of one book, and the Corridor has kept them both. Neither page says whether it took up violence or was taken by it; only that it has never set it down.", // the last line (Tim 2027-01-01, chosen)
+  // the empowered form, once she has met it (bestiary-lore.ts LORE_NOTES; save.codex.rendEmpowered)
+  empowered: "Some hunters have seen it stand up in the other beast's skin, dark as a storm over ash, the cracks in it lit red. Then it does not reach for you; it calls down on you, and the sky answers in red and black.",
 });
 export const REND_EPITHET = "The Hand Through the Wound";
 
@@ -220,4 +284,11 @@ export function beastShiftForms(a, form) {
   const n = Math.min(BEAST_SHIFT.perFight, Math.max(0, Math.floor(Number(a?.shifts) || 0))), kept = Array.isArray(a?.forms) ? a.forms : null;
   if (kept && kept.length === n + 1 && kept[n] === form && kept.every((f, i) => (f === REND_KIND || f === "questingBeast") && (i === 0 || BEAST_SHIFT.forms[kept[i - 1]] === f))) return kept.slice(); // kept whole and consistent
   const out = [form]; for (let k = 0; k < n; k++) out.unshift(BEAST_SHIFT.forms[out[0]]); return out;
+}
+// Which of a fight's forms were the empowered Rendhorn (REND_EMPOWERED), in the order of `forms` (a hunt's `formsEmpowered`, written at
+// each shift and at a rise, additive at schema 14): kept when it is whole and consistent, else read back as none but this form's own.
+export function beastShiftVariants(a, forms) {
+  const kept = a?.formsEmpowered, n = forms.length;
+  if (Array.isArray(kept) && kept.length === n && kept.every((v, i) => typeof v === "boolean" && (!v || forms[i] === REND_KIND))) return kept.slice();
+  const out = new Array(n).fill(false); if (n && forms[n - 1] === REND_KIND && a?.empowered) out[n - 1] = true; return out;
 }

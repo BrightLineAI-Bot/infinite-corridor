@@ -13,10 +13,18 @@
 // blade cocked back to its right .. 1 swept through to its left), e.rhRaise (0..1 the blade overhead), e.rhDrag (0..1 the blade dragged
 // through the ground), e.rhChop (0..1 the blade just driven into the ground ahead), e.rhPunch (-1 cocked .. 1 thrown), e.rhPunchSide (-1 its free left fist, 1 its sword hand's), e.rhHammer (0..1 both
 // fists raised .. down), e.rhReach (0..1 its free arm thrust into the rent), e.rhBlood (0..1 blood-flame on its fist), e.rhHolding,
-// e.rhStagger (0..1), e.rhMove, e.rhPhase.
+// e.rhStagger (0..1), e.rhMove, e.rhPhase; its empowered form's (e.rendEmpowered): e.rhCall (0..1 its free fist thrown at the sky, calling
+// the lightning), e.rhCharge (0..1 the blade crackling with it).
+//
+// The empowered form (rendhorn.ts REND_EMPOWERED; empowerRendhorn): its kit (REND_EMPOWERED.kit, its weights) in place of REND_MOVES, and
+// four lightning moves: the Red Bolt (one circle on her), the Bolt Volley (a circle on her and a ring of them round her, at once), the Red
+// Storm (bolts called one after another over a marked ground, each marked `lead` before it falls: the strikes pool) and the Thunder Cleave
+// (the cut, then widening bands of bolts beyond it, each marked from the start). Every bolt is marked before it lands; a move that ends
+// early (a stagger, its fall, a reload) takes its unlanded bolts and their marks with it. Its pools: REND_EMPOWERED.caps (8 strikes, 20
+// drawn bolts), made once on the creature.
 import { ensureTells, layTell, tickTells, clearTells } from "./beast-tells.ts";
 import { hashSeed } from "./random.ts";
-import { REND, REND_ATTACKS, REND_WEIGHTS, REND_MOVES, isRendhorn } from "./rendhorn.ts";
+import { REND, REND_ATTACKS, REND_WEIGHTS, REND_MOVES, REND_EMPOWERED, isRendhorn } from "./rendhorn.ts";
 
 const TAU = Math.PI * 2, U = REND, A_ = (id) => REND_ATTACKS[id];
 const hyp = (x, y) => Math.sqrt(x * x + y * y);
@@ -33,12 +41,16 @@ function poolOf(n, make) { const a = new Array(n); for (let i = 0; i < n; i++) a
 const freshLava = () => ({ on: false, x: 0, y: 0, r: 0, t: 0, life: 0, kind: 0 }); // kind 0: the flight's wake, 1: an eruption's pool
 const freshOrb = () => ({ on: false, x: 0, y: 0, a: 0, sp: 0, t: 0 });
 const freshBurst = () => ({ on: false, kind: 0, x: 0, y: 0, r: 0, t: 0, total: 0 });
+const freshStrike = () => ({ on: false, x: 0, y: 0, r: 0, left: 0, t: 0, n: 0, mk: null }); // a storm's bolt marked and falling
+const freshBolt = () => ({ on: false, x: 0, y: 0, t: 0, life: 0, seed: 0, kind: 0 }); // a bolt drawn (kind 0 a bolt, 1 the Thunder Cleave's band), then its scorch
 export function rendhornPools(e) {
-  if (e.rhFx && e.rhFx.v === RH_FX_VERSION && Array.isArray(e.rhFx.bursts) && e.rhFx.rent && e.rhFx.grip && e.rhFx.wave) { ensureTells(e.rhFx, "rendhorn"); return e.rhFx; } // a saved pool of older marks is made again (beast-tells.ts)
+  if (e.rhFx && e.rhFx.v === RH_FX_VERSION && Array.isArray(e.rhFx.bursts) && e.rhFx.rent && e.rhFx.grip && e.rhFx.wave) { ensureTells(e.rhFx, "rendhorn"); return stormPools(e.rhFx); } // a saved pool of older marks is made again (beast-tells.ts)
   const C = U.caps; e.rhFx = { v: RH_FX_VERSION, clock: 0, burnWait: 0, marks: ensureTells({ marks: null }, "rendhorn"), lava: poolOf(C.lava, freshLava), orbs: poolOf(C.orbs, freshOrb), bursts: poolOf(C.bursts, freshBurst),
     rent: { on: false, x: 0, y: 0, a: 0, k: 0 }, grip: { on: false, x: 0, y: 0, k: 0, hand: 0 }, wave: { on: false, x: 0, y: 0, r: 0, hit: false } };
-  return e.rhFx;
+  return stormPools(e.rhFx);
 }
+// The lightning's pools (REND_EMPOWERED.caps), made once on its effects record (a saved record without them gains them, empty).
+function stormPools(Fx) { const C = REND_EMPOWERED.caps; if (!Array.isArray(Fx.strikes) || Fx.strikes.length !== C.strikes) Fx.strikes = poolOf(C.strikes, freshStrike); if (!Array.isArray(Fx.bolts) || Fx.bolts.length !== C.bolts) Fx.bolts = poolOf(C.bolts, freshBolt); return Fx; }
 // A free entry, else the one that has lived longest (`t`): a full pool reuses its oldest.
 function take(list) { let best = 0, bt = -1; for (let i = 0; i < list.length; i++) { const q = list[i]; if (!q.on) return q; if (q.t > bt) { bt = q.t; best = i; } } return list[best]; }
 export function rendhornLive(e, kind) { const L = e?.rhFx?.[kind]; if (!Array.isArray(L)) return 0; let n = 0; for (const q of L) if (q.on) n++; return n; }
@@ -48,11 +60,15 @@ function lava(Fx, x, y, r, life, kind) { const q = take(Fx.lava); q.on = true; q
 function orb(Fx, x, y, a, sp) { const q = take(Fx.orbs); q.on = true; q.x = x; q.y = y; q.a = a; q.sp = sp; q.t = 0; }
 function clearMarks(e) { const Fx = e.rhFx; if (Fx) clearTells(Fx.marks); }
 function closeRents(Fx) { Fx.rent.on = false; Fx.rent.k = 0; Fx.grip.on = false; Fx.grip.k = 0; Fx.grip.hand = 0; }
-export function clearRendhornPools(e) { const Fx = e.rhFx; if (!Fx) return; for (const k of ["marks", "lava", "orbs", "bursts"]) for (const q of Fx[k]) q.on = false; closeRents(Fx); Fx.wave.on = false; }
+function bolt(Fx, x, y, seed, kind = 0) { const q = take(Fx.bolts); q.on = true; q.x = x; q.y = y; q.t = 0; q.life = REND_EMPOWERED.look.scorch; q.seed = seed; q.kind = kind; return q; }
+function dropStrikes(Fx) { if (!Array.isArray(Fx?.strikes)) return; for (const q of Fx.strikes) { if (q.on && q.mk) q.mk.on = false; q.on = false; q.mk = null; } }
+export function clearRendhornPools(e) { const Fx = e.rhFx; if (!Fx) return; for (const k of ["marks", "lava", "orbs", "bursts", "strikes", "bolts"]) if (Array.isArray(Fx[k])) for (const q of Fx[k]) q.on = false; dropStrikes(Fx); closeRents(Fx); Fx.wave.on = false; }
+// The empowered form (rendhorn.ts REND_EMPOWERED): its flag and its kit. Idempotent; its pose and pools are the Rendhorn's own.
+export function empowerRendhorn(e) { if (!isRendhorn(e) || e.rendAlly) return e; e.rendEmpowered = true; e.packAttacks = [...REND_EMPOWERED.kit]; if (!("rhCall" in e)) { e.rhCall = 0; e.rhCharge = 0; } return e; }
 
 // ---------------------------------------------------------------- the pose contract's rest; the run record; a reload
 export const rendhornPoseDefaults = () => ({ rhYaw: NaN, rhWalk: 0, rhGait: 0, rhAir: 0, rhCrouch: 0, rhWings: 0, rhSwing: 0, rhRaise: 0, rhChop: 0, rhDrag: 0, rhPunch: 0, rhPunchSide: -1, rhHammer: 0,
-  rhReach: 0, rhBlood: 0, rhHolding: false, rhMash: 0, rhStagger: 0, rhMove: null, rhPhase: null });
+  rhReach: 0, rhBlood: 0, rhHolding: false, rhMash: 0, rhStagger: 0, rhMove: null, rhPhase: null, rhCall: 0, rhCharge: 0 });
 const RUN_V = 1;
 const freshRun = () => ({ v: RUN_V, move: null, phase: null, mt: 0, total: 0, seq: 0, cd: {}, gap: U.first, last: null, fight: 0, px: NaN, py: NaN,
   hold: { on: false, left: 0, freed: false }, d: { hit: false, n: 0, a: 0, dir: 1, x: 0, y: 0, cx: 0, cy: 0, sx: 0, sy: 0, moved: 0, t: 0, tick: 0, laid: 0, landed: false, launched: false, mk: null, mk2: null } });
@@ -127,17 +143,18 @@ export function rendhornFrame(e, s, w) {
 function rest(e, dt) {
   e.rhCrouch = ease(e.rhCrouch, 0, dt * 5); e.rhWings = ease(e.rhWings, 0, dt * 3); e.rhSwing = ease(e.rhSwing, 0, dt * 4); e.rhRaise = ease(e.rhRaise, 0, dt * 5); e.rhChop = ease(e.rhChop, 0, dt * 1.6); e.rhDrag = ease(e.rhDrag, 0, dt * 5);
   e.rhPunch = ease(e.rhPunch, 0, dt * 6); e.rhHammer = ease(e.rhHammer, 0, dt * 5); e.rhReach = ease(e.rhReach, 0, dt * 5); e.rhBlood = ease(e.rhBlood, 0, dt * 2); e.rhAir = ease(e.rhAir, 0, dt * 8);
+  if (e.rhCall || e.rhCharge) { e.rhCall = ease(e.rhCall, 0, dt * 4); e.rhCharge = ease(e.rhCharge, 0, dt * 3); }
 }
 
 // ---------------------------------------------------------------- choosing a move
-const READY = new Array(REND_MOVES.length);
+const READY = new Array(Math.max(REND_MOVES.length, REND_EMPOWERED.kit.length));
 function pickMove(e, r, s, w, T) {
-  let n = 0, sum = 0; const d = hyp(T.x - e.x, T.y - e.y);
-  for (const id of REND_MOVES) { if ((r.cd[id] || 0) > 0) continue; const a = A_(id); if (d < a.range[0] || d > a.range[1]) continue; if (e.packAttacks && !e.packAttacks.includes(id)) continue; READY[n++] = id; }
+  let n = 0, sum = 0; const d = hyp(T.x - e.x, T.y - e.y), emp = !!e.rendEmpowered && !e.rendAlly, LIST = emp ? REND_EMPOWERED.kit : REND_MOVES, WT = emp ? REND_EMPOWERED.weights : REND_WEIGHTS;
+  for (const id of LIST) { if ((r.cd[id] || 0) > 0) continue; const a = A_(id); if (d < a.range[0] || d > a.range[1]) continue; if (e.packAttacks && !e.packAttacks.includes(id)) continue; READY[n++] = id; }
   if (!n) { r.gap = .25; return false; }
-  for (let i = 0; i < n; i++) if (READY[i] !== r.last || n === 1) sum += REND_WEIGHTS[READY[i]] || 1;
+  for (let i = 0; i < n; i++) if (READY[i] !== r.last || n === 1) sum += WT[READY[i]] || 1;
   let k = frac(`${e.id}:rh:pick:${r.seq}`) * sum, id = READY[0];
-  for (let i = 0; i < n; i++) { if (READY[i] === r.last && n > 1) continue; k -= REND_WEIGHTS[READY[i]] || 1; if (k < 0) { id = READY[i]; break; } }
+  for (let i = 0; i < n; i++) { if (READY[i] === r.last && n > 1) continue; k -= WT[READY[i]] || 1; if (k < 0) { id = READY[i]; break; } }
   startMove(e, r, s, w, T, id); return true;
 }
 export function startRendhornMove(e, s, w, id) { const r = rendhornRunOf(e); rendhornPools(e); if (!("rhWalk" in e)) Object.assign(e, rendhornPoseDefaults()); if (!Number.isFinite(e.rhYaw)) e.rhYaw = 0; startMove(e, r, s, w, w.player, id); return r; }
@@ -150,7 +167,7 @@ function startMove(e, r, s, w, T, id) {
 }
 function toPhase(r, phase, t) { r.phase = phase; r.mt = t; r.total = t; }
 function endMove(e, r, w) {
-  const id = r.move; clearMarks(e); if (r.hold.on) letGo(e, r, w); r.move = null; r.phase = null; r.d.mk = null; r.d.mk2 = null; if (e.rhFx) closeRents(e.rhFx);
+  const id = r.move; clearMarks(e); if (r.hold.on) letGo(e, r, w); r.move = null; r.phase = null; r.d.mk = null; r.d.mk2 = null; if (e.rhFx) { closeRents(e.rhFx); dropStrikes(e.rhFx); } // a storm's unfallen bolts go with their marks
   if (!id) return; r.cd[id] = A_(id).cooldown; r.gap = U.gap;
 }
 function runMove(e, r, s, w, T, dt) { r.mt -= dt; RUN[r.move](e, r, w, T, r.d, dt); if (r.move && r.phase === "recover" && r.mt <= 0) endMove(e, r, w); }
@@ -183,7 +200,21 @@ const START = {
     d.mk = mark(Fx, "slam", d.cx, d.cy, { r: O.r, warn: r.total }); d.mk2 = mark(Fx, "fissure", d.cx, d.cy, { a: d.a, from: 0, len: O.fissure + O.pool, half: O.half, warn: r.total }); },
   rhRend(e, r, w, T, d) { const R = U.rend, Fx = rendhornPools(e); r.hold.freed = false; d.cx = T.x; d.cy = T.y;
     d.mk = mark(Fx, "rent", T.x, T.y, { r: R.r, warn: r.total }); Fx.grip.on = true; Fx.grip.x = T.x; Fx.grip.y = T.y; Fx.grip.k = 0; Fx.grip.hand = 0; w.say?.(U.text.rend); },
+  // the empowered form's lightning (rendhorn.ts REND_EMPOWERED)
+  rhBolt(e, r, w, T, d) { d.mk = mark(rendhornPools(e), "bolt", T.x, T.y, { r: E_.bolt.r, warn: r.total }); },
+  rhVolley(e, r, w, T, d) { const V_ = E_.volley, Fx = rendhornPools(e); d.mk = mark(Fx, "volley", T.x, T.y, { r: V_.r, warn: r.total, n: 0 });
+    const m = V_.n - 1, a0 = frac(`${e.id}:rh:volley:${r.seq}`) * TAU; for (let i = 0; i < m; i++) { const a = a0 + i * TAU / m + (frac(`${e.id}:rh:volley:${r.seq}:${i}:a`) - .5) * .5, rr = V_.ring[0] + (V_.ring[1] - V_.ring[0]) * frac(`${e.id}:rh:volley:${r.seq}:${i}:r`);
+      VOL_OFF[i * 2] = Math.cos(a) * rr; VOL_OFF[i * 2 + 1] = Math.sin(a) * rr; mark(Fx, "volley", T.x + VOL_OFF[i * 2], T.y + VOL_OFF[i * 2 + 1], { r: V_.r, warn: r.total, n: i + 1 }); } },
+  rhStorm(e, r, w, T, d) { const S = E_.storm; d.cx = T.x; d.cy = T.y; d.mk = mark(rendhornPools(e), "storm", T.x, T.y, { r: S.area, warn: r.total + (S.bolts - 1) * S.every + S.lead }); w.say?.(E_.text.storm); },
+  rhThunder(e, r, w, T, d) { const H = E_.thunder, Fx = rendhornPools(e); d.mk = mark(Fx, "tcut", e.x, e.y, { a: d.a, span: H.arc / 2, r: H.reach, r0: H.inner, warn: r.total });
+    for (let k = 0; k < H.waves; k++) { const W = thunderWave(k); mark(Fx, "twave", e.x, e.y, { a: d.a, span: W.span, r: W.r, r0: W.r0, warn: r.total + (k + 1) * H.between, n: k }); } },
 };
+const E_ = REND_EMPOWERED, VOL_OFF = new Float64Array(2 * (REND_EMPOWERED.volley.n - 1)); // the volley's ring round her (its offsets, written at its start)
+// The Thunder Cleave's wave k: its band (r0..r) and half-angle (one reused record).
+const TW = { r0: 0, r: 0, span: 0 };
+export function thunderWave(k) { const H = E_.thunder; TW.r0 = H.reach + H.gap + k * (H.depth + H.gap); TW.r = TW.r0 + H.depth; TW.span = H.arc / 2 + H.widen * (k + 1); return TW; }
+const BOLT_OPT = { source: "" };
+function zap(e, w, id, share = 1) { BOLT_OPT.source = id; return hurt(e, w, id, share, BOLT_OPT); }
 const RUN = {
   rhRake(e, r, w, T, d, dt) { const R = U.rake, a = A_("rhRake");
     if (r.phase === "windup") { const k = wound(r); if (tracking(r, R.track)) d.a = Math.atan2(T.y - e.y, T.x - e.x); follow(e, d); turnTo(e, d.a, 7, dt); e.rhPunchSide = -1; e.rhPunch = -k; e.rhCrouch = .2 * k;
@@ -278,6 +309,42 @@ const RUN = {
       if (near || !ok || d.moved >= R.dist - 1e-6 || r.mt <= 0) { punch(e, r, w, T, d, near); toPhase(r, "recover", a.recover); } return; }
     if (r.phase === "recover") { e.rhBlood = ease(e.rhBlood, 0, dt * 2); G.on = false; Rt.on = false; }
   },
+  // The Red Bolt: its fist to the sky; the circle under her follows her, then holds; the bolt falls as the wind-up ends.
+  rhBolt(e, r, w, T, d, dt) { const B_ = E_.bolt, a = A_("rhBolt"), Fx = rendhornPools(e);
+    if (r.phase === "windup") { const k = wound(r); if (tracking(r, B_.track) && T.hp > 0 && d.mk) { d.mk.x = T.x; d.mk.y = T.y; } turnTo(e, Math.atan2(T.y - e.y, T.x - e.x), 6, dt); e.rhCall = k; e.rhPunchSide = -1; e.rhCrouch = .15 * k; e.rhWalk = ease(e.rhWalk, 0, dt * 6);
+      if (r.mt <= 0) { const x = d.mk ? d.mk.x : T.x, y = d.mk ? d.mk.y : T.y; dropMarks(d); bolt(Fx, x, y, r.seq * 31 % 997); w.shake?.(.1, .25); if (T.hp > 0 && hyp(T.x - x, T.y - y) <= B_.r + PAD) zap(e, w, "rhBolt"); e.rhCall = 1; toPhase(r, "recover", a.recover); } return; }
+  },
+  // The Bolt Volley: the circle on her and the ring round her follow her together, then hold; all fall at once; one blow at most.
+  rhVolley(e, r, w, T, d, dt) { const V_ = E_.volley, a = A_("rhVolley"), Fx = rendhornPools(e);
+    if (r.phase === "windup") { const k = wound(r); if (tracking(r, V_.track) && T.hp > 0) for (const q of Fx.marks) if (q.on && q.kind === "volley") { q.x = T.x + (q.n > 0 ? VOL_OFF[(q.n - 1) * 2] : 0); q.y = T.y + (q.n > 0 ? VOL_OFF[(q.n - 1) * 2 + 1] : 0); }
+      turnTo(e, Math.atan2(T.y - e.y, T.x - e.x), 6, dt); e.rhCall = k; e.rhPunchSide = -1; e.rhCrouch = .2 * k; e.rhWings = .4 * k; e.rhWalk = ease(e.rhWalk, 0, dt * 6);
+      if (r.mt <= 0) { let hit = false; for (const q of Fx.marks) { if (!q.on || q.kind !== "volley") continue; bolt(Fx, q.x, q.y, (r.seq * 31 + q.n * 7) % 997); if (!hit && T.hp > 0 && hyp(T.x - q.x, T.y - q.y) <= V_.r + PAD) hit = true; q.on = false; }
+        d.mk = null; if (hit) zap(e, w, "rhVolley"); w.shake?.(.14, .3); e.rhCall = 1; toPhase(r, "recover", a.recover); } return; }
+  },
+  // The Red Storm: called over the marked ground; then bolt after bolt, each marked `lead` before it falls (tickPools lands them).
+  rhStorm(e, r, w, T, d, dt) { const S = E_.storm, a = A_("rhStorm"), Fx = rendhornPools(e);
+    if (r.phase === "windup") { const k = wound(r); turnTo(e, Math.atan2(T.y - e.y, T.x - e.x), 4, dt); e.rhCall = k; e.rhPunchSide = -1; e.rhWings = .8 * k; e.rhCrouch = .1 * k; e.rhWalk = ease(e.rhWalk, 0, dt * 6);
+      if (r.mt <= 0) { d.n = 0; d.t = 0; toPhase(r, "active", (S.bolts - 1) * S.every + S.lead + .05); } return; }
+    if (r.phase === "active") { d.t += dt; e.rhCall = 1; e.rhWings = ease(e.rhWings, .9, dt * 4);
+      while (d.n < S.bolts && d.t >= d.n * S.every) { let x, y; const i = d.n;
+        if (i % S.aim === 0 && T.hp > 0) { x = T.x; y = T.y; } else { const ang = frac(`${e.id}:rh:storm:${r.seq}:${i}:a`) * TAU, rad = Math.sqrt(frac(`${e.id}:rh:storm:${r.seq}:${i}:r`)) * S.area; x = d.cx + Math.cos(ang) * rad; y = d.cy + Math.sin(ang) * rad; }
+        const dx = x - d.cx, dy = y - d.cy, m = hyp(dx, dy); if (m > S.area) { x = d.cx + dx / m * S.area; y = d.cy + dy / m * S.area; } // within the storm's ground
+        const q = take(Fx.strikes); if (q.on && q.mk) q.mk.on = false; q.on = true; q.x = x; q.y = y; q.r = S.r; q.left = S.lead; q.t = 0; q.n = (r.seq * 31 + i * 13) % 997; q.mk = mark(Fx, "sbolt", x, y, { r: S.r, warn: S.lead, n: i }); d.n++; }
+      if (r.mt <= 0) { dropMarks(d); toPhase(r, "recover", a.recover); } return; }
+  },
+  // The Thunder Cleave: the cut over its marked arc (the Great Cleave's), then each band of bolts beyond it, `between` apart, as marked.
+  rhThunder(e, r, w, T, d, dt) { const H = E_.thunder, a = A_("rhThunder"), Fx = rendhornPools(e);
+    if (r.phase === "windup") { const k = wound(r); if (tracking(r, H.track)) { d.a = Math.atan2(T.y - e.y, T.x - e.x); for (const q of Fx.marks) if (q.on && (q.kind === "tcut" || q.kind === "twave")) { q.x = e.x; q.y = e.y; q.a = d.a; } }
+      turnTo(e, d.a, 6, dt); e.rhSwing = -k; e.rhCharge = k; e.rhCrouch = .3 * k;
+      if (r.mt <= 0) { dropMarks(d); if (T.hp > 0 && inSector(T.x, T.y, e.x, e.y, d.a, H.arc / 2, H.inner, H.reach, PAD)) hurt(e, w, "rhThunder"); burst(Fx, 3, e.x + Math.cos(d.a) * H.reach * .75, e.y + Math.sin(d.a) * H.reach * .75, 1.1, .3); w.shake?.(.1, .25);
+        e.rhSwing = 1; d.x = e.x; d.y = e.y; d.n = 0; d.t = 0; toPhase(r, "waves", H.waves * H.between + .05); } return; }
+    if (r.phase === "waves") { d.t += dt; e.rhCharge = 1; e.rhSwing = ease(e.rhSwing, .8, dt * 4);
+      while (d.n < H.waves && d.t >= (d.n + 1) * H.between) { const k = d.n, W = thunderWave(k), mid = (W.r0 + W.r) / 2, nb = H.bolts + k;
+        for (const q of Fx.marks) if (q.on && q.kind === "twave" && q.n === k) q.on = false;
+        for (let j = 0; j < nb; j++) { const ang = d.a + (nb > 1 ? (j / (nb - 1) - .5) * 2 * W.span * .85 : 0); bolt(Fx, d.x + Math.cos(ang) * mid, d.y + Math.sin(ang) * mid, (r.seq * 31 + k * 11 + j * 5) % 997, 1); }
+        if (T.hp > 0 && inSector(T.x, T.y, d.x, d.y, d.a, W.span, W.r0, W.r, PAD)) hurt(e, w, "rhThunder", H.waveShare); w.shake?.(.08, .2); d.n++; }
+      if (r.mt <= 0) { e.rhCharge = 0; toPhase(r, "recover", a.recover); } return; }
+  },
 };
 // A sword cut (the first, forehand, or the second, back): the arc it was marked over.
 function cut(e, r, w, T, d, n) { const C = U.cleave, Fx = rendhornPools(e); d.n = n; dropMarks(d);
@@ -309,6 +376,10 @@ function tickPools(e, Fx, w, p, dt) {
   const W = U.wave, v = Fx.wave;
   if (v.on) { v.r = Math.min(W.r, v.r + (W.r - U.radius) / W.time * dt); if (!v.hit && alive && Math.abs(hyp(p.x - v.x, p.y - v.y) - v.r) <= W.band) { v.hit = true; hurt(e, w, "rhWave", 1, WAVE_OPT); } if (v.r >= W.r) v.on = false; }
   if (!Fx.rent.on) Fx.rent.k = 0;
+  // the storm's bolts fall as their marks run out; every drawn bolt ages into its scorch and goes
+  if (Array.isArray(Fx.strikes)) for (const q of Fx.strikes) { if (!q.on) continue; q.left -= dt; q.t += dt; if (q.left > 0) continue;
+    q.on = false; if (q.mk) q.mk.on = false; q.mk = null; if (e.dead) continue; bolt(Fx, q.x, q.y, q.n); if (alive && hyp(p.x - q.x, p.y - q.y) <= q.r + PAD) zap(e, w, "rhStorm"); }
+  if (Array.isArray(Fx.bolts)) for (const q of Fx.bolts) { if (!q.on) continue; q.t += dt; if (q.t >= q.life) q.on = false; }
 }
 // Its body as the art reads it: is it in the middle of a move, and which.
 export const rendhornBusy = (e) => !!e && isRendhorn(e) && !!e.rhRun?.move;
