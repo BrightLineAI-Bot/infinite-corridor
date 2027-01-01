@@ -7,12 +7,13 @@
 // fans at their tips, an airship's tail (a big fan, then a cross of fins), two gun sponsons on the flanks, rocket racks and the gondola keel faired into the belly with its clamshell bay doors and (when
 // it is lowered) the Great Bomb on its cradle. No mouth (Tim: the bay is the nearest thing to one). Burst panels show torn and flapping.
 //
-// Its ground (drawSkyWhaleGround, before the actors): its shadow (wider and fainter the higher it flies), every mark in DANGER pink while
-// it warns (rings filling to the beat their rocket or bomb lands, the swoop's and the strafing run's lanes, the homing lock's reticle
-// and chirps, the Great Bomb's enormous ring and the inner ring that fills it), impacts, blasts and scorch. What is in the air (rounds,
+// Its ground (drawSkyWhaleGround, before the actors): its shadow (wider and fainter the higher it flies), its tells (beast-tells-draw.ts
+// drawBeastTells: rings filling to the beat their rocket or bomb lands, the swoop's and the strafing run's lanes, the homing lock's
+// reticle, the Great Bomb's enormous ring) with its own flourishes (the lock's aim line and chirps, the Hushfall's chevrons), impacts, blasts and scorch. What is in the air (rounds,
 // rockets with their exhaust, bombs falling, the mushroom clouds) is drawn with the whale (drawSkyWhale); Close View's floor capture
 // takes only what lies on the ground, and its own mesh draws what flies. Reads only the pose contract; nothing allocated per frame
 // beyond canvas calls (styles precomputed, scratch at module scope).
+import { drawBeastTells } from "./beast-tells-draw.ts";
 import { SKY_WHALE, isSkyWhale } from "./sky-whale.ts";
 import { WHALE_SECTIONS, WHALE_MARKS, WHALE_SHADOW, createWhalePose, whalePose, bodyToWorld, bodyDir, sectionAt } from "./sky-whale-rig.ts";
 
@@ -416,21 +417,14 @@ export function drawSkyWhaleGround(ctx, e, s, now, opts = {}) {
   // its shadow: the hull's outline flattened on the ground, wider and fainter the higher it flies
   if (!e.dead || (Number(e.whaleAlt) || 0) > .05) { whalePose(e, t, 0, POSE, 1); drawShadow(ctx, POSE, s, 0, 0, 1); }
   if (!F) return;
+  drawBeastTells(ctx, F.marks, "skyWhale", s, now, quiet, capture); // every warning before a blow (beast-tells.ts, the one drawing path): lanes, rings, the lock, the Hushfall's ring
+  // its own flourishes on them: the lock's aim line from the bay and its chirps, a bomb run's waiting ring pulsing, the Hushfall's chevrons
   for (const q of F.marks) { if (!q.on) continue; const warn = q.warn > 0 && q.warn < 50, a = warn ? 1 - q.warn / (q.total || 1) : q.warn >= 50 ? 0 : 1;
-    if (q.kind === "tracer") { dashSet(ctx, s * .14, s * .12); ctx.strokeStyle = D.edge; ctx.lineWidth = lw * 1.2; ctx.beginPath(); ctx.moveTo(gx(q.x), gy(q.y)); ctx.lineTo(gx(q.x2), gy(q.y2)); ctx.stroke(); ctx.setLineDash?.(NO_DASH);
-      ctx.fillStyle = D.fillStrong; ctx.beginPath(); ctx.arc(gx(q.x2), gy(q.y2), SKY_WHALE.guns.r * s, 0, TAU); ctx.fill(); ctx.strokeStyle = D.hot; ctx.lineWidth = lw; ctx.stroke(); continue; }
-    if (q.kind === "lane") { const dx = q.x2 - q.x, dy = q.y2 - q.y, m = Math.hypot(dx, dy) || 1, px = -dy / m * q.w * s, py = dx / m * q.w * s, x0 = gx(q.x), y0 = gy(q.y), x1 = gx(q.x2), y1 = gy(q.y2);
-      ctx.fillStyle = a > .7 ? D.fillStrong : D.fill; ctx.strokeStyle = D.edge; ctx.lineWidth = lw; ctx.beginPath(); ctx.moveTo(x0 + px, y0 + py); ctx.lineTo(x1 + px, y1 + py); ctx.lineTo(x1 - px, y1 - py); ctx.lineTo(x0 - px, y0 - py); ctx.closePath(); ctx.fill(); ctx.stroke();
-      ctx.strokeStyle = D.hot; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x0 + (x1 - x0) * a, y0 + (y1 - y0) * a); ctx.stroke(); continue; } // the lane fills toward its end as the dive comes
-    if (q.kind === "lock") { const r = q.r * s * 1.25, x = gx(q.x), y = gy(q.y), chirp = Math.min(q.n, Math.floor(a * q.n + 1e-6) + 1); dashSet(ctx, s * .1, s * .1); ctx.strokeStyle = D.edge; ctx.lineWidth = lw; ctx.beginPath(); ctx.moveTo(gx(e.x), gy(e.y)); ctx.lineTo(x, y); ctx.stroke(); ctx.setLineDash?.(NO_DASH); ctx.strokeStyle = D.hot; ctx.lineWidth = lw * 1.6; // its aim line from the bay, the reticle
-      ctx.beginPath(); ctx.arc(x, y, r * (1.3 - .3 * a), 0, TAU); ctx.stroke(); for (let k = 0; k < 4; k++) { const ang = k * Math.PI / 2 + (quiet ? 0 : t * 2); ctx.beginPath(); ctx.moveTo(x + Math.cos(ang) * r * .6, y + Math.sin(ang) * r * .6); ctx.lineTo(x + Math.cos(ang) * r * 1.5, y + Math.sin(ang) * r * 1.5); ctx.stroke(); }
+    if (q.kind === "lock") { const r = q.r * s * 1.25, x = gx(q.x), y = gy(q.y), chirp = Math.min(q.n, Math.floor(a * q.n + 1e-6) + 1); dashSet(ctx, s * .1, s * .1); ctx.strokeStyle = D.edge; ctx.lineWidth = lw; ctx.beginPath(); ctx.moveTo(gx(e.x), gy(e.y)); ctx.lineTo(x, y); ctx.stroke(); ctx.setLineDash?.(NO_DASH); ctx.strokeStyle = D.hot; ctx.lineWidth = lw * 1.6;
+      for (let k = 0; k < 4; k++) { const ang = k * Math.PI / 2 + (quiet ? 0 : t * 2); ctx.beginPath(); ctx.moveTo(x + Math.cos(ang) * r * .6, y + Math.sin(ang) * r * .6); ctx.lineTo(x + Math.cos(ang) * r * 1.5, y + Math.sin(ang) * r * 1.5); ctx.stroke(); }
       for (let k = 0; k < q.n; k++) { disc(ctx, x - r + k * r, y - r * 1.7, s * .12, D.edge); disc(ctx, x - r + k * r, y - r * 1.7, s * .09, k < chirp ? D.hot : D.fill); } continue; } // its chirps: a pip lights for each
-    if (q.kind === "ring" || q.kind === "great") { const big = q.kind === "great", x = gx(q.x), y = gy(q.y), r = q.r * s;
-      ctx.fillStyle = a > .75 ? D.fillStrong : D.fill; ctx.strokeStyle = D.edge; ctx.lineWidth = big ? lw * 2 : lw; ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill(); ctx.stroke();
-      if (q.warn >= 50) { if (!quiet && Math.sin(t * 8 + q.n) > 0) { ctx.strokeStyle = D.hot; ctx.beginPath(); ctx.arc(x, y, r * .55, 0, TAU); ctx.stroke(); } continue; } // a bomb run's ring before its bomb is loosed: it pulses
-      ctx.fillStyle = D.fillStrong; ctx.beginPath(); ctx.arc(x, y, r * a, 0, TAU); ctx.fill(); ctx.strokeStyle = D.hot; ctx.lineWidth = lw * (big ? 1.6 : 1); ctx.beginPath(); ctx.arc(x, y, r * a, 0, TAU); ctx.stroke(); // the inner ring fills to the beat it lands
-      if (big) { for (let k = 0; k < 12; k++) { const ang = k * TAU / 12 + (quiet ? 0 : t * .5); ctx.beginPath(); ctx.moveTo(x + Math.cos(ang) * r * .92, y + Math.sin(ang) * r * .92); ctx.lineTo(x + Math.cos(ang) * r * 1.06, y + Math.sin(ang) * r * 1.06); ctx.stroke(); } } // the Great Bomb's ring: chevrons round its rim
-      continue; } }
+    if (q.kind === "ring" && q.warn >= 50) { if (!quiet && Math.sin(t * 8 + q.n) > 0) { ctx.strokeStyle = D.hot; ctx.lineWidth = lw; ctx.beginPath(); ctx.arc(gx(q.x), gy(q.y), q.r * s * .55, 0, TAU); ctx.stroke(); } continue; } // a bomb run's ring before its bomb is loosed: it pulses
+    if (q.kind === "great") { const x = gx(q.x), y = gy(q.y), r = q.r * s; ctx.strokeStyle = D.hot; ctx.lineWidth = lw * 1.6; for (let k = 0; k < 12; k++) { const ang = k * TAU / 12 + (quiet ? 0 : t * .5); ctx.beginPath(); ctx.moveTo(x + Math.cos(ang) * r * .92, y + Math.sin(ang) * r * .92); ctx.lineTo(x + Math.cos(ang) * r * 1.06, y + Math.sin(ang) * r * 1.06); ctx.stroke(); } } } // the Hushfall's ring: chevrons round its rim
   // impacts and blasts on the ground
   for (const q of F.bursts) { if (!q.on) continue; const u = q.t / (q.total || 1), x = gx(q.x), y = gy(q.y), r = q.r * s; ctx.globalAlpha = Math.max(0, 1 - u);
     if (q.kind === 1) { // a round's impact: a dirt ring, a spray of clods thrown up and out (falling back), a puff of dust

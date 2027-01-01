@@ -8,7 +8,7 @@ Operator decision 2026-10-11: Test Bot makes all code changes through approved c
 
 
 
-## Release 1569 — Farthest-reach beasts and the Shatterstar
+## Release 1571 — Farthest-reach beasts and the Shatterstar
 
 **CODE:**
 - **Reach scaling (game.ts):**
@@ -26,6 +26,13 @@ Operator decision 2026-10-11: Test Bot makes all code changes through approved c
 - The ally is never in `game.enemies`, never harms her or her allies, and no world-beast roll sees him.
 - No answer in a dungeon, town, Rite or scripted fight (`REND_CALL.scripted`), or against the Questing Beast or a hostile Rendhorn. In a town he only walks.
 - One visit at a time. Pools are fixed. Saves are additive.
+## Release 1569 — Shared warnings, stage 2
+
+Tim (2027-01-01): get everything on the shared warning system so monsters are consistent and reliable, keeping the game modular so each piece can be tested in its own module; and "we're not changing the way the monsters move to make them less powerful or slower": a warning changes no timing.
+
+**CODE:** The contract is split into three self-contained modules. `beast-tells.ts` (contract, pool and covering geometry; imports nothing): new rows `octopus`, `skyWhale`, `lumenLynx`, `lemur`, `bruiser` and the scratch row `pack`; severity `minor`; styles `minorLine`, `shotBands`; `src` on the record; `layTell` takes an `o.sev` override. `beast-tells-draw.ts` (imports only the contract): `drawBeastTells`, `drawTell`, `drawWarnAt` (a warning circle in pixels), `shotLanePaint`, `SHOT_BANDS`. `tells-minor.ts` (imports only the contract): `teleTells` reads a pack `s.tele` (arc, cone, rect, lane, circle, ring, tendrils; hints `capsule`, `r0`, `sev`, `left`, `total`) and `legacyTell` legacy melee, through a fixed scratch pool of 6. `beastWindup` and `BEAST_TELLS.floor` are removed, and 1561's raised values are restored (Theorem line tell .45 and active 3.6, Gnomon Fire .55 / Wind .6 / clockwork .55, Keel lance gap .55, Errata wet ink .5, `KAIJU.conduit.aim` .55); the Rendhorn keeps its 1565 timing through its own `REND_ATTACKS[*].minWindup` .62 applied after pacing in `rendhorn-moves.ts`. The five beasts keep their own moves modules and store warnings as tell pools; `monster-pack.ts` records `s.tellTotal`; `monster-render.ts` routes pack ground teles and arming circles, and `renderer.ts` legacy melee and the shot-lane paint, through the one path; the Crimson Tyrant, Doom Chaser and Briar Stag spot warnings use `drawWarnAt`. Test: `tests/beast-tells-2.test.ts`.
+
+**BOUNDARY:** No attack's timing changes: every wind-up and lead is its data value (the Rendhorn's is its shipped value); no hit test reads warning geometry. No generator change; saves stay additive at schema 14, old pools rebuilt empty. Beams, lasers, blinks, tethers, the angels', the Void Walker's and the Crystal's reach keep their own art. Not yet migrated: the Stalker, Astral Worm, Listener, Watcher, sea bosses and dungeon traps. Not checked on a device.
 
 ## Release 1568 — Relic upgrades for both presets
 

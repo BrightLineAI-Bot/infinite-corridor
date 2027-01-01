@@ -8,7 +8,7 @@
 // Hand's cone, the Blades' lanes, the Reading Face's gaze with its lines of text, the Folio Wall's ring and its gap), the ink (wet ink
 // thin and glossy, set ink black), the Scribbles' shadows, the bursts, and her Mark. Erratum's strike-through (its Echo: drawErratum).
 // Drawing only; nothing here feeds back into the game.
-import { drawBeastTells } from "./beast-tells.ts";
+import { drawBeastTells } from "./beast-tells-draw.ts";
 import { ERRATA, ERRATA_SWARM, ERRATUM, isErrata } from "./errata.ts";
 import { errataSwarm, ERRATA_SHAPES } from "./errata-moves.ts";
 

@@ -26,6 +26,7 @@
 // sky-whale-moves.ts, the game hooks sky-whale-hooks.ts, the shared pose sky-whale-rig.ts, the art sky-whale-render.ts and
 // close-view-beast-sky-whale.ts.
 import { hashSeed } from "./random.ts";
+import { BEAST_TELL_KINDS } from "./beast-tells.ts"; // its tell pool's size (beast tells stage 2)
 
 export const SKY_WHALE_KIND = "skyWhale";
 export const SKY_WHALE_ID = "skyWhale"; // its world-beast id (WORLD_BEASTS key)
@@ -153,7 +154,7 @@ export const SKY_WHALE_MOVES = Object.freeze(Object.keys(SKY_WHALE_ATTACKS));
 export const SKY_WHALE_WEIGHTS = Object.freeze({ whaleGuns: 4, whaleSalvo: 3, whaleBarrage: 2, whaleHeavy: 2, whaleHoming: 2, whaleBombRun: 2, whaleGreatBomb: 3, whaleSwoop: 1, whaleFlukeSlam: 2 });
 // Bounded pools on the whale (made once, e.whaleFx): marks on the ground, rounds, rockets (small, large, homing), bombs (the run's and
 // the great one), bursts and clouds. The Close View draws up to `cvRockets` rockets and `cvBombs` bombs as bones of its own body.
-export const SKY_WHALE_CAPS = Object.freeze({ marks: 28, rounds: 24, rockets: 14, bombs: 6, bursts: 16, clouds: 3, cvRockets: 10, cvBombs: 5 });
+export const SKY_WHALE_CAPS = Object.freeze({ marks: BEAST_TELL_KINDS.skyWhale.cap /* its tells (beast-tells.ts; 28) */, rounds: 24, rockets: 14, bombs: 6, bursts: 16, clouds: 3, cvRockets: 10, cvBombs: 5 });
 
 // ---------------------------------------------------------------- the octopus pairings (Tim, 2026-12-18; wired 2026-12-19)
 // Two separate creatures, each mostly met alone; once in a while they come together, in one of three ways:

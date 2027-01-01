@@ -28,7 +28,7 @@
 // the lance lenses' glow), e.keelDoors (0..1 the hangar doors open), e.keelPrizeK (0..1 the fairground launcher raised), e.keelInside
 // (0..1 she is inside: the Undercroft's view) with e.keelSlashN (blades so far) and e.keelSlashT (s since the last). A flyer:
 // e.keelFlyZ (tiles up), e.keelFlyA (its heading), e.keelFlyFire (0..1 a shot), e.keelFlyLife (0..1 its fuel).
-import { ensureTells, layTell, tickTells, clearTells, beastWindup } from "./beast-tells.ts";
+import { ensureTells, layTell, tickTells, clearTells } from "./beast-tells.ts";
 import { hashSeed } from "./random.ts";
 import { KEEL, KEEL_ATTACKS, KEEL_CAPS, KEEL_WEIGHTS, KEEL_PICKED, KEEL_FLYER_KIND, isKeel, isKeelFlyer } from "./lodestar-keel.ts";
 
@@ -101,7 +101,7 @@ export function resetKeelRuntime(e) {
 export function keelDmg(e, id, share = 1) { return Math.max(1, Math.ceil((K ? K.damageOf(e, id) : (Number(e.damage) || 1) * (A_(id)?.damage ?? 1)) * share)); }
 // A wind-up's length: the module's (or `base`), times the world-boss pacing the game turns on (monster-pack.ts packWindupScale; 1 bare).
 const paced = (s, base) => base * Math.max(1, Number(K?.windupScale?.(s)) || 1);
-const windup = (e, s, id) => beastWindup(paced(s, A_(id).windup)); // never under the world-beast floor (beast-tells.ts)
+const windup = (e, s, id) => paced(s, A_(id).windup);
 function hurt(e, w, id, share = 1, jumpable = false, source = id) { const p = w.player; if (!(p.hp > 0)) return false; return !!w.hurt(e, keelDmg(e, id, share), { source, jumpable }); }
 const dodging = (w) => (Number(w.player?.dodgeUntil) || 0) > (Number(w.now) || 0);
 

@@ -15,13 +15,14 @@ merges, publishes or is dropped.** Newest first. Each release number is used exa
 
 ## Next free number
 
-Main is at r1569 (this merge, #1253); production serves `r1567-d9fe405364f0`. The next game release number is assigned from freshly fetched main at merge preparation.
+Main is at r1571 (this merge, #1253); production serves `r1567-d9fe405364f0`. The next game release number is assigned from freshly fetched main at merge preparation.
 
 ## In flight
 
 | Release | Agent | Branch / PR | Scope | State |
 |---|---|---|---|---|
-| 1569 | Claude | claude/rendhorn-call / #1253 | The Questing Beast and Rendhorn at the strength of the farthest reach; the Shatterstar horn (R→Q→R reward): the Rendhorn answers 45 s–2 min later and fights beside you for a minute | Merged (#1253); preview follows. |
+| 1571 | Claude | claude/rendhorn-call / #1253 | The Questing Beast and Rendhorn at the strength of the farthest reach; the Shatterstar horn (R→Q→R reward): the Rendhorn answers 45 s–2 min later and fights beside you for a minute | Merged (#1253); preview follows. |
+| 1569 | Claude | claude/beast-tells-2 / #1255 | Shared warnings, stage 2 | Merged (#1255); preview follows. |
 | 1568 | Claude | claude/relic-presets / #1252 | Relic upgrades for both presets | Merged (#1252); preview follows. |
 | 1567 | Claude | claude/scene-resume / #1251 | Beast shift skipped by a blow of more than half its health; kill scenes play with foes near (pace rules still apply); scenes and the Throne freeze when the app is backgrounded (tap to continue) | Merged (#1251); preview follows. |
 | 1566 | Claude | claude/scenes-wardens / #1250 | Capture scenes batch 2: Gravitant Bell, Choir of Knives, Void Sentinel, Vesperwing, Mire Apostle | Merged (#1250); preview follows. |

@@ -3,7 +3,10 @@
 // move needs (octoCan), every move's START and RUN (spread into monster-pack.ts), its movement round her by medium (octoVector), the
 // grab (mash-out only, no prompt) and the rival interface for a later duel with the sky-whale.
 //
-// Bounded for the phone: its pools are made once (e.octoFx: OCTO_CAPS marks and bursts, one beam); nothing is allocated per frame.
+// Bounded for the phone: its pools are made once (e.octoFx: OCTO_CAPS hazards, bursts and tells, one beam); nothing is allocated per frame.
+// Its warnings are beast tells (beast-tells.ts, stage 2): each move's own is its pack telegraph (s.tele, drawn as tells by tells-minor.ts:
+// `capsule` where a body or a jet sweeps a segment, `r0` the Array Pulse's inner edge, `sev` the Maelstrom's pull), its hazards' and the
+// hatch drop's are tells in e.octoFx.marks (BEAST_TELL_KINDS.octopus). Its timing is its own data's (no floor: Tim, 2027-01-01).
 // Every choice is hashed from its id and its move count: no Math.random. A reload resumes no move and no hold (marks of a move that
 // will not run go); an ink cloud already out burns on; aloft it stays aloft with the sky time it had; a hatch entry in progress
 // lands at once (resetOctoRuntime).
@@ -12,6 +15,7 @@
 // e.octoSink, e.octoArm, e.octoAimX / e.octoAimY, e.octoBeamA, e.octoWalk, e.octoSpin, e.octoFx (its pools and clock), e.octoBeam (the
 // laser or the jet: on, kind, a, len, width).
 import { hashSeed } from "./random.ts";
+import { BEAST_TELL_KINDS, ensureTells, layTell, tickTells, clearTells } from "./beast-tells.ts";
 import { OCTO, OCTO_ATTACKS, OCTO_GRABS, OCTO_PAIRING, isOctopus, octoMoveIn } from "./great-octopus.ts";
 import { OCTO_ARMS } from "./octopus-rig.ts";
 
@@ -43,22 +47,27 @@ function pose(e, name, k = 0) { e.octoPose = name; e.octoK = Math.max(0, Math.mi
 const aimAt = (e, x, y) => { e.octoAimX = x; e.octoAimY = y; };
 
 // ---------------------------------------------------------------- pools (one allocation, on first sight)
-export const OCTO_CAPS = Object.freeze({ hz: 14, bursts: 12 });
+export const OCTO_CAPS = Object.freeze({ hz: 14, bursts: 12, marks: BEAST_TELL_KINDS.octopus.cap /* its tells (beast-tells.ts) */ });
 export const OCTO_FX_VERSION = 1;
 function poolOf(n, make) { const a = new Array(n); for (let i = 0; i < n; i++) a[i] = make(); return a; }
-const freshHz = () => ({ on: false, kind: "", x: 0, y: 0, r: 0, r2: 0, warn: 0, total: 0, t: 0, life: 0, dmg: 0, every: 0, tick: 0, hit: false, src: "" });
+const freshHz = () => ({ on: false, kind: "", x: 0, y: 0, r: 0, r2: 0, warn: 0, total: 0, t: 0, life: 0, dmg: 0, every: 0, tick: 0, hit: false, src: "", tell: -1 });
 const freshBurst = () => ({ on: false, x: 0, y: 0, r: 0, t: 0, total: 0, kind: 0 });
 export function octoPools(e) {
-  if (e.octoFx && e.octoFx.v === OCTO_FX_VERSION && Array.isArray(e.octoFx.hz)) return e.octoFx;
-  e.octoFx = { v: OCTO_FX_VERSION, clock: 0, lx: Number(e.x) || 0, ly: Number(e.y) || 0, moving: 0, hz: poolOf(OCTO_CAPS.hz, freshHz), bursts: poolOf(OCTO_CAPS.bursts, freshBurst) };
+  if (e.octoFx && e.octoFx.v === OCTO_FX_VERSION && Array.isArray(e.octoFx.hz)) { ensureTells(e.octoFx, "octopus"); return e.octoFx; } // a saved effects record from before its tells: the pool is made (empty)
+  e.octoFx = { v: OCTO_FX_VERSION, clock: 0, lx: Number(e.x) || 0, ly: Number(e.y) || 0, moving: 0, hz: poolOf(OCTO_CAPS.hz, freshHz), bursts: poolOf(OCTO_CAPS.bursts, freshBurst), marks: ensureTells({ marks: null }, "octopus") };
   return e.octoFx;
 }
 const take = (list) => { for (let i = 0; i < list.length; i++) if (!list[i].on) return list[i]; return null; };
 export function octoLive(e, kind = null) { const L = e?.octoFx?.hz; if (!Array.isArray(L)) return 0; let n = 0; for (const q of L) if (q.on && (!kind || q.kind === kind)) n++; return n; }
 export function octoBurst(e, x, y, r, kind, total = .4) { const q = take(octoPools(e).bursts); if (!q) return; q.on = true; q.x = x; q.y = y; q.r = r; q.t = 0; q.total = total; q.kind = kind; }
 function hazard(e, kind, x, y, o) { const q = take(octoPools(e).hz); if (!q) return null; const z = freshHz(); for (const k in z) q[k] = z[k]; for (const k in o) q[k] = o[k]; q.on = true; q.kind = kind; q.x = x; q.y = y; if (!q.total) q.total = q.warn; return q; }
+// Its tells (beast-tells.ts: BEAST_TELL_KINDS.octopus gives each kind's shape and severity; the geometry is the hit's).
+const mark = (e, kind, x, y, o) => layTell(octoPools(e).marks, "octopus", kind, x, y, o);
+const unmark = (e, i) => { const q = i >= 0 ? e.octoFx?.marks?.[i] : null; if (q) q.on = false; return -1; };
+// A hazard's warning, as a tell: the circle of hazard `q` (laid with it; it goes when the hazard strikes).
+function hazardTell(e, q, kind) { if (q) q.tell = mark(e, kind, q.x, q.y, { r: q.r, warn: q.warn, src: q.src }); return q; }
 const MOVE_MARKS = new Set(["ring", "pulse", "aim"]); // marks a move lays that go with it if it is broken off (an ink cloud stays)
-function clearMoveMarks(e) { const F = e.octoFx; if (!F) return; for (const q of F.hz) if (q.on && MOVE_MARKS.has(q.kind)) q.on = false; }
+function clearMoveMarks(e) { const F = e.octoFx; if (!F) return; for (const q of F.hz) if (q.on && MOVE_MARKS.has(q.kind)) q.on = false; clearTells(F.marks); }
 export function clearOctoPools(e) { const F = e.octoFx; if (!F) return; for (const q of F.hz) q.on = false; for (const q of F.bursts) q.on = false; }
 export const octoBeamOf = (e) => e.octoBeam || (e.octoBeam = { on: false, kind: "", a: 0, len: 0, width: 0, t: 0 });
 
@@ -125,9 +134,10 @@ function tickPools(e, w, F) {
   const dt = w.dt, p = w.player, alive = p.hp > 0;
   for (const q of F.bursts) { if (!q.on) continue; q.t += dt; if (q.t >= q.total) q.on = false; }
   const B = e.octoBeam; if (B?.on && B.kind === "fade") { B.t += dt; if (B.t >= .25) B.on = false; }
+  if (Array.isArray(F.marks)) tickTells(F.marks, "octopus", dt); // a stray tell never lingers
   for (const q of F.hz) { if (!q.on) continue;
     if (q.warn > 0) { q.warn -= dt; if (q.warn > 0) continue; q.warn = 0; q.t = 0;
-      if (q.kind === "ring") { octoBurst(e, q.x, q.y, q.r, q.src === "octoRain" ? 3 : 4, .45); if (q.src !== "octoRain") w.shake?.(.06, .12); if (alive && hyp(p.x - q.x, p.y - q.y) <= q.r + .15) octoHit(e, w, q.dmg, q.src); q.on = false; }
+      if (q.kind === "ring") { q.tell = unmark(e, q.tell); octoBurst(e, q.x, q.y, q.r, q.src === "octoRain" ? 3 : 4, .45); if (q.src !== "octoRain") w.shake?.(.06, .12); if (alive && hyp(p.x - q.x, p.y - q.y) <= q.r + .15) octoHit(e, w, q.dmg, q.src); q.on = false; }
       continue; }
     q.t += dt;
     if (q.kind === "ink") { q.tick -= dt; if (q.tick <= 0) { q.tick = q.every; if (alive && hyp(p.x - q.x, p.y - q.y) <= q.r) { octoHit(e, w, q.dmg, "octoInk"); w.octoInk?.(OCTO.ink.blind); } } if (q.t >= q.life) q.on = false; continue; }
@@ -142,9 +152,9 @@ function entryTick(e, s, w, dt) {
   const N = e.octoEntry, H = OCTO.hatch; N.t += dt; e.untargetable = true; e.octoAir = true; e.flying = true; e.octoMedium = "sky";
   if (N.t < H.slither) { pose(e, "hatch", N.t / H.slither); e.octoAlt = N.alt; e.octoInflate = 0; return true; }
   const u = Math.min(1, (N.t - H.slither) / H.fall); e.octoAlt = N.alt * (1 - u * u); pose(e, "drop", u);
-  if (!N.marked) { N.marked = true; hazard(e, "aim", e.x, e.y, { r: H.r, warn: 0, life: H.fall + .05, src: "hatch" }); }
+  if (!N.marked) { N.marked = true; hazard(e, "aim", e.x, e.y, { r: H.r, warn: 0, life: H.fall + .05, src: "hatch" }); N.tell = mark(e, "hatch", e.x, e.y, { r: H.r, warn: Math.max(0, H.fall - (N.t - H.slither)), total: H.fall, src: "hatch" }); }
   if (u < 1) return true;
-  e.octoEntry = null; land(e); e.untargetable = false; pose(e, null, 0); octoBurst(e, e.x, e.y, H.r, 2, .55); w.shake?.(.16, .3);
+  N.tell = unmark(e, Number.isInteger(N.tell) ? N.tell : -1); e.octoEntry = null; land(e); e.untargetable = false; pose(e, null, 0); octoBurst(e, e.x, e.y, H.r, 2, .55); w.shake?.(.16, .3);
   const p = w.player; if (p.hp > 0 && hyp(p.x - e.x, p.y - e.y) <= H.r + .15) octoHit(e, w, octoDmg(e, w, "octoSlam", H.share), "octoHatch");
   e.aggro = true; return true;
 }
@@ -231,7 +241,8 @@ export function octoVector(e, w, orbitDir = 1) {
 }
 
 // ---------------------------------------------------------------- the moves
-const lane = (e, s, dir, len, width) => { s.tele = { type: "lane", aim: { x: dir.x, y: dir.y }, length: len, width }; };
+// A lane its arm, jet or beam sweeps from its body: a capsule (segDist from its centre: tells-minor.ts reads `capsule`).
+const lane = (e, s, dir, len, width) => { s.tele = { type: "lane", aim: { x: dir.x, y: dir.y }, length: len, width, capsule: true }; };
 const wind = (e, s, name) => { const tot = s.windupTotal || 1; pose(e, name, 1 - Math.max(0, s.t) / tot); };
 const strikeK = (e, s, name, total) => pose(e, name, 1 - Math.max(0, s.t) / (total || 1));
 function simpleEnd(e, s, id) { if (s.phase === "active") { if (s.t <= 0) { pose(e, null, 0); toPhase(s, "recover", A_(id).recover); } return true; } if (s.phase === "recover") { if (s.t <= 0) pose(e, null, 0); return true; } return false; }
@@ -250,24 +261,24 @@ export const OCTO_START = {
   octoGrab(e, s) { const G = OCTO.grab, d = s.data; octoFace(e, d.aim.x, d.aim.y); d.caught = false; d.done = false; d.run = 0; d.n = 0; d.t = 0; e.octoArm = pickArm(e, s, OCTO_ARMS.front); s.windupTotal = s.t; lane(e, s, d.aim, G.reach, G.width); aimAt(e, e.x + d.aim.x * 1.4, e.y + d.aim.y * 1.4); pose(e, "grabWind", 0); },
   octoInk(e, s, w) { const d = s.data; d.spot = { x: w.player.x, y: w.player.y }; octoFace(e, d.spot.x - e.x, d.spot.y - e.y); aimAt(e, d.spot.x, d.spot.y); s.windupTotal = s.t; s.tele = { type: "circle", x: d.spot.x, y: d.spot.y, radius: OCTO.ink.r }; pose(e, "inkWind", 0); },
   octoBite(e, s) { const d = s.data; octoFace(e, d.aim.x, d.aim.y); s.windupTotal = s.t; s.tele = { type: "arc", aim: { x: d.aim.x, y: d.aim.y }, radius: octoRadius(e) + OCTO.bite.radius, arc: OCTO.bite.arc }; pose(e, "biteWind", 0); },
-  octoPulse(e, s) { s.windupTotal = s.t; s.tele = { type: "circle", x: e.x, y: e.y, radius: OCTO.pulse.to }; s.data.n = 0; s.data.k = 0; pose(e, "pulseWind", 0); },
+  octoPulse(e, s) { const P = OCTO.pulse; s.windupTotal = s.t; s.tele = { type: "circle", x: e.x, y: e.y, radius: P.to + P.band * .5, r0: Math.max(0, P.from - P.band * .5) }; s.data.n = 0; s.data.k = 0; pose(e, "pulseWind", 0); }, // its rings run from `from` to `to`, `band` wide: an annulus
   octoJet(e, s, w) { s.windupTotal = s.t; s.data.hit = false; aimTrack(e, s, w, OCTO.jet.len, OCTO.jet.width); pose(e, "jetWind", 0); },
   octoLaserArc(e, s) { const d = s.data, Lz = OCTO.laser, a = Math.atan2(d.aim.y, d.aim.x), side = hashSeed(`${e.id}:arc:${s.seq}`) % 2 ? 1 : -1, half = Lz.arc / 2 * Math.PI / 180;
     octoFace(e, d.aim.x, d.aim.y); s.windupTotal = s.t; d.a0 = a - half * side; d.a1 = a + half * side; d.hit = false; d.k = 0; e.octoArm = OCTO_ARMS.laser; e.octoBeamA = d.a0;
     s.tele = { type: "arc", aim: { x: d.aim.x, y: d.aim.y }, radius: Lz.reach, arc: Lz.arc }; pose(e, "laserArcWind", 0); },
   octoLaserLash(e, s, w) { s.windupTotal = s.t; s.data.hit = false; e.octoArm = OCTO_ARMS.laser; aimTrack(e, s, w, OCTO.laser.len, OCTO.laser.lashWidth); pose(e, "laserLashWind", 0); },
   octoAscend(e, s) { s.windupTotal = s.t; s.tele = { type: "circle", x: e.x, y: e.y, radius: OCTO.sky.gust }; pose(e, "ascend", 0); },
-  octoWhirl(e, s) { s.windupTotal = s.t; s.data.tick = 0; s.tele = { type: "circle", x: e.x, y: e.y, radius: OCTO.whirl.r }; pose(e, "whirl", 0); },
+  octoWhirl(e, s) { s.windupTotal = s.t; s.data.tick = 0; s.tele = { type: "ring", radius: OCTO.whirl.r, inhale: true }; s.data.eye = mark(e, "eye", e.x, e.y, { r: OCTO.whirl.eye + octoRadius(e), warn: s.t, src: "octoWhirl" }); pose(e, "whirl", 0); }, // the current's reach (a pull) and its stinging eye
   octoRise(e, s, w) { const R = OCTO.rise, p = w.player, d = s.data; s.windupTotal = s.t; d.laid = 0; const a0 = frac(`${e.id}:rise:${s.seq}`) * TAU;
     for (let i = 0; i < R.arms; i++) { const a = a0 + i * TAU / R.arms, r = i === 0 ? 0 : R.ring, x = p.x + Math.cos(a) * r, y = p.y + Math.sin(a) * r;
-      if (hazard(e, "ring", x, y, { r: R.r, warn: s.t + R.warn + i * R.lag, dmg: octoDmg(e, w, "octoRise"), src: "octoRise" })) d.laid++; }
+      if (hazardTell(e, hazard(e, "ring", x, y, { r: R.r, warn: s.t + R.warn + i * R.lag, dmg: octoDmg(e, w, "octoRise"), src: "octoRise" }), "rise")) d.laid++; }
     s.tele = null; pose(e, "riseWind", 0); },
   octoKeel(e, s, w) { const d = s.data; d.spot = { x: w.player.x, y: w.player.y }; aimAt(e, d.spot.x, d.spot.y); s.windupTotal = s.t; s.tele = { type: "circle", x: d.spot.x, y: d.spot.y, radius: OCTO.keel.r }; pose(e, "keel", 0); },
   octoSound(e, s, w) { const d = s.data; s.windupTotal = s.t; d.spot = { x: w.player.x, y: w.player.y }; d.k = 0; s.tele = { type: "circle", x: d.spot.x, y: d.spot.y, radius: OCTO.sound.r }; pose(e, "riseWind", 0); },
   octoLash(e, s) { const d = s.data, L = OCTO.lash; octoFace(e, d.aim.x, d.aim.y); s.windupTotal = s.t; e.octoArm = pickArm(e, s, OCTO_ARMS.lash); lane(e, s, d.aim, L.len, L.width); aimAt(e, e.x + d.aim.x * L.len * .8, e.y + d.aim.y * L.len * .8); pose(e, "lashWind", 0); },
   octoRain(e, s, w) { const R = OCTO.rain, p = w.player, d = s.data; s.windupTotal = s.t; d.laid = 0;
     for (let i = 0; i < R.drops; i++) { const a = frac(`${e.id}:rain:${s.seq}:${i}`) * TAU, r = i === 0 ? 0 : R.spread * Math.sqrt(frac(`${e.id}:rainr:${s.seq}:${i}`)), x = p.x + Math.cos(a) * r, y = p.y + Math.sin(a) * r;
-      if (hazard(e, "ring", x, y, { r: R.r, warn: s.t + R.warn + i * R.lag, dmg: octoDmg(e, w, "octoRain"), src: "octoRain" })) d.laid++; }
+      if (hazardTell(e, hazard(e, "ring", x, y, { r: R.r, warn: s.t + R.warn + i * R.lag, dmg: octoDmg(e, w, "octoRain"), src: "octoRain" }), "rain")) d.laid++; }
     s.tele = null; aimAt(e, p.x, p.y); pose(e, "rainWind", 0); },
   octoDrop(e, s, w) { const d = s.data; s.windupTotal = s.t; d.spot = slamSpot(e, w.player.x, w.player.y, OCTO.drop.reach, {}); d.from = { x: e.x, y: e.y }; d.falling = false; s.tele = { type: "circle", x: d.spot.x, y: d.spot.y, radius: OCTO.drop.r }; pose(e, "dropWind", 0); },
   octoFlare(e, s) { s.windupTotal = s.t; s.tele = null; pose(e, "flare", 0); },
@@ -337,10 +348,10 @@ export const OCTO_RUN = {
   },
   octoWhirl(e, s, w) { const d = s.data, W = OCTO.whirl, p = w.player, A = A_("octoWhirl");
     if (s.phase === "windup") { wind(e, s, "whirl"); e.octoSpin = (Number(e.octoSpin) || 0) + w.dt * 2 * (1 - Math.max(0, s.t) / (s.windupTotal || 1)); if (s.t <= 0) { d.tick = 0; toPhase(s, "active", A.active); } return; }
-    if (s.phase === "active") { e.octoSpin = (Number(e.octoSpin) || 0) + w.dt * 4; s.tele.x = e.x; s.tele.y = e.y; pose(e, "whirl", 1 - Math.max(0, s.t) / A.active);
+    if (s.phase === "active") { e.octoSpin = (Number(e.octoSpin) || 0) + w.dt * 4; s.tele.x = e.x; s.tele.y = e.y; const eye = d.eye >= 0 ? e.octoFx.marks[d.eye] : null; if (eye?.on) { eye.x = e.x; eye.y = e.y; } pose(e, "whirl", 1 - Math.max(0, s.t) / A.active);
       const dist = hyp(p.x - e.x, p.y - e.y); if (p.hp > 0 && dist <= W.r) w.pull?.(e, W.pull * w.dt, W.r + .5);
       d.tick -= w.dt; if (d.tick <= 0) { d.tick = W.every; if (p.hp > 0 && dist <= W.eye + octoRadius(e)) { if (octoHit(e, w, octoDmg(e, w, "octoWhirl", W.share), "octoWhirl")) w.octoHull?.(W.hull); } }
-      if (s.t <= 0) { s.tele = null; e.octoSpin = 0; pose(e, null, 0); toPhase(s, "recover", A.recover); } return; }
+      if (s.t <= 0) { s.tele = null; d.eye = unmark(e, d.eye); e.octoSpin = 0; pose(e, null, 0); toPhase(s, "recover", A.recover); } return; }
     if (s.t <= 0) pose(e, null, 0);
   },
   octoRise(e, s) { const A = A_("octoRise");

@@ -21,7 +21,7 @@
 // Page's light), e.errOnPage (her blows reach the page now), e.errBurn; the second wave's e.errPaste (0..1 the paste left on her),
 // e.errLeafK (the leaves' or the face's features' kindling), e.errBladeA, e.errSpinA, e.errWhirlR, e.errFaceA, and the cards' grain
 // (e.errAlign*, alignPose); the swarm's cards (errataSwarm(e): page-swarm.ts arrays).
-import { ensureTells, layTell, tickTells, clearTells, beastWindup } from "./beast-tells.ts";
+import { ensureTells, layTell, tickTells, clearTells } from "./beast-tells.ts";
 import { hashSeed } from "./random.ts";
 import { ERRATA, ERRATA_SWARM, ERRATA_ATTACKS, ERRATA_CAPS, ERRATA_WEIGHTS, ERRATA_PICKED, isErrata } from "./errata.ts";
 import { createSwarm, defineShape, strideOrder, placeSwarm, aimShape, aimLine, aimRing, aimBlob, shedCards, releaseCards, heldCount, kickSwarm, stepSwarm, aimCard, followCards, followCard } from "./page-swarm.ts";
@@ -208,7 +208,7 @@ function pickMove(e, r, s, w) {
   r.afterFace = false; startMove(e, r, s, w, id); return true;
 }
 function startMove(e, r, s, w, id) {
-  r.move = id; r.phase = "windup"; r.mt = r.total = beastWindup(paced(s, A_(id).windup)); /* never under the world-beast floor (beast-tells.ts) */ r.seq++; r.last = id; r.scatter = 0;
+  r.move = id; r.phase = "windup"; r.mt = r.total = paced(s, A_(id).windup); r.seq++; r.last = id; r.scatter = 0;
   const d = r.d, p = w.player; d.hit = false; d.hits = 0; d.broken = false; d.fell = false; d.cutAt = 0; d.mark = -1; d.done = 0; d.prev = 0; d.sa = 0; for (let i = 0; i < d.lm.length; i++) d.lm[i] = -1; d.tx = p.x; d.ty = p.y; d.a = Math.atan2(p.y - r.cy, p.x - r.cx); d.inside = hyp(p.x - d.tx, p.y - d.ty) < U.wall.radius;
   START[id](e, r, w, d);
 }

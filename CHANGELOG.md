@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Release 1569.
+- Release 1571.
   - **Questing Beast and Rendhorn strength:** both now always meet you at the strength of the farthest place you have travelled from the Ember Refuge, never weaker.
   - **Shatterstar:**
     - **Earning it:** win a fight that runs Rendhorn → Questing Beast → Rendhorn.
@@ -10,6 +10,7 @@
     - **Where it doesn't work:** in dungeons, towns, Rites, scripted boss fights, or against the Questing Beast or the Rendhorn itself.
     - **Towns:** if you walk into a town while he's with you, he comes along.
 
+- Release 1569: Warnings, stage 2. The Aeromantle, Thunderbelly, Lumenlynx, the lemurs and the Foundry Bailiffs, and every ordinary monster's and pack boss's ground warning, now share one look with the stage-1 beasts: each warning is the true shape of its blow (rushes and jets as rounded lanes, the Array Pulse as a ring, pulls in pale waves, pack circles true circles), and shot lanes use the same palette. Warnings change no timing (Tim: no monster is slowed): the wind-up floor is gone, and 1561's raised leads and wind-ups on the Joka, Keel, Errata, Unfolder and Gnomon are back to their earlier speed; the Rendhorn keeps exactly the timing it shipped with.
 - Release 1568: Relic upgrades count for both presets. A drop with more power than what either preset has in its slot is kept by auto-salvage's "Keep upgrades" and gets its banner, which names the preset ("better than what you wear" / "an upgrade for preset 2's weapon"); before, a drop had to beat both presets' pieces. A drop for a slot you wear nothing in counts as an upgrade too ("fills your empty charm slot"). The banner and auto-salvage use one check, so they always agree.
 - Release 1567.
   - **The Questing Beast / Rendhorn shift:** a single blow that takes more than half the beast's health carries it past the shift.

@@ -18,7 +18,7 @@
 // theorem's form: UNFOLDER_FORMS), e.unfFl (0..1 a between-moves flourish's progress, 0 none) with e.unfFlK (its kind). The flourish
 // is presentation only: it runs only while it is shut and idle, never moves its body and never changes what it takes or deals.
 import { hashSeed } from "./random.ts";
-import { ensureTells, layTell, tickTells, clearTells, beastWindup } from "./beast-tells.ts";
+import { ensureTells, layTell, tickTells, clearTells } from "./beast-tells.ts";
 import { UNFOLDER, UNFOLDER_ATTACKS, UNFOLDER_CAPS, UNFOLDER_WEIGHTS, UNFOLDER_MOVES, UNFOLDER_NETS, UNFOLDER_FORMS, UNFOLDER_MOTION, isUnfolder } from "./unfolder.ts";
 
 const TAU = Math.PI * 2, U = UNFOLDER, F = U.face, H = F / 2, A_ = (id) => UNFOLDER_ATTACKS[id];
@@ -68,7 +68,7 @@ export function resetUnfolderRuntime(e) {
 // A blow: its move's share of the creature's damage (the shared world-beast calibration; the game's packHurt adds the boss pace).
 export function unfolderDmg(e, id, share = 1) { return Math.max(1, Math.ceil((K ? K.damageOf(e, id) : (Number(e.damage) || 1) * (A_(id)?.damage ?? 1)) * share)); }
 // A wind-up's length: the module's, times the world-boss pacing the game turns on (monster-pack.ts packWindupScale; 1 in a bare world).
-const windup = (e, s, id) => beastWindup(A_(id).windup * Math.max(1, Number(K?.windupScale?.(s, e)) || 1)); // never under the world-beast floor (beast-tells.ts)
+const windup = (e, s, id) => A_(id).windup * Math.max(1, Number(K?.windupScale?.(s, e)) || 1);
 // What it fights: the Wayfarer.
 const TGT = { x: 0, y: 0 };
 function target(e, w) { TGT.x = w.player.x; TGT.y = w.player.y; return TGT; }

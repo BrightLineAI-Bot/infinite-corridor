@@ -17,7 +17,7 @@
 // e.swSpin (the ring's turn), e.swHailA (the hailstones' orbit angle), e.swBroken (a bit a broken hailstone), e.swOut (a bit a hailstone
 // thrown), e.swClose (0..1 The Eye Closes), e.swShearA with e.swShearK (0..1 the lurch's wind-up and drive), e.swStun (s the heart
 // reels), e.swSoak (s her Soak lasts), e.swStorm (she stands in the storm), e.swPX / e.swPY (her place, so the art thins the cloud over her), e.swMove.
-import { ensureTells, layTell, tickTells, beastWindup } from "./beast-tells.ts";
+import { ensureTells, layTell, tickTells } from "./beast-tells.ts";
 import { hashSeed } from "./random.ts";
 import { STORMWHEEL, STORMWHEEL_ATTACKS, STORMWHEEL_CAPS, STORMWHEEL_WEIGHTS, STORMWHEEL_CHOSEN, isStormwheel } from "./stormwheel.ts";
 
@@ -74,7 +74,7 @@ export function resetStormwheelRuntime(e) {
 // ---------------------------------------------------------------- damage and pacing
 export function stormwheelDmg(e, id, share = 1) { return Math.max(1, Math.ceil((K ? K.damageOf(e, id) : (Number(e.damage) || 1) * (A_(id)?.damage ?? 1)) * share)); }
 const pace = (e, s) => Math.max(1, Number(K?.windupScale?.(s, e)) || 1);
-const windup = (e, s, id) => beastWindup(A_(id).windup * pace(e, s)); // never under the world-beast floor (beast-tells.ts)
+const windup = (e, s, id) => A_(id).windup * pace(e, s);
 function hurt(e, w, id, share = 1, opts = null) { const p = w.player; if (!(p.hp > 0)) return false; return !!w.hurt(e, stormwheelDmg(e, id, share), opts || { source: id }); }
 
 // ---------------------------------------------------------------- the geometry: the eye, the hailstones
