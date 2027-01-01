@@ -8,7 +8,7 @@ Operator decision 2026-10-11: Test Bot makes all code changes through approved c
 
 
 
-## Unreleased — Fracture pacing: Fractured waves never stall
+## Release 1570 — Fracture pacing: Fractured waves never stall
 
 Tim (2027-01-01): in Fractured mode he kills monsters and then nothing is on screen for up to a minute, with no consistent way to make the fracture continue. Four gates caused it: the 45–60 s rest after a broken wave, stragglers (kiters, creatures stuck behind walls, sea kinds) holding a wave "standing", spawn spots with no reachability check, and a full area retrying for ever.
 
