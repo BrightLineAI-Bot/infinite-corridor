@@ -232,9 +232,15 @@ test('beam collision sweeps the travelled segment rather than checking only its 
 
 test('orbital warnings, active feet, and scorch share the same terrain elevation offset', () => {
   function ellipses(effect, terrainLift) {
-    const circles = [];
+    const circles = []; let tx = 0, ty = 0; const stack = [];
+    // beast tells stage 2: an arming circle is a true circle drawn by the shared path (drawWarnAt), which translates to its origin;
+    // so circles are recorded in screen space (the current translation added), ellipses and arcs alike
     const context = new Proxy({
-      ellipse(...args) { circles.push(args); },
+      ellipse(x, y, ...rest) { circles.push([x + tx, y + ty, ...rest]); },
+      arc(x, y, ...rest) { circles.push([x + tx, y + ty, ...rest]); },
+      translate(x, y) { tx += x; ty += y; },
+      save() { stack.push([tx, ty]); },
+      restore() { const p = stack.pop(); if (p) [tx, ty] = p; },
       createRadialGradient() { return { addColorStop() {} }; },
       createLinearGradient() { return { addColorStop() {} }; },
     }, {

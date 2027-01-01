@@ -1,7 +1,13 @@
 // Beast tells: the one warning system for world-beast attacks (2026-12-31; stage 1: the Unfolder, the Wandering Belfry, the Gnomon,
-// the Lodestar Keel, the Errata, the Stormwheel, the Sidelong and the Joka). Ordinary monsters share enemy-patterns.ts; a world beast
-// keeps its own moves, damage, hit tests and timing in its own module, but every warning it shows of where a blow will land is a TELL
-// stored, aged and drawn here. This file is the contract a port copies: the vocabulary, the record, the timing rule and the look.
+// the Lodestar Keel, the Errata, the Stormwheel, the Sidelong and the Joka; the Rendhorn; stage 2, 2027-01-01: the Aeromantle,
+// Thunderbelly, Lumenlynx, the lemurs and the Foundry Bailiffs, and every ordinary monster's ground warning through tells-minor.ts). A
+// world beast keeps its own moves, damage, hit tests and timing in its own module, but every warning it shows of where a blow will
+// land is a TELL stored and aged here and drawn by beast-tells-draw.ts. This file is the contract a port copies: the vocabulary, the
+// record, the timing rule and the geometry; it imports nothing.
+//
+// THE MODULES: beast-tells.ts (this: the contract, the pool, the covering test), beast-tells-draw.ts (the one drawing path: a pool, one
+// tell, and a projectile's shot lane in the same palette and progress rules), tells-minor.ts (ordinary monsters and the pack's bosses:
+// their `pack.tele` warnings and the legacy melee wind-ups read as tells, drawn by the same path).
 //
 // THE RECORD (freshTell; one pooled object, never allocated after its pool is made):
 //   on        live or free
@@ -18,7 +24,7 @@
 //   cells     a cells pattern: a frozen list of [u, v] cell centres, in cells, round the origin
 //   warn      seconds left until it lands (counts down to 0, then holds); total: its whole lead (warn when laid)
 //   t         seconds since it was laid (a stray tell is dropped after its beast's `life`)
-//   n, h, inner, net   the owner's bookkeeping (which bolt, which hour, which cube, which net)
+//   n, h, inner, net, src   the owner's bookkeeping (which bolt, which hour, which cube, which net; `src` the move it belongs to)
 //
 // THE SHAPES (point (px, py) is covered when; `pad` is the Wayfarer's body allowance a beast's hit test adds):
 //   circle   dist <= r
@@ -29,11 +35,9 @@
 //   sector   r0 <= dist <= r and |angle - a| <= span          (a cone, an arc, a ring with a gap: a sector of an annulus)
 //   cells    within half a cell of any cell centre (u * r, v * r) in the frame turned `a` (an unfolding net)
 //
-// THE TIMING RULE: no world-beast attack winds up in less than BEAST_TELLS.floor seconds (beastWindup; each beast's windup() clamps its
-// final, paced length to it), and every fixed lead a beast's data gives a tell (a stone's warning, a line's tell) is at least the floor
-// too (tests/beast-tells.test.ts reads them all). The floor is the ordinary monsters' own: enemy-patterns.ts tuneDungeonThreat's
-// default minimumWindup (.62 s), the shortest wind-up an ordinary dungeon threat is given; world beasts already wind up 1.68 times
-// their module's number in play (BOSS_PACE x WORLD_BOSS_PACE), so the floor raises only the few fixed leads that sat under it.
+// THE TIMING RULE (Tim, 2027-01-01: "we're not changing the way the monsters move to make them less powerful or slower"): a tell
+// changes no timing. Each beast's wind-ups and fixed leads are its own data's, however quick; a tell is laid for the lead its move
+// really gives (its `warn`) and only shows it. There is no floor.
 //
 // THE LOOK (drawBeastTells, the one drawing path; both views: Close View captures the Standard View's ground pass into its floor, and
 // the beasts pass `capture` so the floor copy reads at a distance): a damage tell is the game's one warning pink (monster-pack.ts
@@ -41,17 +45,19 @@
 // second fill grows from its root (a circle's centre, a lane's start, a sector's inner edge, a net's hub) to its whole shape as it
 // lands; a heavy blow's edge is drawn wider and doubled. A pull or push is thin pale waves (FORCE_CUE), never pink; a safe spot is pale
 // gold; a status that does no harm (the Errata's Mark) is pale violet; a zone is a dashed edge only (where the blows of a pattern will
-// fall). Reduced motion (`quiet`): nothing moves with the clock (the force waves stand still); the growth toward impact stays, as
-// information, like a timer ring.
+// fall); an ordinary monster's blow (`minor`, tells-minor.ts) is the same pink with a thinner edge and no halo. Reduced motion
+// (`quiet`): nothing moves with the clock (the force waves stand still); the growth toward impact stays, as information, like a timer
+// ring.
 //
 // Bounded for the phone: each beast holds one pool of BEAST_TELL_KINDS[beast].cap records on its effects record (made once; a saved
-// pool of an older shape or size is made again, empty: a reload resumes no tell anyway). Nothing here allocates per frame.
+// pool of an older shape or size is made again, empty: a reload resumes no tell anyway); the ordinary monsters' tells are a fixed
+// scratch pool in tells-minor.ts, never saved. Nothing here allocates per frame.
 export const BEAST_TELLS = Object.freeze({
   version: 1,
-  floor: .62, // seconds: the shortest wind-up a world-beast attack may have (enemy-patterns.ts tuneDungeonThreat minimumWindup)
   strongAt: .7, hotAt: .85, // of its lead: the fill strengthens, the edge goes hot
   line: .03, lineMin: 1, heavyLine: 1.5, captureLine: 1.8, // edge width (of a tile), at least 1 px; a heavy blow's, the Close View floor's
   rootLine: 1.6, // the growing fill's leading edge (of the edge width)
+  minorLine: .8, // an ordinary monster's edge (of the edge width)
   dash: Object.freeze([6, 5]), none: Object.freeze([]),
   waves: Object.freeze({ count: 3, rate: 1.2 }), // a force tell's rings running in (per second), still under reduced motion
   style: Object.freeze({
@@ -61,10 +67,14 @@ export const BEAST_TELLS = Object.freeze({
     safe: Object.freeze({ fill: "rgba(255,236,170,.2)", strong: "rgba(255,236,170,.32)", edge: "rgba(255,240,196,.8)", hot: "rgba(255,250,228,.95)" }),
     status: Object.freeze({ fill: "rgba(190,140,255,.14)", strong: "rgba(190,140,255,.24)", edge: "rgba(205,172,255,.72)", hot: "rgba(232,214,255,.9)" }),
     zone: Object.freeze({ fill: "rgba(0,0,0,0)", strong: "rgba(0,0,0,0)", edge: "rgba(255,130,210,.6)", hot: "rgba(255,130,210,.6)" }),
+    minor: Object.freeze({ fill: "rgba(255,80,190,.18)", strong: "rgba(255,80,190,.32)", edge: "rgba(255,130,210,.72)", hot: "rgba(255,230,245,.85)" }),
   }),
+  // a projectile's shot lane (beast-tells-draw.ts shotLanePaint): its fill and edge fade from the shooter's end to the tip in `bands`
+  // steps (the share of the blow's fill and edge each keeps); past `strongAt` of the wind-up the strong set; every one the minor pink
+  shotBands: Object.freeze([1, .55, .22]),
 });
 export const TELL_SHAPES = Object.freeze(["circle", "ring", "band", "lane", "capsule", "sector", "cells"]);
-export const TELL_SEV = Object.freeze(["blow", "heavy", "force", "safe", "status", "zone"]);
+export const TELL_SEV = Object.freeze(["blow", "heavy", "force", "safe", "status", "zone", "minor"]);
 const T_ = (shape, sev, out = false) => Object.freeze({ shape, sev, out }); // out: a push (its force waves run outward), not a pull
 // Every kind of tell the stage-1 beasts lay: its shape and severity (the geometry is given when it is laid, from the beast's data).
 // `cap`: its pool; `life`: a stray tell's longest stay (s); `oy`: where a tile's ground point sits (its centre +.5 across, +oy down;
@@ -98,26 +108,58 @@ export const BEAST_TELL_KINDS = Object.freeze({
     arc: T_("sector", "blow"), circle: T_("circle", "blow"), wave: T_("circle", "zone"), cleave: T_("sector", "heavy"), lane: T_("capsule", "heavy"),
     slam: T_("circle", "heavy"), fissure: T_("lane", "blow"), rent: T_("circle", "heavy"), fist: T_("circle", "heavy"),
     shift: T_("circle", "heavy") /* the shift between it and the Questing Beast (rendhorn.ts BEAST_SHIFT): the ring that heaves as the new form stands */ }) }),
+  // Stage 2 (2027-01-01). The Aeromantle (octopus-moves.ts): its moves' own warnings are its pack telegraph (`pack.tele`, drawn as tells
+  // by tells-minor.ts with the shape hints it gives); this pool holds the rest: each Rising Arm's and ink drop's circle (their hazards'
+  // warning), the Maelstrom's stinging eye, the hatch drop's landing.
+  octopus: Object.freeze({ cap: 14, life: 12, oy: .6, steal: true, kinds: Object.freeze({
+    rise: T_("circle", "blow"), rain: T_("circle", "blow"), eye: T_("circle", "blow"), hatch: T_("circle", "heavy") }) }),
+  // Thunderbelly (sky-whale-moves.ts): the strafe's and the swoop's capsules, every rocket's and bomb's ring (its `src` the move; a
+  // heavy one laid `heavy`), the homing lock's reticle (where the rockets are aimed: a zone), the Hushfall's great ring.
+  skyWhale: Object.freeze({ cap: 28, life: 12, oy: .6, steal: false, kinds: Object.freeze({
+    lane: T_("capsule", "blow"), ring: T_("circle", "blow"), great: T_("circle", "heavy"), lock: T_("circle", "zone") }) }),
+  // Lumenlynx (lumen-lynx-moves.ts): the rake's arc (where its lunge takes it), the rings (pounce, quills, the eruption, Starfall), the
+  // afterimages' capsules, the gaze's two beams, the breath's and the drill's capsules, and each Starfall meteor's spot.
+  lumenLynx: Object.freeze({ cap: 18, life: 12, oy: .72 /* its art's ground point (lumen-lynx-render.ts) */, steal: false, kinds: Object.freeze({
+    arc: T_("sector", "blow"), ring: T_("circle", "blow"), lane: T_("capsule", "blow"), beam: T_("capsule", "blow"), breath: T_("capsule", "heavy"), drill: T_("capsule", "heavy"),
+    meteor: T_("circle", "blow") }) }),
+  // The lemurs (lemur-moves.ts; the pool e.lemurFx.tells: e.lemurFx.marks keeps what is no warning, a toss's arc and a reform's ring):
+  // the berries' lanes, the leaves' fan, the spray's push, the snowball's ring, the boulder's path, the canopy drop's and the pile-on's
+  // rings, the limb throw's and the tail spear's lanes, the Puppet Burst's ring; the rolling boulder's path. Its slap's arc and pounce's circle are its pack
+  // telegraph (tells-minor.ts).
+  lemur: Object.freeze({ cap: 8, life: 12, oy: .72 /* its art's ground point (lemur-render.ts) */, steal: true, kinds: Object.freeze({
+    lane: T_("capsule", "blow"), cone: T_("sector", "blow"), spray: T_("sector", "force", true), snow: T_("circle", "blow"), ball: T_("capsule", "heavy"), drop: T_("circle", "heavy"),
+    pile: T_("circle", "heavy"), throw: T_("capsule", "blow"), burst: T_("circle", "blow"), spear: T_("capsule", "heavy"),
+    roll: T_("capsule", "heavy") /* the boulder's path while it rolls: the live blow, not a lead */ }) }),
+  // The Foundry Bailiffs and their sentry (bruiser-moves.ts): each round's line of fire, the empowered ones' charged core and rocket
+  // bursts, the Arc Link's lines, the Grave Quake's rings, a grenade's landing; their blades' arcs, lanes and circles are their pack
+  // telegraph (tells-minor.ts).
+  bruiser: Object.freeze({ cap: 10, life: 12, oy: .6, steal: true, kinds: Object.freeze({
+    fire: T_("capsule", "blow"), orb: T_("capsule", "heavy"), rush: T_("capsule", "blow"), line: T_("capsule", "heavy"), quake: T_("circle", "blow"), nade: T_("circle", "blow") }) }),
+  // Every ordinary monster and every pack boss (tells-minor.ts): its `pack.tele` read as one tell (or a few: tendrils), and a legacy
+  // creature's melee wind-up; the severity is given as it is laid (minor; a boss's blow; a big blow heavy). A scratch pool, never saved.
+  pack: Object.freeze({ cap: 6, life: 12, oy: .6, steal: true, kinds: Object.freeze({
+    arc: T_("sector", "minor"), circle: T_("circle", "minor"), annulus: T_("ring", "minor"), lane: T_("lane", "minor"), capsule: T_("capsule", "minor"), reach: T_("circle", "zone"),
+    pull: T_("circle", "force"), push: T_("circle", "force", true) }) }),
 });
 
 // ---------------------------------------------------------------- the record and the pool
 export const freshTell = () => ({ on: false, tv: BEAST_TELLS.version, kind: "", shape: "", sev: "", x: 0, y: 0, a: 0, span: 0, r: 0, r0: 0, len: 0, from: 0, half: 0, clip: 0, cells: null,
-  warn: 0, total: 0, t: 0, n: 0, h: -1, inner: false, net: 0 });
+  warn: 0, total: 0, t: 0, n: 0, h: -1, inner: false, net: 0, src: "" });
 export function tellPool(n) { const a = new Array(n); for (let i = 0; i < n; i++) a[i] = freshTell(); return a; }
 // Whether `pool` is a current tell pool of `n` (a saved pool of an older shape or size is not).
 export function isTellPool(pool, n) { return Array.isArray(pool) && pool.length === n && pool[0]?.tv === BEAST_TELLS.version && pool[n - 1]?.tv === BEAST_TELLS.version; }
 // The beast's pool on its effects record `Fx` (under `key`, "marks" for all eight), made again when it is not a current one.
 export function ensureTells(Fx, beast, key = "marks") { const B = BEAST_TELL_KINDS[beast]; if (!isTellPool(Fx[key], B.cap)) Fx[key] = tellPool(B.cap); return Fx[key]; }
 // Lay a tell of `kind` (its shape and severity from BEAST_TELL_KINDS[beast]) at (x, y): `o` gives its geometry and `warn` (its lead;
-// `total` defaults to it) and the owner's bookkeeping. Returns its index, or -1 when the pool is full (or, for a `steal` beast, the
+// `total` defaults to it), the owner's bookkeeping, and `sev` when the move gives its own (a heavy ring among rings). Returns its index, or -1 when the pool is full (or, for a `steal` beast, the
 // oldest one's index, reused). An unknown kind is a programming error: it throws, so a test finds it.
 export function layTell(pool, beast, kind, x, y, o) {
   const B = BEAST_TELL_KINDS[beast], K = B?.kinds[kind]; if (!K) throw new Error(`beast-tells: no ${beast} tell "${kind}"`);
   let i = -1, old = -1, ot = -1; for (let j = 0; j < pool.length; j++) { const q = pool[j]; if (!q.on) { i = j; break; } if (q.t > ot) { ot = q.t; old = j; } }
   if (i < 0) { if (!B.steal) return -1; i = old; }
-  const q = pool[i]; q.on = true; q.kind = kind; q.shape = K.shape; q.sev = K.sev; q.x = x; q.y = y;
+  const q = pool[i]; q.on = true; q.kind = kind; q.shape = K.shape; q.sev = o.sev && TELL_SEV.includes(o.sev) ? o.sev : K.sev; q.x = x; q.y = y;
   q.a = o.a ?? 0; q.span = o.span ?? 0; q.r = o.r ?? 0; q.r0 = o.r0 ?? 0; q.len = o.len ?? 0; q.from = o.from ?? 0; q.half = o.half ?? 0; q.clip = o.clip ?? 0; q.cells = o.cells ?? null;
-  q.warn = o.warn ?? 0; q.total = o.total ?? q.warn; q.t = 0; q.n = o.n ?? 0; q.h = o.h ?? -1; q.inner = !!o.inner; q.net = o.net ?? 0; return i;
+  q.warn = o.warn ?? 0; q.total = o.total ?? q.warn; q.t = 0; q.n = o.n ?? 0; q.h = o.h ?? -1; q.inner = !!o.inner; q.net = o.net ?? 0; q.src = o.src ?? ""; return i;
 }
 // Age every live tell: its lead counts down to 0 and holds; one older than its beast's `life` is dropped.
 export function tickTells(pool, beast, dt) { const life = BEAST_TELL_KINDS[beast].life; for (const q of pool) { if (!q.on) continue; q.t += dt; if (q.warn > 0) q.warn = Math.max(0, q.warn - dt); if (q.t > life) q.on = false; } }
@@ -125,8 +167,6 @@ export function tickTells(pool, beast, dt) { const life = BEAST_TELL_KINDS[beast
 export function clearTells(pool, keep = null) { if (!Array.isArray(pool)) return; for (const q of pool) if (q.on && !(keep && keep.includes(q.kind))) q.on = false; }
 // How far toward landing (0 when laid, 1 at impact and after).
 export const tellProgress = (q) => q.total > 0 ? Math.max(0, Math.min(1, 1 - q.warn / q.total)) : 1;
-// The floor on a world-beast wind-up (after its pacing): never shorter than BEAST_TELLS.floor; never lengthens one already longer.
-export const beastWindup = (seconds) => Math.max(BEAST_TELLS.floor, Number(seconds) || 0);
 
 // ---------------------------------------------------------------- the geometry (the contract's covering test; tests read it)
 const TAU = Math.PI * 2;
@@ -147,43 +187,4 @@ export function tellCovers(q, px, py, pad = 0) {
       for (const cell of q.cells) if (Math.abs(u - cell[0] * q.r) <= h && Math.abs(v - cell[1] * q.r) <= h) return true; return false; }
   }
   return false;
-}
-
-// ---------------------------------------------------------------- drawing (the one path; nothing allocated)
-// Draw every live tell in `pool` on the ground: `s` pixels a tile, (0, 0) the section's corner (callers translate as for their own
-// ground); `beast` gives the ground point's offset; `quiet` reduced motion or safe mode; `capture` Close View's floor copy; `now` ms.
-export function drawBeastTells(ctx, pool, beast, s, now = 0, quiet = false, capture = false) {
-  if (!Array.isArray(pool)) return 0; const B = BEAST_TELL_KINDS[beast], oy = B ? B.oy : .6, T = BEAST_TELLS, t = quiet ? 0 : now / 1000;
-  const lw = Math.max(T.lineMin, s * T.line) * (capture ? T.captureLine : 1); let drawn = 0;
-  for (const q of pool) { if (!q.on || !q.shape) continue; const S = T.style[q.sev] || T.style.blow, k = tellProgress(q), heavy = q.sev === "heavy", outline = q.sev === "zone", force = q.sev === "force";
-    ctx.save(); ctx.translate((q.x + .5) * s, (q.y + oy) * s); if (q.a) ctx.rotate(q.a);
-    // the whole shape: its fill (stronger near impact, always strong on the Close View floor) and its edge (hot at the end)
-    shapePath(ctx, q, s, 1);
-    if (!outline && !force) { ctx.fillStyle = k > T.strongAt || capture ? S.strong : S.fill; ctx.fill(q.shape === "ring" || q.shape === "band" || (q.shape === "sector" && q.r0 > 0) ? "evenodd" : "nonzero"); }
-    if (outline) ctx.setLineDash?.(T.dash);
-    ctx.strokeStyle = k > T.hotAt && !outline ? S.hot : S.edge; ctx.lineWidth = lw * (heavy ? T.heavyLine : 1); ctx.stroke();
-    if (outline) ctx.setLineDash?.(T.none);
-    const ga = ctx.globalAlpha;
-    if (heavy) { ctx.globalAlpha = ga * .45; ctx.lineWidth = lw * T.heavyLine * 2.4; ctx.strokeStyle = S.edge; ctx.stroke(); ctx.globalAlpha = ga; } // a heavy blow's wide halo edge
-    if (force) { const W = T.waves, out = !!B?.kinds[q.kind]?.out; ctx.strokeStyle = S.edge; ctx.lineWidth = lw; ctx.globalAlpha = ga * (.3 + .5 * k); // pale waves running in toward its root (a pull), or out from it (a push)
-      for (let i = 0; i < W.count; i++) { const ph = (t * W.rate + i / W.count) % 1, f = quiet ? (i + 1) / (W.count + 1) : out ? ph : 1 - ph; shapePath(ctx, q, s, Math.max(.05, f)); ctx.stroke(); } ctx.globalAlpha = ga; }
-    else if (!outline && k > 0) { shapePath(ctx, q, s, Math.max(.02, k)); ctx.fillStyle = S.fill; ctx.fill(q.shape === "ring" || q.shape === "band" || (q.shape === "sector" && q.r0 > 0) ? "evenodd" : "nonzero"); } // the root fill growing to impact
-    ctx.restore(); drawn++; }
-  return drawn;
-}
-// The path of tell `q` in its own frame (origin at its x / y, +x along its heading), grown from its root to `k` of itself.
-function shapePath(ctx, q, s, k) {
-  ctx.beginPath();
-  switch (q.shape) {
-    case "circle": ctx.arc(0, 0, Math.max(.5, q.r * s * k), 0, TAU); return;
-    case "ring": { const r0 = q.r0 * s, r = r0 + (q.r - q.r0) * s * k; ctx.arc(0, 0, Math.max(.5, r), 0, TAU); ctx.moveTo(r0, 0); ctx.arc(0, 0, Math.max(.25, r0), 0, TAU, true); return; }
-    case "band": { const r = q.r * s, h = q.half * s * k; ctx.arc(0, 0, Math.max(.5, r + h), 0, TAU); ctx.moveTo(Math.max(0, r - h), 0); ctx.arc(0, 0, Math.max(0, r - h), 0, TAU, true); return; }
-    case "lane": { const a = q.from * s, b = (q.from + (q.len - q.from) * k) * s, h = q.half * s; ctx.moveTo(a, -h); ctx.lineTo(b, -h); ctx.lineTo(b, h); ctx.lineTo(a, h); ctx.closePath(); return; }
-    case "capsule": { const a = q.from * s, b = (q.from + (q.len - q.from) * k) * s, h = q.half * s, c = q.clip * s; ctx.moveTo(a, -h);
-      if (c > h && b + h > c) { const xc = Math.sqrt(c * c - h * h), e = Math.asin(h / c); ctx.lineTo(Math.min(b, xc), -h); ctx.arc(0, 0, c, -e, e); } // its far end cut by the clip circle
-      else { ctx.lineTo(b, -h); ctx.arc(b, 0, h, -Math.PI / 2, Math.PI / 2); }
-      ctx.lineTo(a, h); ctx.arc(a, 0, h, Math.PI / 2, Math.PI * 1.5); ctx.closePath(); return; }
-    case "sector": { const r0 = q.r0 * s, r = r0 + (q.r - q.r0) * s * k; if (r0 > 0) { ctx.arc(0, 0, r, -q.span, q.span); ctx.arc(0, 0, r0, q.span, -q.span, true); } else { ctx.moveTo(0, 0); ctx.arc(0, 0, Math.max(.5, r), -q.span, q.span); } ctx.closePath(); return; }
-    case "cells": { if (!Array.isArray(q.cells)) return; const f = q.r * s * k, h = f / 2; for (const c of q.cells) { const x = c[0] * f, y = c[1] * f; ctx.moveTo(x - h, y - h); ctx.lineTo(x + h, y - h); ctx.lineTo(x + h, y + h); ctx.lineTo(x - h, y + h); ctx.closePath(); } return; }
-  }
 }

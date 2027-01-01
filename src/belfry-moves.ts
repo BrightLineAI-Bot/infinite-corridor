@@ -13,7 +13,7 @@
 // -1 none) and e.belExposeK (0..1 its glow coming up), e.belStampLeg / e.belStampK (0..1 its
 // lift) / e.belStampReach (0..1) / e.belStampX / e.belStampY, e.belSwing (the bell's pendulum angle), e.belLoose (0..1 the bell torn
 // loose) with e.belFlailA / e.belFlailR, e.belDoor (0..1), e.belGlow (0..1 the windows), e.belShake (0..1), e.belMove, e.belHolding.
-import { ensureTells, layTell, tickTells, clearTells, beastWindup } from "./beast-tells.ts";
+import { ensureTells, layTell, tickTells, clearTells } from "./beast-tells.ts";
 import { hashSeed } from "./random.ts";
 import { BELFRY, BELFRY_ATTACKS, BELFRY_CAPS, BELFRY_WEIGHTS, BELFRY_MOVES, BELFRY_PARTS, BELFRY_YOKE, isBelfry } from "./belfry.ts";
 import { partsOf, partStruck, brokenPartStruck, partDamage, partBroken, partAt } from "./part-break.ts";
@@ -65,7 +65,7 @@ export function resetBelfryRuntime(e) {
 
 // ---------------------------------------------------------------- damage and pacing
 export function belfryDmg(e, id, share = 1) { return Math.max(1, Math.ceil((K ? K.damageOf(e, id) : (Number(e.damage) || 1) * (A_(id)?.damage ?? 1)) * share)); }
-const windup = (e, s, id) => beastWindup(A_(id).windup * Math.max(1, Number(K?.windupScale?.(s, e)) || 1)); // never under the world-beast floor (beast-tells.ts)
+const windup = (e, s, id) => A_(id).windup * Math.max(1, Number(K?.windupScale?.(s, e)) || 1);
 function hurt(e, w, id, opts = null) { const p = w.player; if (!(p.hp > 0)) return false; return !!w.hurt(e, belfryDmg(e, id), opts || { source: id }); }
 
 // ---------------------------------------------------------------- the leg under strain (only it takes part damage)

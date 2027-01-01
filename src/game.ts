@@ -334,7 +334,7 @@ import { generateListenerArena, isArenaRun, daisDue } from "./listener-arena.ts"
 import { MIRROR_FORM, isMirror, tickMirrorListener, tickReflection } from "./listener-mirror.ts";
 import { farthest } from "./quests.ts"; // LISTENER_THREAT v2: the Listener at her farthest ring
 import { MORPH_FORM, isMorph, tickMorphListener, tickWorm } from "./listener-morph.ts";
-import { swapPreset, stashForOtherPreset } from "./build-presets.ts";
+import { swapPreset, stashForOtherPreset, presetUpgradeFor } from "./build-presets.ts";
 import { SHADOW_CLONE, CLONE_AIM, cloneOffset, clonePosition, tickSpellFields } from "./late-spells.ts";
 import { forestrokeBypass } from "./brawler-spells.ts"; // Forestroke's cooldown-bypass states (2026-12-26)
 import { mightMastery, MIGHT_MASTERY, FIST_AFTERIMAGE, CYCLONE_HOLD, CYCLONE_HELD_MAX_MS, cycloneBlast } from "./brawler-spells.ts"; // the Might rework (2026-11-29): Might Mastery, afterimage punches, the held Cyclone Heel
@@ -1906,6 +1906,7 @@ export function autoSalvageUpgrade(q, worn) {
 }
 // 2026-12-29 (Tim: "whatever is the highest power of the gear that I'm wearing"): a piece with more power than every piece worn in
 // its slot (equipped or held by a preset) is an upgrade of that slot, whatever its kind. A slot with nothing worn has none.
+// 2027-01-01: autoSalvageWhy reads build-presets.ts presetUpgradeFor instead (above EITHER preset's piece keeps it); kept for callers.
 export function autoSalvageSlotUpgrade(q, worn) {
   let top = -1; for (const e of worn) if (e.slot === q.slot) top = Math.max(top, keepPower(e));
   return top >= 0 && keepPower(q) > top;
@@ -1920,7 +1921,7 @@ export function autoSalvageWhy(save, q, ctx = autoSalvageContext(save)) {
   if (AUTO_SPECIAL_PROPS.has(q.property) || (isBrawlerGear(q) && !ctx.brawler.has(q.name))) return "special";
   const S = ctx.settings;
   if (S.relics && isRelicPiece(q)) return "relic";
-  if (S.upgrades && (autoSalvageUpgrade(q, ctx.worn) || autoSalvageSlotUpgrade(q, ctx.worn))) return "upgrade";
+  if (S.upgrades && (autoSalvageUpgrade(q, ctx.worn) || presetUpgradeFor(save, q))) return "upgrade"; // 2027-01-01: above either preset's piece in the slot (build-presets.ts presetUpgradeFor, which the relic banners read too)
   const row = autoSalvageRow(q); if (row && autoSalvageRowVerdict(save, row.id) === "keep") return "row";
   return null;
 }

@@ -27,6 +27,7 @@
 // monster-pack.ts ATTACK_MODULES), LYNX_WEIGHTS, LYNX_CAPS (bounded pools), LYNX_VIEW (its art's sizes) and its Echo, Starquill
 // (STARQUILL, STARQUILL_ECHO). The runtime is lumen-lynx-moves.ts, the hooks lumen-lynx-hooks.ts, the Standard View art
 // lumen-lynx-render.ts and the Close View body close-view-beast-lynx.ts. No Math.random anywhere: every choice is hashed.
+import { BEAST_TELL_KINDS } from "./beast-tells.ts"; // its tell pool's size (beast tells stage 2)
 
 export const LYNX_KIND = "lumenLynx";
 export const LYNX_ID = "lumenLynx"; // its world-beast id (WORLD_BEASTS key), its pack kind and its Echo's id
@@ -135,7 +136,7 @@ export const LYNX_CHOSEN = Object.freeze(LYNX_MOVES.filter((id) => !LYNX_ATTACKS
 export const LYNX_WEIGHTS = Object.freeze({ lnxRake: 5, lnxPounce: 4, lnxQuills: 3, lnxAfter: 3, lnxGaze: 3, lnxBreath: 2, lnxDrill: 3, lnxBurrow: 2 });
 // Bounded pools on it (made once, e.lnxFx): ground marks (lanes, rings, arcs), quills, meteors, bursts, the streak behind a dash or the
 // drill, two afterimages; one actor.
-export const LYNX_CAPS = Object.freeze({ marks: 10, quills: 8, meteors: 8, bursts: 10, streak: 10, images: 2 });
+export const LYNX_CAPS = Object.freeze({ marks: BEAST_TELL_KINDS.lumenLynx.cap /* its tells (beast-tells.ts; 18: a move's and Starfall's meteors) */, quills: 8, meteors: 8, bursts: 10, streak: 10, images: 2 });
 
 // ---------------------------------------------------------------- its art's sizes (lumen-lynx-render.ts; tiles)
 // Its body `length` tiles nose to rump and `height` at the shoulder; the tail `tail` long; the frill `frill` across; drawn at `lift` of

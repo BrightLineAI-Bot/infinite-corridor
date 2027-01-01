@@ -18,7 +18,7 @@
 // (drawKeelFlyer), and the Undercroft over the whole view while she is inside it (drawKeelInside, both views). Lodestone's pulls (its Echo)
 // too (drawLodestone). Drawing only; nothing here feeds back into the game. Scratch records only: no allocation per frame (colour strings
 // precomputed, fixed tables).
-import { drawBeastTells } from "./beast-tells.ts";
+import { drawBeastTells } from "./beast-tells-draw.ts";
 import { KEEL, LODESTONE, isKeel, isKeelFlyer } from "./lodestar-keel.ts";
 
 const TAU = Math.PI * 2;

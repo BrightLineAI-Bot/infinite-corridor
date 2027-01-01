@@ -73,18 +73,18 @@ test('the strafing run: a lane marked through her with a short, clear tell; the 
   const A = SKY_WHALE_ATTACKS.whaleGuns, C = SKY_WHALE.guns; assert.ok(A.windup >= .6 && A.windup <= .9, `tell ${A.windup}`); assert.ok(C.speed > 4.8 * 2.5, 'faster than she runs, faster than her roll');
   assert.equal(C.passes, 2, 'a crossing pass'); assert.ok(C.retell >= .5 && C.retell <= .7, `the crossing pass's tell ${C.retell}`); assert.ok(C.turn > .6 && C.turn < 2.2, 'it crosses at a new angle');
   assert.ok(A.active >= C.passes * ((C.before + C.after) / C.speed + C.flight) + (C.passes - 1) * C.retell, 'every lane is raked');
-  const lane = (e) => e.whaleFx.marks.find((q) => q.on && q.kind === 'lane' && q.src === 'whaleGuns'), key = (q) => `${q.x.toFixed(3)},${q.y.toFixed(3)},${q.x2.toFixed(3)}`;
+  const lane = (e) => e.whaleFx.marks.find((q) => q.on && q.kind === 'lane' && q.src === 'whaleGuns'), key = (q) => `${q.x.toFixed(3)},${q.y.toFixed(3)},${q.a.toFixed(3)}`; // (beast tells stage 2: a lane is its origin, heading `a` and length `len`)
   // standing still: each lane's rounds land at her feet (a few as the line passes, never a stream); the second lane crosses the first
   // through where she stands
-  const seen = new Map(); const stand = fire('whaleGuns', { seconds: 6, each: (w, e) => { const q = lane(e); if (q && !seen.has(key(q))) seen.set(key(q), { dx: q.x2 - q.x, dy: q.y2 - q.y, px: w.player.x, py: w.player.y, x: q.x, y: q.y }); } });
+  const seen = new Map(); const stand = fire('whaleGuns', { seconds: 6, each: (w, e) => { const q = lane(e); if (q && !seen.has(key(q))) seen.set(key(q), { dx: Math.cos(q.a) * q.len, dy: Math.sin(q.a) * q.len, px: w.player.x, py: w.player.y, x: q.x, y: q.y }); } });
   const lanes = [...seen.values()], hits = by(stand.w, 'whaleGuns').length; assert.ok(lanes.length >= 2 && hits >= lanes.length && hits <= lanes.length * 8, `${hits} hits over ${lanes.length} lanes`);
   const [l0, l1] = lanes, ang = Math.acos((l0.dx * l1.dx + l0.dy * l1.dy) / Math.hypot(l0.dx, l0.dy) / Math.hypot(l1.dx, l1.dy)); assert.ok(Math.abs(ang - C.turn) < .02, `crossing at ${ang}`);
   const off = Math.abs((l1.px - l1.x) * l1.dy - (l1.py - l1.y) * l1.dx) / Math.hypot(l1.dx, l1.dy); assert.ok(off < .01, 'the crossing lane runs through her');
   // stepping off each lane sideways while it is marked: nothing lands on her
-  const stepped = new Set(); const step = fire('whaleGuns', { seconds: 6, each: (w, e) => { const q = lane(e); if (!q || stepped.has(key(q))) return; stepped.add(key(q)); const dx = q.x2 - q.x, dy = q.y2 - q.y, m = Math.hypot(dx, dy); w.player.x += -dy / m * (C.width + C.r + .6); w.player.y += dx / m * (C.width + C.r + .6); } });
+  const stepped = new Set(); const step = fire('whaleGuns', { seconds: 6, each: (w, e) => { const q = lane(e); if (!q || stepped.has(key(q))) return; stepped.add(key(q)); const dx = Math.cos(q.a) * q.len, dy = Math.sin(q.a) * q.len, m = Math.hypot(dx, dy); w.player.x += -dy / m * (C.width + C.r + .6); w.player.y += dx / m * (C.width + C.r + .6); } });
   assert.ok(stepped.size >= 2); assert.equal(by(step.w, 'whaleGuns').length, 0, 'a sidestep clears each lane');
   // running down the lane (away from the whale, at her walk): the line of impacts overtakes her
-  const runAlong = fire('whaleGuns', { seconds: 6, each: (w, e) => { const q = lane(e); if (!q) return; const dx = q.x2 - q.x, dy = q.y2 - q.y, m = Math.hypot(dx, dy); w.player.x += dx / m * 2.4 * w.dt; w.player.y += dy / m * 2.4 * w.dt; } });
+  const runAlong = fire('whaleGuns', { seconds: 6, each: (w, e) => { const q = lane(e); if (!q) return; const dx = Math.cos(q.a) * q.len, dy = Math.sin(q.a) * q.len, m = Math.hypot(dx, dy); w.player.x += dx / m * 2.4 * w.dt; w.player.y += dy / m * 2.4 * w.dt; } });
   assert.ok(by(runAlong.w, 'whaleGuns').length > 0, 'outrunning it fails');
   // each round stays a blow under the per-blow cap
   assert.equal(SKY_WHALE_POWER.caps.whaleGuns, .09);

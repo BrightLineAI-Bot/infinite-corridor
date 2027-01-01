@@ -4,11 +4,12 @@
 // of violet quills. Its afterimages are the same shape in a translucent violet. Its drill (Tim, 2026-12-29: never turn a whole body over
 // for a spin) is a dedicated form: the body is put away and a violet whirl, a cone of spiral bands, drives point first with a white
 // streak behind it. Under the ground it is a violet ripple and a mound; in the sky, nothing but its growing shadow.
-// On the ground (drawLynxGround): its lanes, rings and arcs (violet-pink, filling as the blow nears), the quills' trails curving in to
+// On the ground (drawLynxGround): its tells (beast-tells-draw.ts drawBeastTells: its lanes, rings, arcs, beams and each meteor's spot), the quills' trails curving in to
 // their ring, Starfall's meteors falling onto their marks, its bursts and its streak; and Starquill's quills (drawStarquill).
 // Drawing only; nothing here feeds back into the game. Colour strings are precomputed; nothing is allocated per frame.
 import { LYNX, LYNX_VIEW, isLynx } from "./lumen-lynx.ts";
 import { quillAt } from "./lumen-lynx-moves.ts";
+import { drawBeastTells } from "./beast-tells-draw.ts";
 
 const TAU = Math.PI * 2, V = LYNX_VIEW;
 // An original palette: a white body with cool grey shading and pearl scale, violet fur, a pale violet glow.
@@ -324,21 +325,10 @@ export function drawLynx(ctx, e, s, now, ox = 0, oy = 0, pres = null) {
 const DASH = Object.freeze([6, 5]), NO_DASH = Object.freeze([]);
 
 // ---------------------------------------------------------------- the ground
-function lane(ctx, q, s) {
-  const k = q.total > 0 ? 1 - q.warn / q.total : 1, ca = Math.cos(q.a), sa = Math.sin(q.a), nx = -sa * q.r2 * s, ny = ca * q.r2 * s, ax = (q.x + .5) * s, ay = (q.y + .72) * s, bx = ax + ca * q.r * s, by = ay + sa * q.r * s;
-  ctx.fillStyle = rp(DANGER, .24 + .2 * k); ctx.beginPath(); ctx.moveTo(ax + nx, ay + ny); ctx.lineTo(bx + nx, by + ny); ctx.lineTo(bx - nx, by - ny); ctx.lineTo(ax - nx, ay - ny); ctx.closePath(); ctx.fill();
-  ctx.strokeStyle = EDGE; ctx.lineWidth = Math.max(3, s * .12); ctx.stroke(); ctx.strokeStyle = rp(DANGER, .95); ctx.lineWidth = Math.max(1.5, s * .06); ctx.stroke(); // a dark edge under the pink: it reads on snow and on grass
-  ctx.fillStyle = rp(DANGER, .5); ctx.beginPath(); ctx.moveTo(ax + nx * k, ay + ny * k); ctx.lineTo(ax + ca * q.r * s * k + nx * k, ay + sa * q.r * s * k + ny * k); ctx.lineTo(ax + ca * q.r * s * k - nx * k, ay + sa * q.r * s * k - ny * k); ctx.lineTo(ax - nx * k, ay - ny * k); ctx.closePath(); ctx.fill(); // it fills from its root as the blow nears
-}
-function ring(ctx, q, s) { const k = q.total > 0 ? 1 - q.warn / q.total : 1, x = (q.x + .5) * s, y = (q.y + .72) * s, r = q.r * s;
-  ctx.fillStyle = rp(DANGER, .24 + .2 * k); ctx.beginPath(); ctx.ellipse(x, y, r, r * .6, 0, 0, TAU); ctx.fill(); ctx.strokeStyle = EDGE; ctx.lineWidth = Math.max(3, s * .13); ctx.stroke(); ctx.strokeStyle = rp(DANGER, .95); ctx.lineWidth = Math.max(1.5, s * .07); ctx.stroke();
-  ctx.fillStyle = rp(DANGER, .35); ctx.beginPath(); ctx.ellipse(x, y, r * k, r * .6 * k, 0, 0, TAU); ctx.fill(); }
-function arc(ctx, q, s) { const k = q.total > 0 ? 1 - q.warn / q.total : 1, x = (q.x + .5) * s, y = (q.y + .72) * s, r = q.r * s;
-  ctx.fillStyle = rp(DANGER, .26 + .24 * k); ctx.beginPath(); ctx.moveTo(x, y); ctx.arc(x, y, r, q.a - q.r2, q.a + q.r2); ctx.closePath(); ctx.fill(); ctx.strokeStyle = EDGE; ctx.lineWidth = Math.max(3, s * .12); ctx.stroke(); ctx.strokeStyle = rp(DANGER, .95); ctx.lineWidth = Math.max(1.5, s * .06); ctx.stroke(); }
 const QP = { x: 0, y: 0, z: 0 };
 export function drawLynxGround(ctx, e, s, now, opts = {}) {
   if (!isLynx(e) || !e.lnxFx || e.dead) return false; const quiet = !!opts.quiet, t = quiet ? 0 : now / 1000, Fx = e.lnxFx; ctx.save(); ctx.lineCap = "round";
-  for (const q of Fx.marks) { if (!q.on) continue; if (q.kind === "lane") lane(ctx, q, s); else if (q.kind === "ring") ring(ctx, q, s); else if (q.kind === "arc") arc(ctx, q, s); }
+  drawBeastTells(ctx, Fx.marks, "lumenLynx", s, now, quiet, !!opts.capture); // every warning before a blow (beast-tells.ts, the one drawing path): arcs, rings, lanes, beams, each meteor's spot
   // the streak behind a dash, a pounce or the drill: white, fading
   let prev = null; for (let i = 0; i < Fx.streak.length; i++) { const q = Fx.streak[(Fx.head + i) % Fx.streak.length]; if (!q.on) { prev = null; continue; } if (prev) { const a = clamp01(1 - q.t / .4) * V.streakAlpha; ctx.strokeStyle = rp(WHITE, a); ctx.lineWidth = s * .3 * a; ctx.beginPath(); ctx.moveTo((prev.x + .5) * s, (prev.y + .5) * s); ctx.lineTo((q.x + .5) * s, (q.y + .5) * s); ctx.stroke(); ctx.strokeStyle = rp(VIO, a * .8); ctx.lineWidth = s * .08 * a; ctx.stroke(); } prev = q; }
   // the quills: each a bright head on a curving trail, from its back out and round to the ring
@@ -347,10 +337,9 @@ export function drawLynxGround(ctx, e, s, now, opts = {}) {
     ctx.strokeStyle = rp(VIO, .75); ctx.lineWidth = Math.max(1.5, s * .07); ctx.beginPath();
     for (let i = 0; i <= n; i++) { const tt = t0 + (t1 - t0) * i / n; quillAt(u, tx, ty, tt, QP); const X = (QP.x + .5) * s, Y = (QP.y + .72 - QP.z * V.lift) * s; if (i) ctx.lineTo(X, Y); else ctx.moveTo(X, Y); } ctx.stroke();
     quillAt(u, tx, ty, t1, QP); const X = (QP.x + .5) * s, Y = (QP.y + .72 - QP.z * V.lift) * s; ctx.fillStyle = rp(GLOW, 1); ctx.beginPath(); ctx.arc(X, Y, s * .1, 0, TAU); ctx.fill(); ctx.fillStyle = rp(VIO, .4); ctx.beginPath(); ctx.arc(X, Y, s * .22, 0, TAU); ctx.fill(); }
-  // Starfall's meteors: each a marked spot filling, and a violet streak falling onto it
+  // Starfall's meteors: a violet streak falling onto each marked spot (the spot: its tell)
   for (const m of Fx.meteors) { if (!m.on) continue; const x = (m.x + .5) * s, y = (m.y + .72) * s, r = LYNX.burrow.meteorRadius * s;
-    if (!m.fell) { const k = clamp01(m.t / (m.total || 1)); ctx.fillStyle = rp(DANGER, .22 + .2 * k); ctx.beginPath(); ctx.ellipse(x, y, r, r * .6, 0, 0, TAU); ctx.fill(); ctx.strokeStyle = EDGE; ctx.lineWidth = Math.max(3, s * .1); ctx.stroke(); ctx.strokeStyle = rp(DANGER, .95); ctx.lineWidth = Math.max(1.5, s * .05); ctx.stroke();
-      ctx.fillStyle = rp(DANGER, .4); ctx.beginPath(); ctx.ellipse(x, y, r * k, r * .6 * k, 0, 0, TAU); ctx.fill();
+    if (!m.fell) { // (its marked spot is its tell, drawn above)
       const left = (m.total || 1) - m.t; if (left < .5) { const h = left / .5 * 7 * s; ctx.strokeStyle = rp(VIO, .8); ctx.lineWidth = s * .16; ctx.beginPath(); ctx.moveTo(x + h * .35, y - h); ctx.lineTo(x + h * .35 * .2, y - h * .2); ctx.stroke(); ctx.fillStyle = rp(GLOW, 1); ctx.beginPath(); ctx.arc(x + h * .35 * .2, y - h * .2, s * .16, 0, TAU); ctx.fill(); } } }
   // bursts: 1 dust and stone, 2 a violet flash, 3 a meteor's or the landing's impact, 4 the breath's scorch, 5 a claw's slash
   for (const q of Fx.bursts) { if (!q.on) continue; const k = clamp01(q.t / (q.total || 1)), x = (q.x + .5) * s, y = (q.y + .72) * s;

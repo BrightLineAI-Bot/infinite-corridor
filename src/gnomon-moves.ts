@@ -19,7 +19,7 @@
 // a broken stone), e.gnoHour (the stone the shadow points at), e.gnoTier, e.gnoRage (0..1 enraged), e.gnoHandK (0..1 the hand down) at
 // e.gnoHandX / e.gnoHandY with e.gnoHandUp (0..1 righting), e.gnoUmbra (her stacks), e.gnoStall (s the clock stands), e.gnoLight (she
 // stands in the light), e.gnoWalk (0..1 sliding), e.gnoMove.
-import { ensureTells, layTell, tickTells, clearTells, beastWindup } from "./beast-tells.ts";
+import { ensureTells, layTell, tickTells, clearTells } from "./beast-tells.ts";
 import { hashSeed } from "./random.ts";
 import { GNOMON, GNOMON_ID, UMBRA, GNOMON_ATTACKS, GNOMON_CAPS, GNOMON_CHOSEN, GNOMON_TIERS, HOURS, HOUR_KINDS, HOUR_STRIKES, gnomonTierOf, isGnomon } from "./gnomon.ts";
 
@@ -75,7 +75,7 @@ export function resetGnomonRuntime(e) {
 // ---------------------------------------------------------------- damage and pacing
 export function gnomonDmg(e, id, share = 1) { return Math.max(1, Math.ceil((K ? K.damageOf(e, id) : (Number(e.damage) || 1) * (A_(id)?.damage ?? 1)) * share)); }
 const raging = (e) => (Number(e.gnoTier) || 0) > (Number(e.gnoRighted) || 0);
-const windup = (e, s, id) => beastWindup(A_(id).windup * Math.max(1, Number(K?.windupScale?.(s, e)) || 1) * (raging(e) ? U.rage.windup : 1)); // never under the world-beast floor (beast-tells.ts)
+const windup = (e, s, id) => A_(id).windup * Math.max(1, Number(K?.windupScale?.(s, e)) || 1) * (raging(e) ? U.rage.windup : 1);
 function hurt(e, w, id, opts = null) { const p = w.player; if (!(p.hp > 0)) return false; return !!w.hurt(e, gnomonDmg(e, id), opts || { source: id }); }
 
 // ---------------------------------------------------------------- the geometry: the shadow, the suns, the stones

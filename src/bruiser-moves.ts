@@ -7,10 +7,16 @@
 // flight ends: she is let go where she was saved, on open ground); rounds, grenades already thrown and the sentry carry on exactly
 // (their pools are saved with the robot; bruiser-hooks.ts restores the sentry).
 //
+// Its warnings are beast tells (beast-tells.ts, stage 2): its blades' arcs, lanes and circles are its pack telegraph (s.tele, drawn as
+// tells by tells-minor.ts; a body's rush or a piston's reach a `capsule` as wide as its hit), each round's line of fire, a grenade's
+// landing, the Arc Link's lines, the Grave Quake's rings, the empowered rocket bursts and charged core tells in e.bruFx.marks
+// (BEAST_TELL_KINDS.bruiser). Its timing is its own data's (no floor: Tim, 2027-01-01).
+//
 // The pose contract the art reads (bruiser-rig.ts; never timing): e.bruPose (the move's pose or null), e.bruK (0 .. 1 through it),
 // e.bruHeading { x, y }, e.bruWalk (tiles walked), e.bruAim (0 .. 1: its gun raised), e.bruAir (tiles up: the cleave's leap),
 // e.bruHolding, e.bruLift (0 .. 1: the Wayfarer lifted), e.bruFx (pools; its clock drives the lights).
 import { hashSeed } from "./random.ts";
+import { BEAST_TELL_KINDS, ensureTells, layTell, tickTells, clearTells } from "./beast-tells.ts";
 import { BRUISER, BRUISERS, BRUISER_ATTACKS, BRUISER_GRABS, BRUISER_EMPOWERED, TURRET_KIND, TURRET_MOVES, isBruiser, isBruiserTurret, tuneTurret } from "./bruisers.ts";
 import { boardOf, squadFrame, squadAllows, squadGapScale, grenadeSpot, allyInLine, roleOf } from "./bruiser-squad.ts";
 
@@ -41,26 +47,33 @@ function bruTurn(e, x, y, rate, dt) { const h = bruHeading(e), cur = Math.atan2(
 function pose(e, name, k = 0) { e.bruPose = name; e.bruK = Math.max(0, Math.min(1, k)); }
 
 // ---------------------------------------------------------------- the pools (one allocation, on first sight)
-export const BRU_CAPS = Object.freeze({ hz: 8, shots: 8, nades: 2, bursts: 8 });
-export const TURRET_CAPS = Object.freeze({ hz: 2, shots: 6, nades: 0, bursts: 4 });
+export const BRU_CAPS = Object.freeze({ hz: 8, shots: 8, nades: 2, bursts: 8, marks: BEAST_TELL_KINDS.bruiser.cap /* its tells (beast-tells.ts) */ });
+export const TURRET_CAPS = Object.freeze({ hz: 2, shots: 6, nades: 0, bursts: 4, marks: BEAST_TELL_KINDS.bruiser.cap });
 export const BRU_FX_VERSION = 1;
 function poolOf(n, make) { const a = new Array(n); for (let i = 0; i < n; i++) a[i] = make(); return a; }
-const freshHz = () => ({ on: false, kind: "", x: 0, y: 0, x2: 0, y2: 0, r: 0, ax: 1, ay: 0, len: 0, w: 0, arc: 0, warn: 0, total: 0, t: 0, life: 0, dmg: 0, hit: false, src: "" });
+const freshHz = () => ({ on: false, kind: "", x: 0, y: 0, x2: 0, y2: 0, r: 0, ax: 1, ay: 0, len: 0, w: 0, arc: 0, warn: 0, total: 0, t: 0, life: 0, dmg: 0, hit: false, src: "", tell: -1 });
 const freshShot = () => ({ on: false, x: 0, y: 0, vx: 0, vy: 0, r: 0, life: 0, dmg: 0, src: "" });
-const freshNade = () => ({ on: false, x0: 0, y0: 0, x1: 0, y1: 0, t: 0, flight: 0, fuse: 0, r: 0, dmg: 0, stage: "" });
+const freshNade = () => ({ on: false, x0: 0, y0: 0, x1: 0, y1: 0, t: 0, flight: 0, fuse: 0, r: 0, dmg: 0, stage: "", tell: -1 });
 const freshBurst = () => ({ on: false, x: 0, y: 0, r: 0, t: 0, total: 0, kind: 0 });
 export function bruPools(e) {
-  if (e.bruFx && e.bruFx.v === BRU_FX_VERSION && Array.isArray(e.bruFx.hz)) return e.bruFx;
+  if (e.bruFx && e.bruFx.v === BRU_FX_VERSION && Array.isArray(e.bruFx.hz)) { ensureTells(e.bruFx, "bruiser"); return e.bruFx; } // a saved effects record from before its tells: the pool is made (empty)
   const C = isBruiserTurret(e) ? TURRET_CAPS : BRU_CAPS;
-  e.bruFx = { v: BRU_FX_VERSION, clock: 0, lx: Number(e.x) || 0, ly: Number(e.y) || 0, moving: 0, nadesThrown: 0, hz: poolOf(C.hz, freshHz), shots: poolOf(C.shots, freshShot), nades: poolOf(C.nades, freshNade), bursts: poolOf(C.bursts, freshBurst) };
+  e.bruFx = { v: BRU_FX_VERSION, clock: 0, lx: Number(e.x) || 0, ly: Number(e.y) || 0, moving: 0, nadesThrown: 0, hz: poolOf(C.hz, freshHz), shots: poolOf(C.shots, freshShot), nades: poolOf(C.nades, freshNade), bursts: poolOf(C.bursts, freshBurst), marks: ensureTells({ marks: null }, "bruiser") };
   return e.bruFx;
 }
 const take = (list) => { for (let i = 0; i < list.length; i++) if (!list[i].on) return list[i]; return null; };
 export function bruLive(e, kind, sub = null) { const L = e?.bruFx?.[kind]; if (!Array.isArray(L)) return 0; let n = 0; for (const q of L) if (q.on && (!sub || q.kind === sub)) n++; return n; }
 export function bruBurst(e, x, y, r, kind, total = .4) { const q = take(bruPools(e).bursts); if (!q) return; q.on = true; q.x = x; q.y = y; q.r = r; q.t = 0; q.total = total; q.kind = kind; }
 export function bruHazard(e, kind, x, y, o = {}) { const q = take(bruPools(e).hz); if (!q) return null; Object.assign(q, freshHz(), { on: true, kind, x, y }, o); if (!q.total) q.total = q.warn; return q; }
-function clearMoveMarks(e) { const F = e.bruFx; if (!F) return; for (const q of F.hz) if (q.on && (q.kind === "lane" || q.kind === "arc" || q.kind === "line" || q.kind === "catch" || q.kind === "cone")) q.on = false; }
-export function clearBruPools(e) { const F = e.bruFx; if (!F) return; for (const k of ["hz", "shots", "nades", "bursts"]) for (const q of F[k]) q.on = false; }
+function clearMoveMarks(e) { const F = e.bruFx; if (!F) return; for (const q of F.hz) if (q.on && (q.kind === "lane" || q.kind === "arc" || q.kind === "line" || q.kind === "catch" || q.kind === "cone")) q.on = false; clearTells(F.marks, KEEP_TELLS); }
+export function clearBruPools(e) { const F = e.bruFx; if (!F) return; for (const k of ["hz", "shots", "nades", "bursts"]) for (const q of F[k]) q.on = false; clearTells(F.marks); }
+// Its tells (beast-tells.ts: BEAST_TELL_KINDS.bruiser gives each kind's shape and severity; the geometry is the hit's). A quake's rings
+// and a grenade in the air outlive the move that laid them (KEEP_TELLS); a tell goes when its blow is struck.
+const KEEP_TELLS = Object.freeze(["quake", "nade", "orb"]); // (the empowered one's charged core flies on its own, outside any move)
+const mark = (e, kind, x, y, o) => layTell(bruPools(e).marks, "bruiser", kind, x, y, o);
+const unmark = (e, i) => { const q = i >= 0 ? e.bruFx?.marks?.[i] : null; if (q) q.on = false; return -1; };
+// A round's line of fire from its muzzle along `a`: as long as it flies (cut where a wall stops it), as wide as the round.
+function fireTell(e, w, kind, a, G, warn, src) { muzzle(e, MZ); const ux = Math.cos(a), uy = Math.sin(a); return mark(e, kind, MZ.x, MZ.y, { a, len: Math.max(.5, ray(w, MZ, { x: ux, y: uy }, G.speed * G.life)), half: G.r, warn, src }); }
 
 // ---------------------------------------------------------------- the pose contract's rest; a reload
 export const bruPoseDefaults = () => ({ bruPose: null, bruK: 0, bruWalk: 0, bruAim: 0, bruAir: 0, bruHolding: false, bruLift: 0, bruGrabLeft: 0, bruGrabTotal: 0, bruMash: 0 });
@@ -102,6 +115,7 @@ function tickWalk(e, F) { const moved = hyp(e.x - F.lx, e.y - F.ly); F.lx = e.x;
 function tickPools(e, w, F, b) {
   const dt = w.dt, p = w.player, alive = p.hp > 0;
   for (const q of F.bursts) { if (!q.on) continue; q.t += dt; if (q.t >= q.total) q.on = false; }
+  if (Array.isArray(F.marks)) tickTells(F.marks, "bruiser", dt); // a stray tell never lingers
   for (const q of F.shots) { if (!q.on) continue; q.life -= dt; const nx = q.x + q.vx * dt, ny = q.y + q.vy * dt;
     if (q.life <= 0 || (w.projectileOpen && !w.projectileOpen(nx + .5, ny + .5) && !(w.open && w.open(nx, ny)))) { q.on = false; bruBurst(e, q.x, q.y, .25, 1, .2); continue; }
     if (allyInLine(b, e, q.x, q.y, nx, ny, q.r + .3)) { q.on = false; bruBurst(e, nx, ny, .22, 1, .18); continue; } // an ally's plate stops it, harmlessly
@@ -109,10 +123,10 @@ function tickPools(e, w, F, b) {
     q.x = nx; q.y = ny; }
   for (const q of F.nades) { if (!q.on) continue; q.t += dt;
     if (q.stage === "fly") { if (q.t >= q.flight) { q.stage = "fuse"; q.t = 0; bruBurst(e, q.x1, q.y1, .35, 0, .25); } continue; }
-    if (q.stage === "fuse" && q.t >= q.fuse) { q.on = false; bruBurst(e, q.x1, q.y1, q.r, 2, .5); w.shake?.(.1, .18); if (alive && hyp(p.x - q.x1, p.y - q.y1) <= q.r + .15) bruHit(e, w, q.dmg, "bruGrenade"); } }
+    if (q.stage === "fuse" && q.t >= q.fuse) { q.on = false; q.tell = unmark(e, q.tell); bruBurst(e, q.x1, q.y1, q.r, 2, .5); w.shake?.(.1, .18); if (alive && hyp(p.x - q.x1, p.y - q.y1) <= q.r + .15) bruHit(e, w, q.dmg, "bruGrenade"); } }
   for (const q of F.hz) { if (!q.on) continue;
     if (q.warn > 0) { q.warn -= dt; if (q.warn > 0) continue; q.warn = 0; q.t = 0;
-      if (q.kind === "ring") { bruBurst(e, q.x, q.y, q.r, q.src === "bruQuake" ? 0 : 2, .4); if (alive && hyp(p.x - q.x, p.y - q.y) <= q.r + .15) bruHit(e, w, q.dmg, q.src); q.on = false; }
+      if (q.kind === "ring") { q.tell = unmark(e, q.tell); bruBurst(e, q.x, q.y, q.r, q.src === "bruQuake" ? 0 : 2, .4); if (alive && hyp(p.x - q.x, p.y - q.y) <= q.r + .15) bruHit(e, w, q.dmg, q.src); q.on = false; }
       continue; }
     q.t += dt; if (q.t >= (q.life || 0)) q.on = false; }
 }
@@ -171,7 +185,8 @@ export function bruTick(e, s, w, p) {
 function clearOfKin(e, w, spot, px, py) { const b = boardOf(e); if (!b) return; for (const m of b.members) { if (!m || m === e || m.dead) continue; if (hyp(m.x - spot.x, m.y - spot.y) >= BRUISER.apart) continue;
   for (const sg of [1, -1]) { const x = spot.x + px * sg * BRUISER.apart, y = spot.y + py * sg * BRUISER.apart; if ((!w.open || w.open(x, y)) && hyp(m.x - x, m.y - y) >= BRUISER.apart) { spot.x = x; spot.y = y; return; } } } }
 // ---------------------------------------------------------------- the moves
-const lane = (e, s, dir, len, width) => { s.tele = { type: "lane", aim: { x: dir.x, y: dir.y }, length: len + bruRadius(e) * .5, width }; };
+// A body's rush or a claw's reach along `dir` from its centre: the capsule its hit sweeps (`len` along, `half` either side; tells-minor.ts).
+const lane = (e, s, dir, len, half) => { s.tele = { type: "lane", aim: { x: dir.x, y: dir.y }, length: len, width: half, capsule: true }; };
 // Fire: the gun raised, a lane marked along each round's line for the wind-up; then the rounds (a rifle burst, the cannon's slugs, the
 // pistol's fan), each flying on its own.
 function aimLines(e, s) { const G = BRUISER.guns[BRUISERS[e.kind]?.gun || "rifle"], d = s.data, a = Math.atan2(d.aim.y, d.aim.x), n = G.fan ? G.rounds : 1; d.lines = n; d.a0 = a - G.spread * (n - 1) / 2; return G; }
@@ -179,44 +194,46 @@ function muzzle(e, out) { const h = bruHeading(e), r = bruRadius(e) + .25; out.x
 const MZ = { x: 0, y: 0 };
 function fireRound(e, w, a, G, dmg, src) { const F = bruPools(e), q = take(F.shots); if (!q) return; muzzle(e, MZ); Object.assign(q, { on: true, x: MZ.x, y: MZ.y, vx: Math.cos(a) * G.speed, vy: Math.sin(a) * G.speed, r: G.r, life: G.life, dmg, src }); bruBurst(e, MZ.x, MZ.y, .2, 1, .15); }
 export const BRUISER_START = {
-  bruFire(e, s) { const G = aimLines(e, s), d = s.data; s.windupTotal = s.t; d.n = 0; d.k = 0; bruFace(e, d.aim.x, d.aim.y);
-    for (let i = 0; i < d.lines; i++) { const a = d.a0 + G.spread * i; bruHazard(e, "lane", e.x, e.y, { ax: Math.cos(a), ay: Math.sin(a), len: G.speed * G.life * .8, w: BRUISER.shotLane, warn: s.t, life: G.gap * G.rounds + .2, src: "bruFire" }); }
+  bruFire(e, s, w) { const G = aimLines(e, s), d = s.data; s.windupTotal = s.t; d.n = 0; d.k = 0; bruFace(e, d.aim.x, d.aim.y);
+    for (let i = 0; i < d.lines; i++) { const a = d.a0 + G.spread * i; bruHazard(e, "lane", e.x, e.y, { ax: Math.cos(a), ay: Math.sin(a), len: G.speed * G.life * .8, w: BRUISER.shotLane, warn: s.t, life: G.gap * G.rounds + .2, src: "bruFire" }); fireTell(e, w, "fire", a, G, s.t, "bruFire"); }
     pose(e, "aim", 0); },
   bruGrenade(e, s, w) { const d = s.data; s.windupTotal = s.t; const at = grenadeSpot(e, w, NADE_AT); d.spot = at ? { x: at.x, y: at.y } : { x: w.player.x, y: w.player.y }; bruFace(e, d.spot.x - e.x, d.spot.y - e.y);
     const b = boardOf(e); if (b) b.nadeAt = b.clock + 3.5; pose(e, "throwWind", 0); },
   bruTurret(e, s, w) { const d = s.data, T = BRUISER.turret; s.windupTotal = s.t; bruFace(e, d.aim.x, d.aim.y); const len = Math.min(T.ahead, ray(w, e, d.aim, T.ahead));
     d.spot = { x: e.x + d.aim.x * len, y: e.y + d.aim.y * len }; const b = boardOf(e); if (b) b.turretAt = b.clock + 4; s.tele = null; pose(e, "deploy", 0); },
   bruGrab(e, s) { const G = BRUISER.grab, d = s.data; bruFace(e, d.aim.x, d.aim.y); d.from = { x: e.x, y: e.y }; d.caught = false; d.done = false; d.run = 0; d.n = 0; d.t = 0;
-    s.windupTotal = s.t; lane(e, s, d.aim, G.reach, G.width); pose(e, "grabWind", 0); },
+    s.windupTotal = s.t; lane(e, s, d.aim, G.reach, bruRadius(e) + G.width); pose(e, "grabWind", 0); }, // grabRun: it lurches `reach` and seizes within its body + `width`
   bruLink(e, s, w) { const b = boardOf(e), d = s.data; s.windupTotal = s.t; d.lines = 0; if (b) b.linkAt = b.clock + 7;
     const M = b ? b.members.filter(Boolean) : [e]; // (a move start: at most three)
-    for (let i = 0; i < M.length; i++) for (let j = i + 1; j < M.length; j++) { if (bruHazard(e, "line", M[i].x, M[i].y, { x2: M[j].x, y2: M[j].y, w: BRUISER.link.width, warn: s.t, life: A_("bruLink").active + .1, dmg: bruDmg(e, "bruLink"), src: "bruLink" })) d.lines++; }
+    for (let i = 0; i < M.length; i++) for (let j = i + 1; j < M.length; j++) { const q = bruHazard(e, "line", M[i].x, M[i].y, { x2: M[j].x, y2: M[j].y, w: BRUISER.link.width, warn: s.t, life: A_("bruLink").active + .1, dmg: bruDmg(e, "bruLink"), src: "bruLink" });
+      if (q) { d.lines++; q.tell = mark(e, "line", q.x, q.y, { a: Math.atan2(q.y2 - q.y, q.x2 - q.x), len: hyp(q.x2 - q.x, q.y2 - q.y), half: q.w, warn: s.t, src: "bruLink" }); } } // segDist to the line: a capsule
     for (const m of M) if (m !== e && !m.pack?.attack) { m.bruPose = "linkWind"; m.bruK = 0; m.bruLinked = s.seq; }
     s.tele = null; pose(e, "linkWind", 0); },
   bruSwat(e, s, w) { relayStart(e, s, w); },
   bruCatch(e, s) { s.windupTotal = s.t; pose(e, "catchWind", 0); },
   // the sword
   bruSlash(e, s) { const d = s.data, h = bruHeading(e); bruFace(e, d.aim.x, d.aim.y); s.windupTotal = s.t; s.tele = { type: "arc", aim: { x: h.x, y: h.y }, radius: bruRadius(e) + BRUISER.slash.radius, arc: BRUISER.slash.arc }; pose(e, "slashWind", 0); },
-  bruLunge(e, s, w) { const d = s.data, L = BRUISER.lunge; bruFace(e, d.aim.x, d.aim.y); d.len = Math.min(L.dist, ray(w, e, d.aim, L.dist)); d.left = 0; d.hit = false; s.windupTotal = s.t; lane(e, s, d.aim, d.len, L.width); pose(e, "lungeWind", 0); },
+  bruLunge(e, s, w) { const d = s.data, L = BRUISER.lunge; bruFace(e, d.aim.x, d.aim.y); d.len = Math.min(L.dist, ray(w, e, d.aim, L.dist)); d.left = 0; d.hit = false; s.windupTotal = s.t; lane(e, s, d.aim, d.len, bruRadius(e) + L.hitR); pose(e, "lungeWind", 0); }, // dashRun: its body strikes within its radius + hitR all along the rush
   bruCleave(e, s, w) { const d = s.data, C = BRUISER.cleave, p = w.player, dx = p.x - e.x, dy = p.y - e.y, m = hyp(dx, dy) || 1, ux = dx / m, uy = dy / m, len = Math.min(C.range, m, ray(w, e, { x: ux, y: uy }, C.range));
     bruFace(e, ux, uy); d.from = { x: e.x, y: e.y }; d.spot = { x: e.x + ux * Math.max(0, len - .2), y: e.y + uy * Math.max(0, len - .2) }; d.k = 0; clearOfKin(e, w, d.spot, -uy, ux); s.windupTotal = s.t; s.tele = { type: "circle", x: d.spot.x, y: d.spot.y, radius: C.r }; pose(e, "cleaveWind", 0); },
   // the axe
   bruHew(e, s) { const d = s.data, H = BRUISER.hew; bruFace(e, d.aim.x, d.aim.y); const f = bruRadius(e) + H.reach * .7; d.spot = { x: e.x + d.aim.x * f, y: e.y + d.aim.y * f }; s.windupTotal = s.t; s.tele = { type: "circle", x: d.spot.x, y: d.spot.y, radius: H.r }; pose(e, "hewWind", 0); },
   bruSpin(e, s) { s.windupTotal = s.t; s.data.hit = false; s.tele = { type: "circle", x: e.x, y: e.y, radius: BRUISER.spin.r + bruRadius(e) * .5 }; pose(e, "spinWind", 0); },
   bruQuake(e, s, w) { const d = s.data, Q = BRUISER.quake; bruFace(e, d.aim.x, d.aim.y); s.windupTotal = s.t; d.laid = 0;
-    for (let i = 0; i < Q.steps; i++) { const dist = Q.first + i * Q.every; if (ray(w, e, d.aim, dist + .1) < dist) break; if (bruHazard(e, "ring", e.x + d.aim.x * dist, e.y + d.aim.y * dist, { r: Q.r, warn: s.t + i * Q.lag, dmg: bruDmg(e, "bruQuake"), src: "bruQuake" })) d.laid++; }
+    for (let i = 0; i < Q.steps; i++) { const dist = Q.first + i * Q.every; if (ray(w, e, d.aim, dist + .1) < dist) break; const q = bruHazard(e, "ring", e.x + d.aim.x * dist, e.y + d.aim.y * dist, { r: Q.r, warn: s.t + i * Q.lag, dmg: bruDmg(e, "bruQuake"), src: "bruQuake" }); if (q) { d.laid++; q.tell = mark(e, "quake", q.x, q.y, { r: q.r, warn: q.warn, src: "bruQuake" }); } }
     s.tele = null; pose(e, "quakeWind", 0); },
   // the claw
   bruRake(e, s) { const d = s.data, h = bruHeading(e); bruFace(e, d.aim.x, d.aim.y); d.n = 0; d.side = hashSeed(`${e.id}:rake:${s.seq}`) % 2 ? 1 : -1; s.windupTotal = s.t; s.tele = { type: "arc", aim: { x: h.x, y: h.y }, radius: bruRadius(e) + BRUISER.rake.radius, arc: BRUISER.rake.arc }; pose(e, "rakeWind", 0); },
-  bruPierce(e, s, w) { const d = s.data, L = BRUISER.pierce; bruFace(e, d.aim.x, d.aim.y); d.len = Math.min(L.dist, ray(w, e, d.aim, L.dist)); d.hit = false; d.k = 0; s.windupTotal = s.t; lane(e, s, d.aim, d.len, L.width); pose(e, "pierceWind", 0); },
+  bruPierce(e, s, w) { const d = s.data, L = BRUISER.pierce; bruFace(e, d.aim.x, d.aim.y); d.len = Math.min(L.dist, ray(w, e, d.aim, L.dist)); d.hit = false; d.k = 0; s.windupTotal = s.t; lane(e, s, d.aim, bruRadius(e) + d.len, L.width); pose(e, "pierceWind", 0); }, // pierceRun: the claw reaches its radius + len
   bruLodestone(e, s) { const d = s.data, L = BRUISER.lodestone, h = bruHeading(e); bruFace(e, d.aim.x, d.aim.y); s.windupTotal = s.t; d.k = 0;
-    s.tele = { type: "arc", aim: { x: h.x, y: h.y }, radius: bruRadius(e) + L.range, arc: L.cone }; pose(e, "lodeWind", 0); },
+    s.tele = { type: "arc", aim: { x: h.x, y: h.y }, radius: bruRadius(e) + L.range, arc: L.cone, sev: "force" }; pose(e, "lodeWind", 0); }, // the cone pulls (no harm): its blow is the snap's circle
   // the empowered Bailiffs' (BRUISER_EMPOWERED)
   bruRocket(e, s, w) { const d = s.data; bruFace(e, d.aim.x, d.aim.y); d.n = 0; d.step = "wind"; d.left = 0; d.hit = false; d.k = 0; aimRocket(e, s, w); s.windupTotal = s.t; pose(e, "lungeWind", 0); e.bruRocket = 0; },
   bruOrb(e, s) { s.windupTotal = s.t; const B = empState(e).ball; B.stage = "charge"; B.t = 0; B.held = 0; pose(e, "aim", 0); },
   // the sentry's
-  bruTurretBurst(e, s) { const d = s.data, T = BRUISER.turret; bruFace(e, d.aim.x, d.aim.y); s.windupTotal = s.t; d.n = 0; d.k = 0; bruHazard(e, "lane", e.x, e.y, { ax: d.aim.x, ay: d.aim.y, len: T.range, w: BRUISER.shotLane, warn: s.t, life: T.gap * T.rounds + .2, src: "bruTurretBurst" }); pose(e, "aim", 0); },
+  bruTurretBurst(e, s, w) { const d = s.data, T = BRUISER.turret; bruFace(e, d.aim.x, d.aim.y); s.windupTotal = s.t; d.n = 0; d.k = 0; bruHazard(e, "lane", e.x, e.y, { ax: d.aim.x, ay: d.aim.y, len: T.range, w: BRUISER.shotLane, warn: s.t, life: T.gap * T.rounds + .2, src: "bruTurretBurst" }); fireTell(e, w, "fire", Math.atan2(d.aim.y, d.aim.x), { speed: T.speed, r: T.r, life: T.roundLife }, s.t, "bruTurretBurst"); pose(e, "aim", 0); },
 };
+
 const wind = (e, s, name) => { const tot = s.windupTotal || 1; pose(e, name, 1 - Math.max(0, s.t) / tot); };
 const strikeK = (e, s, name, total) => pose(e, name, 1 - Math.max(0, s.t) / (total || 1));
 function simpleEnd(e, s, id) { if (s.phase === "active") { if (s.t <= 0) { pose(e, null, 0); toPhase(s, "recover", A_(id).recover); } return true; } if (s.phase === "recover") { if (s.t <= 0) pose(e, null, 0); return true; } return false; }
@@ -231,7 +248,7 @@ export const BRUISER_RUN = {
   },
   bruGrenade(e, s, w) { const d = s.data, N = BRUISER.grenade;
     if (s.phase === "windup") { wind(e, s, "throwWind"); if (s.t <= 0) { const F = bruPools(e), q = take(F.nades);
-        if (q) { muzzle(e, MZ); Object.assign(q, { on: true, x0: e.x, y0: e.y, x1: d.spot.x, y1: d.spot.y, t: 0, flight: N.flight, fuse: N.fuse, r: N.r, dmg: bruDmg(e, "bruGrenade"), stage: "fly" }); F.nadesThrown++; }
+        if (q) { muzzle(e, MZ); Object.assign(q, { on: true, x0: e.x, y0: e.y, x1: d.spot.x, y1: d.spot.y, t: 0, flight: N.flight, fuse: N.fuse, r: N.r, dmg: bruDmg(e, "bruGrenade"), stage: "fly" }); F.nadesThrown++; q.tell = mark(e, "nade", q.x1, q.y1, { r: N.r, warn: N.flight + N.fuse, src: "bruGrenade" }); }
         pose(e, "throw", 0); toPhase(s, "active", A_("bruGrenade").active); } return; }
     if (s.phase === "active") { strikeK(e, s, "throw", A_("bruGrenade").active); } simpleEnd(e, s, "bruGrenade");
   },
@@ -288,7 +305,7 @@ export const BRUISER_RUN = {
   bruLodestone(e, s, w) { const d = s.data, L = BRUISER.lodestone, p = w.player, A = A_("bruLodestone");
     if (s.phase === "windup") { wind(e, s, "lodeWind"); if (s.t <= 0) { d.k = 0; pose(e, "lode", 0); toPhase(s, "active", A.active); } return; }
     if (s.phase === "active") { d.k += w.dt; const h = bruHeading(e), f = bruRadius(e) + L.snapReach * .6;
-      if (d.k < L.hold) { pose(e, "lode", d.k / L.hold * .6); if (p.hp > 0 && inArc(e, p.x, p.y, h.x, h.y, bruRadius(e) + L.range, L.cone)) w.pull?.(e, L.pull * w.dt, bruRadius(e) + L.range + .5); if (!d.snapAt) { d.snapAt = { x: e.x + h.x * f, y: e.y + h.y * f }; s.tele = { type: "circle", x: d.snapAt.x, y: d.snapAt.y, radius: L.snap }; } }
+      if (d.k < L.hold) { pose(e, "lode", d.k / L.hold * .6); if (p.hp > 0 && inArc(e, p.x, p.y, h.x, h.y, bruRadius(e) + L.range, L.cone)) w.pull?.(e, L.pull * w.dt, bruRadius(e) + L.range + .5); if (!d.snapAt) { d.snapAt = { x: e.x + h.x * f, y: e.y + h.y * f }; s.tele = { type: "circle", x: d.snapAt.x, y: d.snapAt.y, radius: L.snap, left: L.hold, total: L.hold }; } if (s.tele) s.tele.left = Math.max(0, L.hold - d.k); }
       else if (!d.snapped) { d.snapped = true; s.tele = null; bruBurst(e, d.snapAt.x, d.snapAt.y, L.snap, 0, .3); if (p.hp > 0 && hyp(p.x - d.snapAt.x, p.y - d.snapAt.y) <= L.snap + .15) bruHit(e, w, bruDmg(e, "bruLodestone"), "bruLodestone"); pose(e, "lode", .8); }
       if (s.t <= 0) { pose(e, null, 0); toPhase(s, "recover", A.recover); } return; }
     if (s.t <= 0) pose(e, null, 0);
@@ -358,7 +375,7 @@ const RELAY_SPOT = (x, y) => ({ x, y });
 function relayStart(e, s, w) {
   const R = BRUISER.relay, d = s.data, b = boardOf(e), p = w.player; bruFace(e, d.aim.x, d.aim.y);
   const dist = Math.min(A_("bruSwat").range[1], hyp(p.x - e.x, p.y - e.y) + .6, ray(w, e, d.aim, 7)); d.len = dist; d.left = 0; d.hit = false; s.windupTotal = s.t;
-  lane(e, s, d.aim, dist, R.width); pose(e, "swatWind", 0);
+  lane(e, s, d.aim, dist, bruRadius(e) + .55); pose(e, "swatWind", 0); // relaySwatRun: the swat lands within its radius + .55 all along the charge
   if (!b) return;
   b.relayAt = b.clock + R.cooldown; // (a relay begun, whatever comes of it, waits its whole cooldown)
   const first = hashSeed(`${e.id}:relay:${s.seq}`) % 2 ? 1 : -1, ex = e.x + d.aim.x * dist, ey = e.y + d.aim.y * dist;
@@ -485,7 +502,8 @@ export function ballWanted(e, s, w, B, R = BRUISER_EMPOWERED.ball) {
 function ballDmg(e, w) { const base = bruDmg(e, "bruOrb"), par = Number(w.bruPar?.()) || 0; return par > 0 ? Math.min(base, Math.max(1, Math.ceil(BRUISER_EMPOWERED.ball.parCap * par / (Number(K?.bossPace?.(e)) || 1)))) : base; }
 function ballAim(e, w) { const R = BRUISER_EMPOWERED.ball, B = empState(e).ball, p = w.player, dx = p.x - e.x, dy = p.y - e.y, m = hyp(dx, dy) || 1, b = boardOf(e); B.stage = "aim"; B.t = 0; B.aimX = dx / m; B.aimY = dy / m;
   if (b) { b.ballAt = b.clock; if (b.relay) { relayCount(b); b.relayBalls = (Number(b.relayBalls) || 0) + 1; } }
-  bruHazard(e, "lane", e.x, e.y, { ax: B.aimX, ay: B.aimY, len: R.speed * R.life * .6, w: R.radius, warn: R.aim, life: .1, src: "bruOrb" }); }
+  bruHazard(e, "lane", e.x, e.y, { ax: B.aimX, ay: B.aimY, len: R.speed * R.life * .6, w: R.radius, warn: R.aim, life: .1, src: "bruOrb" });
+  unmark(e, Number.isInteger(B.tell) ? B.tell : -1); B.tell = mark(e, "orb", e.x, e.y, { a: Math.atan2(B.aimY, B.aimX), len: Math.max(.5, ray(w, e, { x: B.aimX, y: B.aimY }, R.speed * R.life)), half: R.radius, warn: R.aim, src: "bruOrb" }); } // its flight's line (it stops on a wall), as wide as the core
 function empTick(e, s, w) {
   const E = BRUISER_EMPOWERED, st = empState(e), dt = w.dt, p = w.player, alive = p.hp > 0; st.clock += dt;
   for (const q of st.trail) { if (!q.on) continue; q.left -= dt; if (q.left <= 0) { q.on = false; continue; }
@@ -494,10 +512,10 @@ function empTick(e, s, w) {
   if (B.stage === "carry") { B.held += dt; B.x = e.x; B.y = e.y;
     if (alive && st.clock >= B.contactAt && hyp(p.x - e.x, p.y - e.y) <= bruRadius(e) + R.contact.reach + .3 && bruHit(e, w, bruDmg(e, "bruOrb", R.contact.share), "bruOrbTouch")) B.contactAt = st.clock + R.contact.every;
     if (B.held >= R.hold || ballWanted(e, s, w, B, R)) ballAim(e, w); return; }
-  if (B.stage === "aim") { B.t += dt; B.x = e.x; B.y = e.y; if (B.t >= R.aim) { B.stage = "fly"; B.t = 0; B.life = R.life; B.vx = B.aimX * R.speed; B.vy = B.aimY * R.speed; w.cue?.("bruOrbThrow", e.x, e.y); } return; }
+  if (B.stage === "aim") { B.t += dt; B.x = e.x; B.y = e.y; const q = Number.isInteger(B.tell) && B.tell >= 0 ? e.bruFx?.marks?.[B.tell] : null; if (q?.on) { q.x = e.x; q.y = e.y; } /* its line goes where it stands */ if (B.t >= R.aim) { B.stage = "fly"; B.t = 0; B.life = R.life; B.vx = B.aimX * R.speed; B.vy = B.aimY * R.speed; w.cue?.("bruOrbThrow", e.x, e.y); } return; }
   if (B.stage === "fly") { B.life -= dt; const nx = B.x + B.vx * dt, ny = B.y + B.vy * dt;
-    if (B.life <= 0 || (w.projectileOpen && !w.projectileOpen(nx + .5, ny + .5) && !(w.open && w.open(nx, ny)))) { B.stage = ""; bruBurst(e, B.x, B.y, R.radius * 2, 2, .45); return; }
-    if (alive && segDist(p.x, p.y, B.x, B.y, nx, ny) <= R.radius + .3) { B.stage = ""; bruHit(e, w, ballDmg(e, w), "bruOrb"); bruBurst(e, p.x, p.y, R.radius * 2.2, 2, .5); w.shake?.(.14, .22); return; }
+    if (B.life <= 0 || (w.projectileOpen && !w.projectileOpen(nx + .5, ny + .5) && !(w.open && w.open(nx, ny)))) { B.stage = ""; B.tell = unmark(e, Number.isInteger(B.tell) ? B.tell : -1); bruBurst(e, B.x, B.y, R.radius * 2, 2, .45); return; }
+    if (alive && segDist(p.x, p.y, B.x, B.y, nx, ny) <= R.radius + .3) { B.stage = ""; B.tell = unmark(e, Number.isInteger(B.tell) ? B.tell : -1); bruHit(e, w, ballDmg(e, w), "bruOrb"); bruBurst(e, p.x, p.y, R.radius * 2.2, 2, .5); w.shake?.(.14, .22); return; }
     B.x = nx; B.y = ny; }
 }
 // The ball's spot for the art: { stage, x, y, z (tiles up), r, k (0..1 charged) } into `out`, or null when it has none.
@@ -505,7 +523,8 @@ export function empBall(e, out) { const B = e?.bruEmp?.ball; if (!B || !B.stage 
   out.stage = B.stage; out.x = B.stage === "fly" ? B.x : e.x; out.y = B.stage === "fly" ? B.y : e.y; out.z = B.stage === "fly" ? .6 : R.lift * sc / 1.15; out.r = R.radius * k; out.k = k; return out; }
 // Rocket Burst: aim each burst at her (its lane marked), burst, lay fire; after the last, a marked cut.
 function aimRocket(e, s, w) { const d = s.data, R = BRUISER_EMPOWERED.rocket, p = w.player, dx = p.x - e.x, dy = p.y - e.y, m = hyp(dx, dy) || 1; d.aim = { x: dx / m, y: dy / m }; bruFace(e, d.aim.x, d.aim.y);
-  d.len = Math.min(R.dist, ray(w, e, d.aim, R.dist)); clearMoveMarks(e); bruHazard(e, "lane", e.x, e.y, { ax: d.aim.x, ay: d.aim.y, len: d.len + bruRadius(e) * .5, w: R.width, warn: d.step === "wind" ? Math.max(.05, s.t) : R.aim, life: .05, src: "bruRocket" }); }
+  d.len = Math.min(R.dist, ray(w, e, d.aim, R.dist)); clearMoveMarks(e); const warn = d.step === "wind" ? Math.max(.05, s.t) : R.aim; bruHazard(e, "lane", e.x, e.y, { ax: d.aim.x, ay: d.aim.y, len: d.len + bruRadius(e) * .5, w: R.width, warn, life: .05, src: "bruRocket" });
+  mark(e, "rush", e.x, e.y, { a: Math.atan2(d.aim.y, d.aim.x), len: d.len, half: bruRadius(e) + R.hitR, warn, src: "bruRocket" }); } // its body strikes within radius + hitR along the burst
 function rocketRun(e, s, w) { const d = s.data, R = BRUISER_EMPOWERED.rocket, S = BRUISER_EMPOWERED.slash, p = w.player, A = A_("bruRocket");
   if (s.phase === "windup") { wind(e, s, "lungeWind"); e.bruRocket = .3; if (s.t <= 0) { d.step = "dash"; d.left = R.dash; d.hit = false; d.trail = layTrail(e, e.x, e.y); e.bruRocket = 1; w.cue?.("bruRocket", e.x, e.y); pose(e, "lunge", 0); toPhase(s, "active", A.active); } return; }
   if (s.phase === "recover") { e.bruRocket = 0; if (s.t <= 0) pose(e, null, 0); return; }
@@ -513,11 +532,11 @@ function rocketRun(e, s, w) { const d = s.data, R = BRUISER_EMPOWERED.rocket, S 
     if (d.trail) { d.trail.x1 = e.x; d.trail.y1 = e.y; }
     if (!d.hit && p.hp > 0 && hyp(p.x - e.x, p.y - e.y) <= bruRadius(e) + R.hitR + .35) { d.hit = true; if (bruHit(e, w, bruDmg(e, "bruRocket"), "bruRocket")) bruBurst(e, p.x, p.y, .45, 0, .25); }
     if (d.left <= 0 || !ok) { d.n++; d.trail = null; e.bruRocket = .3;
-      if (d.n >= R.dashes) { d.step = "slash"; d.k = 0; const dx = p.x - e.x, dy = p.y - e.y, m = hyp(dx, dy) || 1; bruFace(e, dx / m, dy / m); const h = bruHeading(e); s.tele = { type: "arc", aim: { x: h.x, y: h.y }, radius: bruRadius(e) + S.radius, arc: S.arc }; pose(e, "slashWind", 0); }
+      if (d.n >= R.dashes) { d.step = "slash"; d.k = 0; const dx = p.x - e.x, dy = p.y - e.y, m = hyp(dx, dy) || 1; bruFace(e, dx / m, dy / m); const h = bruHeading(e); clearMoveMarks(e); s.tele = { type: "arc", aim: { x: h.x, y: h.y }, radius: bruRadius(e) + S.radius, arc: S.arc, left: S.telegraph, total: S.telegraph }; pose(e, "slashWind", 0); }
       else { d.step = "aim"; d.k = 0; aimRocket(e, s, w); pose(e, "lungeWind", 0); } }
     return; }
   if (d.step === "aim") { d.k += w.dt; pose(e, "lungeWind", Math.min(1, d.k / R.aim)); if (d.k >= R.aim) { d.step = "dash"; d.left = R.dash; d.hit = false; d.trail = layTrail(e, e.x, e.y); w.cue?.("bruRocket", e.x, e.y); } return; }
-  if (d.step === "slash") { d.k += w.dt; e.bruRocket = 0; pose(e, "slashWind", Math.min(1, d.k / S.telegraph));
+  if (d.step === "slash") { d.k += w.dt; e.bruRocket = 0; pose(e, "slashWind", Math.min(1, d.k / S.telegraph)); if (s.tele) s.tele.left = Math.max(0, S.telegraph - d.k);
     if (d.k >= S.telegraph) { d.step = "done"; s.tele = null; const h = bruHeading(e); if (p.hp > 0 && inArc(e, p.x, p.y, h.x, h.y, bruRadius(e) + S.radius + .2, S.arc)) bruHit(e, w, bruDmg(e, "bruRocket", S.share), "bruRocketCut");
       bruBurst(e, e.x + h.x * 1.2, e.y + h.y * 1.2, .9, 0, .3); w.cue?.("bruRocketCut", e.x, e.y); pose(e, "slash", 0); toPhase(s, "recover", A.recover); }
     return; }
