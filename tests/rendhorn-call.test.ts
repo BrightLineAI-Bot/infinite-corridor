@@ -1,6 +1,6 @@
 // The Shatterstar: the Rendhorn's call (Tim, 2027-01-01; rendhorn-call.ts REND_CALL). Earned only by the fight Rendhorn -> Questing Beast
 // -> Rendhorn ending in the Rendhorn's fall (never Q->R->Q, R->Q, a single shift or none), once; blown, it answers once after a seeded
-// 45-120 s (never at once), lands with a harmless shockwave and "Violence.", fights her foes (world beasts included, at a share) and
+// 45-120 s (never at once), lands with a harmless shockwave and "Violence", fights her foes (world beasts included, at a share) and
 // never harms her, then flies off after 60 s; its cold time; refusals that spend nothing (a dungeon, a town, a Rite, a scripted boss
 // fight, the Questing Beast or a hostile Rendhorn fighting her); far domains answer; a pending call waits until she is somewhere it can
 // answer; he walks with her into a town, and a dungeon ends his visit; exact resume; determinism; reduced motion; bounded; old saves.
@@ -39,7 +39,7 @@ function until(g, now, test, max = 200, each = null) { const n = Math.round(max 
 test('the table: frozen; the horn is the Shatterstar; Tim\'s words exactly; a 45 s to 2 min answer, a minute\'s visit, a cold time; a key item on the Item slots; its sound', () => {
   assert.ok(Object.isFrozen(REND_CALL) && Object.isFrozen(REND_CALL.answer) && Object.isFrozen(REND_CALL.power) && Object.isFrozen(REND_CALL.moves));
   assert.equal(REND_CALL.name, 'Shatterstar'); assert.equal(REND_CALL.item, 'shatterstar');
-  assert.equal(REND_CALL.text.blown, 'The horn note cleaves the heavens.'); assert.equal(REND_CALL.text.landed, 'Violence.');
+  assert.equal(REND_CALL.text.blown, 'The horn note cleaves the heavens.'); assert.equal(REND_CALL.text.landed, 'Violence');
   assert.deepEqual([REND_CALL.answer.min, REND_CALL.answer.max], [45, 120]); assert.equal(REND_CALL.visit, 60); assert.ok(REND_CALL.cooldown >= 300);
   assert.deepEqual([...REND_CALL.sequence], [REND_KIND, 'questingBeast', REND_KIND]);
   assert.ok(!REND_CALL.moves.includes('rhRend'), 'never the Rend: its hold is for her'); assert.ok(!REND_CALL.moves.includes('rhSpiral') && !REND_CALL.moves.includes('rhBarrage'), 'no orbs flung round her');
@@ -124,7 +124,7 @@ test('a pending answer waits while she is where he cannot come (a town, a dungeo
 });
 
 // ---------------------------------------------------------------- the visit
-test('he lands with a harmless shockwave ("Violence."), fights her foes, never harms her, is never a foe; after 60 s he flies off; the cold time', () => noRandom(() => {
+test('he lands with a harmless shockwave ("Violence"), fights her foes, never harms her, is never a foe; after 60 s he flies off; the cold time', () => noRandom(() => {
   const { g, s, p } = journey({ foes: true }); const foes = g.enemies.filter((e) => !e.dead && !e.worldBeast); assert.ok(foes.length >= 2, 'foes about');
   const park = () => { foes.forEach((e, i) => { if (e.dead) return; e.x = p.x + 2.6 + (i % 3) * .5; e.y = p.y + (i % 2) - .5; e.aggro = true; e.hitStun = 5; e.attackCooldown = 5; }); };
   keepHer(g); let now = 1000; assert.equal(blowRendHorn(g).ok, true);
@@ -132,7 +132,7 @@ test('he lands with a harmless shockwave ("Violence."), fights her foes, never h
   const struck = []; const blow = g.rendCallBlow.bind(g); g.rendCallBlow = (e, ...a) => { struck.push({ e, among: g.enemies.includes(e) }); return blow(e, ...a); };
   const hurtBy = []; const packHurt = g.packHurt.bind(g); g.packHurt = (src, ...a) => { if (src?.rendAlly) hurtBy.push(src); return packHurt(src, ...a); };
   now = until(g, now, () => rendCallState(s).phase === 'fight', 200, guard);
-  assert.equal(g.message, 'Violence.'); assert.ok(g.questNotices.some((n) => n.detail === 'Violence.'), 'his banner');
+  assert.equal(g.message, 'Violence'); assert.ok(g.questNotices.some((n) => n.detail === 'Violence'), 'his banner');
   assert.ok(g.stormCues.length <= REND_CALL.cues);
   const A = rendCallShown(g); assert.ok(A && A.rendAlly && A.kind === REND_KIND); assert.ok(!g.enemies.includes(A), 'never one of the section\'s creatures: not hers to strike or target, not a world beast\'s spawn');
   const d = Math.hypot(A.x - p.x, A.y - p.y); assert.ok(d < REND_CALL.walk.heel + 1.5, `beside her (${d.toFixed(2)})`);
@@ -203,4 +203,15 @@ test('old saves: a journey without the horn carries nothing; migrateSave keeps a
   const m: any = migrateSave(raw); assert.deepEqual([m.rendCall.won, m.rendCall.calls, m.rendCall.answerAt, m.rendCall.readyAt, m.rendCall.visit], [true, 3, null, 0, null]); assert.deepEqual(m.rendCall.extra, { keep: 1 }); assert.equal(m.consumables[REND_CALL.item], 1);
   const bad: any = JSON.parse(JSON.stringify(freshSave())); bad.rendCall = 'nonsense'; assert.equal(migrateSave(bad).rendCall, undefined);
   const none: any = JSON.parse(JSON.stringify(freshSave())); assert.equal(migrateSave(none).rendCall, undefined);
+});
+
+// Tim 2027-01-01: "he can come into the Skylands... he's allowed to wreck the Skylands with you"; still never a dungeon or a Rite.
+test('the Skylands answer the horn; a dungeon and a Rite do not', async () => {
+  const { callPlaceOk, visitPlaceOk } = await import('../src/rendhorn-call.ts');
+  const at = (area: string, map: any, rite = false) => ({ area, map, rite, player: { hp: 100, x: 5, y: 5 }, enemies: [] });
+  assert.ok(callPlaceOk(at('dungeon', { skyland: true })), 'the Skylands: he answers');
+  assert.ok(visitPlaceOk(at('dungeon', { skyland: true })), 'and a visit goes on there');
+  assert.ok(!callPlaceOk(at('dungeon', {})), 'a dungeon: no');
+  assert.ok(!callPlaceOk(at('overworld', {}, true)), 'a Rite: no');
+  assert.ok(callPlaceOk(at('overworld', {})), 'the open world: yes');
 });

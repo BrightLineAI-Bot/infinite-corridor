@@ -24,7 +24,7 @@ Operator decision 2026-10-11: Test Bot makes all code changes through approved c
 **BOUNDARY:**
 - The farthest reach comes only from `save.explored`. Beast tables are unchanged.
 - The ally is never in `game.enemies`, never harms her or her allies, and no world-beast roll sees him.
-- No answer in a dungeon, town, Rite, the Skylands, a scripted fight (`REND_CALL.scripted`), or against the Questing Beast or a hostile Rendhorn. In a town he only walks.
+- No answer in a dungeon, town, Rite or scripted fight (`REND_CALL.scripted`), or against the Questing Beast or a hostile Rendhorn. In a town he only walks.
 - One visit at a time. Pools are fixed. Saves are additive.
 
 ## Release 1568 — Relic upgrades for both presets

@@ -17,7 +17,7 @@
 //    with her, and while the horn is cold (REND_CALL.cooldown s from the end of his last visit). Far regions and far domains are open
 //    world; any other fight there, a world boss's or a world beast's included, is his to join.
 // 3. THE ANSWER. When the delay is up and she stands where he can answer, he flies in from far off and lands beside her with a shockwave
-//    ("Violence."): it throws dust and hurts her foes near him, never her. An answer due while she is somewhere he cannot answer waits,
+//    ("Violence"): it throws dust and hurts her foes near him, never her. An answer due while she is somewhere he cannot answer waits,
 //    the time kept in the save, until she is.
 // 4. THE VISIT. REND_CALL.visit s of play: he walks with her and fights her foes with his own moves (rendhorn-moves.ts rendhornFrame,
 //    its world here: its "player" the foe he has chosen, its blows landing on foes through game.rendCallBlow, REND_CALL.power of her
@@ -75,7 +75,7 @@ export const REND_CALL = Object.freeze({
 const mid = () => REND_NAME.replace(/^The /, "the ");
 const CALL_TEXT = Object.freeze({
   blown: "The horn note cleaves the heavens.", // Tim's words, exactly
-  landed: "Violence.", // Tim's words, exactly: his banner as he lands
+  landed: "Violence", // no full stop (Tim: "for him the violence never ends") // Tim's words, exactly: his banner as he lands
   get earnedTitle() { return REND_CALL.name.toUpperCase(); },
   get earned() { return `Where ${mid()} fell, a horn lies in the ash: the tip of one of its own, broken off and hollowed, still warm. It fought you as itself, as the beast it was hunted into, and as itself again, and you beat all three. Blow it, and it will come. Not at once. When it can.`; },
   get earnedDetail() { return `a horn that calls ${mid()} · Pack → Supplies`; },
@@ -132,10 +132,11 @@ export function scriptedFight(game) {
   const S = REND_CALL.scripted; for (const e of game?.enemies || []) { if (!awake(e)) continue; for (let i = 0; i < S.length; i++) if (e[S[i]]) return true; }
   return false;
 }
-// The ground itself: the open world (far regions and far domains included), never a dungeon, a Rite or the Skylands; `town` whether a
+// The ground itself: the open world (far regions and far domains included), the Skylands included (Tim 2027-01-01), never a dungeon or a Rite; `town` whether a
 // town counts (he is never called into one, but walks into one with her).
 function groundOk(game, town) {
-  const m = game?.map; if (!game || game.area !== "overworld" || !m || m.skyland || game.rite) return false;
+  const m = game?.map; if (!game || !m || game.rite) return false;
+  if (game.area !== "overworld" && !(game.area === "dungeon" && m.skyland)) return false; // Tim 2027-01-01: the Skylands too ("he can wreck the Skylands with you")
   if (m.settlement && !town) return false;
   return game.player?.hp > 0;
 }
