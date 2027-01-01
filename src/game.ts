@@ -183,7 +183,7 @@ import { varyDungeonLayout } from "./dungeon-variation.ts";
 import { CROSSING_VARIETY, crossingRoster, crossingKin, crossingKinSpawns } from "./crossing-variety.ts"; // crossing variety (2026-12-24): rosters, masonry and plans for new crossings; version 2 (2026-12-25): the Foundry Bailiffs and the Augerjaw in crossings
 import { generateExpeditionDungeon, DUNGEON_GENERATOR_V5, THEME_POOL_VERSION, MIRE_CRYPT, rollMireCrypt, mireFooting, DREAM_HALL, dreamHallRoll } from "./underlands.ts";
 import { relayNodeDecision, placeRelayNode, ensureRelayNetwork, wendingFloorRelay, annexRelayHeld } from "./relay-network.ts";
-import { ASCENDANCY, RITE_LOCKDOWN, riteExit, saplingHere, riteRecord, triesLeft, riteSkyway, riteKey, waveGap, riteRamp, RITE_PACE, riteGearRate, riteRate, riteTarget, riteTempo, ritePaceGap, ritePaceFoe, riteStruggling, riteLost, riteSeen, riteDuration, RITE_KIN, riteKinFoe, riteKinPick, riteKinHold, riteKinRate, riteKinTrim, RITE_ASCENT, riteStrengthText, riteAscentStep, riteAscentShare, riteAscentFoe, riteBeastScale, riteBeastPick, riteBeastNot } from "./ascendancy.ts";
+import { ASCENDANCY, RITE_LOCKDOWN, riteExit, saplingHere, riteRecord, triesLeft, riteSkyway, riteKey, waveGap, riteRamp, RITE_PACE, riteGearRate, riteRate, riteTarget, riteTempo, ritePaceGap, ritePaceFoe, riteStruggling, riteLost, riteSeen, riteDuration, RITE_KIN, riteKinFoe, riteKinPick, riteKinHold, riteKinRate, riteKinTrim, RITE_ASCENT, riteStrengthText, riteAscentStep, riteAscentShare, riteAscentFoe, riteBeastScale, riteBeastPick, riteBeastNot, riteBeastJoined } from "./ascendancy.ts";
 import { BEAST_APERTURE } from "./world-beasts.ts"; // RITE_ASCENT.beast: the lowest Aperture tier's beasts when none is open yet
 import { GROVE_ASCENT, GROVE_DEFAULT, groveAscentRoll, generateGroveAscent, groveDescent, groveDefaultRoute, grovePassesFor } from "./grove-ascent.ts"; // the Grove Ascent (a crossing that is a grove of great trees)
 import { DINO_WILDS, dinoWildsRoll, generateDinoWilds, dinoWildShare, dinoWildName, wildsHerders } from "./dino-wilds.ts"; // the Bonewild (a crossing that is an open country of dinosaurs)
@@ -242,6 +242,7 @@ import { errataTick, errataLandHit, errataRewrite, errataPasteBlocks } from "./e
 import { unfolderBounce, unfolderTick, unfolderRiftStep, unfolderSlain } from "./unfolder-hooks.ts"; // the Unfolder (Tim, 2026-12-26): its hooks, thin, one line each
 import { helmetMaterialDrop } from "./boss-helmets.ts"; // the boss helmets' materials on every kill (2026-12-27)
 import { bossMaterialDrop } from "./boss-skins.ts"; // boss materials on every kill, for the crafted armour skins (2026-12-27)
+import { elderthornSwing, elderthornTick } from "./elderthorn-hooks.ts"; // the Elderthorn (2027-01-01): its hooks, thin, one line each
 import { stormwheelSwing, stormwheelTick, stormwheelDodge, stormwheelWard } from "./stormwheel-hooks.ts"; // the Stormwheel (2026-12-28): its hooks, thin, one line each
 import { gnomonSwing, gnomonTick, gnomonBoost } from "./gnomon-hooks.ts";
 import { installCrownSling, layCrownSling, crownSlingAct } from "./crown-sling.ts"; // the Crown Sling (crown-sling.ts): its hooks, one line each
@@ -12987,6 +12988,7 @@ export class Game {
   // records and charges before and after), never when the weapon refused it. Echo copies, a Shadow Boxing arrival (paid when the
   // charge began) and presses outside the window pass straight through.
   primaryAttack(now = 0, _direction = null, echo = null) {
+    if (!echo) elderthornSwing(this, now); // the Elderthorn: a swing in reach of a spring fruit breaks it (elderthorn-hooks.ts)
     if (!echo) stormwheelSwing(this, now); // the Stormwheel: a swing in reach of a hailstone cracks it (stormwheel-hooks.ts)
     if (!echo) gnomonSwing(this, now); // the Gnomon: a swing in reach of its sun or an hour stone strikes it (gnomon-hooks.ts)
     if (!echo) sidelongSwing(this, now); // the Sidelong: a swing in reach of an arm lying out strikes it; in reach of its false image, bursts it (sidelong-hooks.ts)
@@ -15228,14 +15230,14 @@ export class Game {
   }
   // RITE_PACE (Tim, 2026-12-25: "it should look at my level and my weapon damage, my stat point allocation... increase the number of
   // enemies... based on how quickly I'm killing them"): the paced rite's own state, all of it runtime (resumeRuntime keeps it).
-  ritePaceFresh() { return { v: RITE_ASCENT.version, /* RITE_ASCENT: a rite begun now takes its ascent, on RITE_KIN's kin (one resumed keeps its own v) */ rate: 0, rateW: 0, fought: 0, hits: 1, tempo: 1, waveAt: null, waveN: 0, hurt: 0, refill: false, eased: false, stamp: 0, lastHp: null, s: RITE_ASCENT.start, fed: false, fedAt: null, kw: 0, world: null, beast: null, bv: RITE_ASCENT.beast.version /* RITE_ASCENT.beast: the beast list a rite begun now reads (riteBeastNot) */ }; }
+  ritePaceFresh() { return { v: RITE_ASCENT.version, /* RITE_ASCENT: a rite begun now takes its ascent, on RITE_KIN's kin (one resumed keeps its own v) */ rate: 0, rateW: 0, fought: 0, hits: 1, tempo: 1, waveAt: null, waveN: 0, hurt: 0, refill: false, eased: false, stamp: 0, lastHp: null, s: RITE_ASCENT.start, fed: false, fedAt: null, kw: 0, world: null, beast: null, bv: RITE_ASCENT.beast.current /* RITE_ASCENT.beast: the beast list a rite begun now reads (riteBeastNot, riteBeastJoined: 6 since the Elderthorn) */ }; }
   // A paced rite as resumeRuntime kept it (none: a rite saved before RITE_PACE, which keeps the old waves).
   ritePaceResume(q, now) {
     if (!(Number(q?.v) >= RITE_PACE.version)) return {};
     const num = (v, lo, hi, d = 0) => { const n = Number(v); return Number.isFinite(n) ? Math.max(lo, Math.min(hi, n)) : d; }, T = RITE_PACE.tempo;
     return { ...this.ritePaceFresh(), v: Math.floor(Number(q.v)), rate: num(q.rate, 0, 1e12), rateW: num(q.rateW, 0, 1), fought: num(q.fought, 0, 1e6), hits: num(q.hits, 1, RITE_PACE.cap, 1), tempo: num(q.tempo, T.min, T.max, 1),
       waveAt: q.since == null || !Number.isFinite(Number(q.since)) ? null : now - Math.max(0, Number(q.since)), waveN: Math.floor(num(q.waveN, 0, RITE_PACE.cap)), hurt: num(q.hurt, 0, 1e9), refill: q.refill === true, eased: q.eased === true,
-      bv: Number(q.bv) >= RITE_ASCENT.beast.version ? RITE_ASCENT.beast.version : 0, // RITE_ASCENT.beast: a rite saved before it began under v5 keeps the old list
+      bv: Number(q.bv) >= RITE_ASCENT.beast.version ? Math.min(RITE_ASCENT.beast.current, Math.floor(Number(q.bv))) : 0, // RITE_ASCENT.beast: a rite saved before it began under v5 keeps the old list
       ...(Number(q.v) >= RITE_ASCENT.version ? { s: num(q.s, RITE_ASCENT.start, 1e6, RITE_ASCENT.start), fed: q.fed === true, fedAt: q.fedAt == null || !Number.isFinite(Number(q.fedAt)) ? null : num(q.fedAt, 0, 1e6), kw: num(q.kw, 0, 1e6), // RITE_ASCENT
         world: q.world && typeof q.world === "object" && Number(q.world.hp) > 0 && Number(q.world.damage) > 0 ? { hp: num(q.world.hp, 0, 1e12), damage: num(q.world.damage, 0, 1e12) } : null,
         beast: q.beast && typeof q.beast === "object" && typeof q.beast.id === "string" && WORLD_BEASTS[q.beast.id] && typeof q.beast.eid === "string" ? { id: q.beast.id, eid: q.beast.eid, s: num(q.beast.s, 0, 1e6, RITE_ASCENT.target) } : null } : {}) };
@@ -15363,7 +15365,7 @@ export class Game {
   // one cooling; else (none open yet) those of the lowest Aperture tier. Picked by the rite's seed and attempt.
   riteBeastChoice(R) {
     const s = this.save, [rx, ry] = R.key.split(",").map(Number), q = (id) => s.worldBeasts?.[id], not = riteBeastNot(R); // the list the rite began under
-    const roam = WORLD_BEAST_IDS.filter((id) => id !== "rendhorn" /* the Rendhorn (2026-12-31): the Questing Beast's tier, never a rite's (as the Questing Beast), so every rite picks as it did */ && !not.includes(id) && beastRoamsAt(id, rx, ry) && !q(id)?.active);
+    const roam = WORLD_BEAST_IDS.filter((id) => id !== "rendhorn" /* the Rendhorn (2026-12-31): the Questing Beast's tier, never a rite's (as the Questing Beast), so every rite picks as it did */ && !not.includes(id) && riteBeastJoined(R, id) /* the Elderthorn (2027-01-01): only a rite begun from bv 6 calls it */ && beastRoamsAt(id, rx, ry) && !q(id)?.active);
     const open = roam.filter((id) => beastOpenFor(s, id) && Math.abs(rx) + Math.abs(ry) >= WORLD_BEASTS[id].minDepth);
     let low = Infinity; for (const id of roam) low = Math.min(low, BEAST_APERTURE[id] ?? 0);
     return riteBeastPick(s.seed, R.key, riteRecord(s, rx, ry).tries, [open.filter((id) => !(Number(q(id)?.cooldown) > 0)), open, roam.filter((id) => (BEAST_APERTURE[id] ?? 0) === low)], not);
@@ -17184,6 +17186,7 @@ export class Game {
     belfryTick(this, dt, now); // the Wandering Belfry: her jump reaches its yoke; its breaks kept on its hunt; its toll heard next door (belfry-hooks.ts)
     errataTick(this, dt, now); // the Errata: her reach to its True Page, her lock on it; its pages felt next door; its journal page; Erratum's flash (errata-hooks.ts)
     keelTick(this, dt, now); // the Lodestar Keel: her gear and her feet for its slope and pull; its pull felt next door; Lodestone's flashes (lodestar-keel-hooks.ts)
+    elderthornTick(this, dt, now); // the Elderthorn's standing roots are barriers to her (elderthorn-hooks.ts)
     unfolderTick(this, dt, now); // the Unfolder's cage holds her inside its standing walls; Fold's faces stamp (unfolder-hooks.ts)
     skySeaTick(this, now, this._skySeaRef || (this._skySeaRef = () => stalkerBaseVitals(this.save, characterStats(this.save)))); // Thunderbelly and the Aeromantle together: the hatch, the call, the rivals (sky-whale-hooks.ts)
     sunEchoTick(this, dt, now, { x, y }); // the Nova Lion: now and then, moving, a flamethrower pours at the nearest foe

@@ -1492,6 +1492,28 @@ BOSS_SONGS.furrowAndForge = {
   dark: { shade: .4, sub: .85, lurch: "X.....X.........", drop: 2, shadow: [1] },
   mix: { bed: .9, groove: .9, motion: .45, lead: .9 }, echo: .35, reverb: .7,
 };
+// The Elderthorn (2027-01-01): a walking tree older than the woods. D dorian at a slow 59: a low cello and a horn climb a patient
+// figure like sap rising, a choir holds the forest's breath over a dulcimer that drips like rain off leaves; in combat the timpani walk
+// with its roots and the toms crack like branches (59 bpm: slow as growth). Overt: the bass groans like timber in a gale and the floor drops at each turn.
+BOSS_SONGS.rootAndRot = {
+  id: "rootAndRot", name: "Root and Rot", mood: "an ancient tree walking, the woods leaning away from it, sap-light in its hollow heart",
+  bpm: 59, swing: 0, root: 50, mode: "dorian", leadOct: 0, pedal: true, boss: true, intensityFloor: .45,
+  pad: "choir", arp: "dulcimer", leads: ["cello", "horn", "strings", "cello"], arpOct: 1,
+  chords: ["1", "7", "4", "1", "3", "7", "4", "1"],
+  bass: { calm: [[0, "R", 8], [8, "5", 8]], combat: [[0, "R", 4], [4, "R", 2], [6, "5", 2], [8, "R", 4], [12, "7", 4]] },
+  drums: { calm: { timp: "X...............", frame: "........x......." }, combat: { timp: "X.......X.......", tom: "....o.......o.o.", frame: "..............x." }, drive: { timp: "X.....X.X.......", tom: "..o...o...o.o.o.", frame: "x.......x...x.xx" } },
+  arps: { calm: "0.......2.......", busy: "0...2...0...4..." },
+  motifs: {
+    a: [[0, 4, 8], [8, 2, 4], [12, 5, 4], [16, 6, 16]],
+    a2: [[0, 4, 8], [8, -2, 4], [12, 3, 4], [16, 2, 16]],
+    b: [[0, 2, 6], [6, -2, 2], [8, 4, 8], [16, -1, 8], [24, -1, 8]],
+    c: [[0, -2, 4], [4, 0, 4], [8, 4, 8], [16, 4, 16]],
+  },
+  forms: [["a", "a2", "b", "c"]],
+  leadPlan: [0, 1, 0, 1],
+  dark: { shade: .4, sub: .85, lurch: "X.......X.......", drop: 2, shadow: [1] },
+  mix: { bed: .9, groove: .85, motion: .4, lead: .9 }, echo: .4, reverb: .75,
+};
 // Gnashmane (2026-12-29): a hungry red beast with a crocodile's jaws. E Aeolian at a loping 84: a lute snaps short figures like jaws
 // closing, toms and a frame drum gallop in threes against the four, a horn bellows a falling call and the cello answers low. Overt: the
 // bass lurches, the strings growl, the floor drops out at the turn of each phrase, a low rumble under it like something in the grass.
@@ -1941,6 +1963,8 @@ export const LINER_NOTES = [
     story: "Something hungry in the tall grass. A lute snaps out short figures like jaws closing, the toms lope in threes against the beat, and a horn bellows a long falling call that a cello answers from somewhere low. The bass lurches forward in uneven strides, the floor drops out at the end of every phrase, and under it all is a low rumble, like something heavy sliding toward you on its belly." },
   { id: "edgeOfSight", beast: "The Sidelong", title: "The Edge of Your Sight", moment: "Something standing just where you are not looking", feel: "awe", menace: "understated",
     story: "Music that is always a step behind. A dulcimer picks out a figure that stops a beat too soon, and every time the tom falls a frame drum answers it a moment late, like footsteps that are not yours. A cello creeps along four notes and a celesta glints high over it, and nothing ever quite comes home. Under it a voice hums a half step wrong, and now and then a beat you were sure you heard is not there." },
+  { id: "rootAndRot", beast: "The Elderthorn", title: "Root and Rot", moment: "A walking tree older than the woods, a light in its hollow heart", feel: "awe", menace: "overt",
+    story: "Slow as growth: the timpani walk like roots pulling up out of the earth, the toms crack like branches, and a cello and a horn climb a patient figure the way sap climbs a trunk. A choir holds its breath over a dulcimer dripping like rain off leaves; when the fight turns, the bass groans like timber in a gale and the floor drops away under each phrase." },
   { id: "furrowAndForge", beast: "The Joka", title: "The Furrow and the Forge", moment: "A titan coming over the rise, iron spears glowing in its shoulders", feel: "awe", menace: "overt",
     story: "Two heavy footfalls and a scrape, over and over: the timpani and the toms walk like something taller than a house dragging its tail. A low horn and a cello haul a three-note figure up a half step and let it sink again, the choir holds its chord like heat shimmering over a forge, and a bright bell strikes now and then like a hammer on an anvil. Just before each phrase ends the music stops dead, a foot held in the air, and comes down." },
   { id: "farAboveTheTide", beast: "The Aeromantle", title: "Ink and Ether", moment: "The great octopus crawling up out of the unknown", feel: "awe", menace: "understated",

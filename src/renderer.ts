@@ -140,6 +140,7 @@ import { HOLE_DROPS, holeDrops, LAB_FOG, labFogOf, labFogLook, labFogTile, labFo
 import { closeViewFolkKind, folkLook, FOLK_MOTION } from "./close-view-folk.ts"; // Close View townsfolk: what a captured person's card keeps (folkCapture)
 import { closeViewYawNow } from "./close-view.ts"; // the Sidelong's edge arrows in Close View (sidelong-render.ts drawSidelongView)
 import { drawLynx, drawLynxGround, drawStarquill } from "./lumen-lynx-render.ts"; // Lumenlynx (2026-12-29): its body, its ground, its Echo's quills
+import { drawElderthorn, drawElderthornGround } from "./elderthorn-render.ts"; // the Elderthorn (2027-01-01): its body and husk, its ground and season
 import { drawKaiju, drawKaijuGround, drawTitanTread } from "./kaiju-render.ts"; // the Joka (2026-12-29): its body, its ground, its Echo's rings
 import { drawRendhorn, drawRendhornGround, drawBeastShift, drawBeastShiftGround, drawCallMark, drawCallShock, drawCallNote } from "./rendhorn-render.ts";
 import { rendCallShown, REND_CALL } from "./rendhorn-call.ts"; // the Shatterstar's Rendhorn (2027-01-01): his body and ground, the horn's note // the Rendhorn (2026-12-31): its body, its ground
@@ -2299,7 +2300,7 @@ function drawRiteTree(ctx, o, s, now) {
 // Menus phase 5 (the Bestiary's portraits): one creature drawn still, as the field draws it, at tile (x, y) with `s` pixels a tile.
 // Drawing only, into the canvas it is given; false when the kind has no drawing of its own here (the other Monster Pack kinds
 // are monster-render.ts drawPackFigure). The kinds with renderers of their own are drawn by them, as the field loop does.
-const FIGURE_DRAWS = { greatOctopus: drawOctopus, gnashmane: drawGnashmane, sunTitan: drawSunTitan, sunLioness: drawSunTitan, mireCroc: drawCroc, ironCroc: drawCroc, hoopwarden: drawHoop, hitchcrown: drawHitch, hingePair: drawHinge, lemur: drawLemur, bruiserScreen: drawBruiser, bruiserSkull: drawBruiser, bruiserCone: drawBruiser, bruiserTurret: drawBruiser, skyWhale: drawSkyWhale, unfolder: drawUnfolder, lodestarKeel: drawKeel, errata: drawErrata, gnomon: drawGnomon, stormwheel: drawStormwheel, sidelong: drawSidelong, kaiju: drawKaiju, rendhorn: drawRendhorn, belfry: drawBelfry, landCrab: drawLandCrab, mushroomGuy: drawLandCrab, kingCobra: drawKingCobra, mimicEye: drawMimicEye, machineQueen: drawMachineQueen, ankylo: drawAnkylo };
+const FIGURE_DRAWS = { elderthorn: drawElderthorn, greatOctopus: drawOctopus, gnashmane: drawGnashmane, sunTitan: drawSunTitan, sunLioness: drawSunTitan, mireCroc: drawCroc, ironCroc: drawCroc, hoopwarden: drawHoop, hitchcrown: drawHitch, hingePair: drawHinge, lemur: drawLemur, bruiserScreen: drawBruiser, bruiserSkull: drawBruiser, bruiserCone: drawBruiser, bruiserTurret: drawBruiser, skyWhale: drawSkyWhale, unfolder: drawUnfolder, lodestarKeel: drawKeel, errata: drawErrata, gnomon: drawGnomon, stormwheel: drawStormwheel, sidelong: drawSidelong, kaiju: drawKaiju, rendhorn: drawRendhorn, belfry: drawBelfry, landCrab: drawLandCrab, mushroomGuy: drawLandCrab, kingCobra: drawKingCobra, mimicEye: drawMimicEye, machineQueen: drawMachineQueen, ankylo: drawAnkylo };
 FIGURE_DRAWS.wallwright = drawWall; // the Wallwright (wallwright-render.ts): its Bestiary portrait
 export function drawCreatureFigure(ctx, kind, x, y, s, now = 0) {
   const own = FIGURE_DRAWS[kind];
@@ -3936,6 +3937,7 @@ export function render(ctx, g, w, h, now) {
   for (const e of g.enemies) if (e.kind === "lodestarKeel" && shownInDungeon(g, e) && visibleInCamera(e, l, t, r, b, 26)) drawKeelGround(ctx, e, s, now, { quiet: !!(g.presentation?.reduceMotion || g.presentation?.safeMode), player: g.player }); // the Lodestar Keel (lodestar-keel-render.ts): its shadow, the slope's streaks, every mark, boulders and thorns
   if (g._lodestone) drawLodestone(ctx, g._lodestone.flash, s); // Lodestone's pulls (its Echo)
   if (g._titanTread) drawTitanTread(ctx, g._titanTread.rings, s, now, !!(g.presentation?.reduceMotion || g.presentation?.safeMode)); // Titan Tread's rings and dust (the Joka's Echo)
+  for (const e of g.enemies) if (e.kind === "elderthorn" && e.etFx && shownInDungeon(g, e)) drawElderthornGround(ctx, e, s, now, { quiet: !!(g.presentation?.reduceMotion || g.presentation?.safeMode), width: g.map?.width || 32, height: g.map?.height || 32 }); // the Elderthorn (elderthorn-render.ts): its season, marks, roots, trees, fruit and cage
   for (const e of g.enemies) if (e.kind === "kaiju" && e.kjFx && shownInDungeon(g, e)) drawKaijuGround(ctx, e, s, now, { quiet: !!(g.presentation?.reduceMotion || g.presentation?.safeMode) }); // the Joka (kaiju-render.ts): its marks, scorches, furrows, bolts, zaps, crescent, bursts and tremor dust (its beam's scorches reach far: no camera cull)
   for (const e of g.enemies) if (e.kind === "rendhorn" && e.rhFx && shownInDungeon(g, e)) drawRendhornGround(ctx, e, s, now, { quiet: !!(g.presentation?.reduceMotion || g.presentation?.safeMode) }); // the Rendhorn (rendhorn-render.ts): its marks, lava wakes and pools, orbs, wave, rents and bursts
   { const quiet = !!(g.presentation?.reduceMotion || g.presentation?.safeMode), A = rendCallShown(g); // the Shatterstar (rendhorn-call.ts): the called Rendhorn's ground (no warnings: his blows are not hers to dodge), his ally ring, his landing's shockwave; the horn's note round her
@@ -4309,6 +4311,7 @@ export function render(ctx, g, w, h, now) {
           if (e.kind === "lodestarKeel" || e.kind === "keelFlyer") { drawKeel(ctx, e, s, now, ox, oy, g.presentation, g.player); return; } // the Lodestar Keel, the citadel on its legs, and its jetpack flyers (lodestar-keel-render.ts)
           if (e.kind === "lumenLynx") { drawLynx(ctx, e, s, now, ox, oy, g.presentation); return; } // Lumenlynx, its afterimages, drill and beams (lumen-lynx-render.ts)
           if (e.kind === "kaiju") { drawKaiju(ctx, e, s, now, ox, oy, g.presentation); return; } // the Joka (kaiju-render.ts)
+          if (e.kind === "elderthorn") { drawElderthorn(ctx, e, s, now, ox, oy, g.presentation); return; } // the Elderthorn and its husk (elderthorn-render.ts)
           if (e.kind === "rendhorn") { drawRendhorn(ctx, e, s, now, ox, oy, g.presentation); return; } // the Rendhorn (rendhorn-render.ts)
           if (e.kind === "sidelong") { drawSidelong(ctx, e, s, now, ox, oy, g.presentation); return; } // the Sidelong, faint unless seen (sidelong-render.ts)
           if (e.kind === "belfry") { drawBelfry(ctx, e, s, now, ox, oy, g.presentation); return; } // the Wandering Belfry, its blocks back to front (belfry-render.ts)

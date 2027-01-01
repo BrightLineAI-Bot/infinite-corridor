@@ -40,7 +40,7 @@ const hold = (e, x, y) => { e.x = x; e.y = y; }; // pin the eye (its drift is it
 
 // ------------------------------------------------------------------------------------------------ the catalogue
 test('the catalogue: last world-beast row at chance 0, ring 8+, Aperture 7, home the high peaks, never passing or called by a lair; a unique pack entry; the hunt board can call it', () => {
-  assert.equal(WORLD_BEAST_IDS.filter((id) => !NEW_BEAST_KIN.includes(id) /* the new kin of POOL version 5 (2026-12-29) join after */ && id !== 'rendhorn' /* the Rendhorn (2026-12-31): listed after them, never a pool member */).at(-2), STORMWHEEL_ID); /* the fourth of the five world bosses of POOL version 4 (2026-12-28) */ assert.equal(WORLD_BEASTS.stormwheel, STORMWHEEL_PROFILE); assert.equal(STORMWHEEL_PROFILE.chance, 0); assert.equal(STORMWHEEL_PROFILE.minDepth, 8);
+  assert.equal(WORLD_BEAST_IDS.filter((id) => !NEW_BEAST_KIN.includes(id) /* the new kin of POOL version 5 (2026-12-29) join after */ && id !== 'rendhorn' /* the Rendhorn (2026-12-31): listed after them, never a pool member */ && id !== 'elderthorn' /* the Elderthorn (2027-01-01): POOL version 6, listed last */).at(-2), STORMWHEEL_ID); /* the fourth of the five world bosses of POOL version 4 (2026-12-28) */ assert.equal(WORLD_BEASTS.stormwheel, STORMWHEEL_PROFILE); assert.equal(STORMWHEEL_PROFILE.chance, 0); assert.equal(STORMWHEEL_PROFILE.minDepth, 8);
   assert.equal(BEAST_APERTURE.stormwheel, STORMWHEEL_APERTURE); assert.equal(STORMWHEEL_APERTURE, 7); assert.equal(STORMWHEEL_PROFILE.home, 'peaks'); assert.ok(BEAST_HOMES.peaks.section({ biome: 'mountains' }));
   assert.equal(STORMWHEEL_PROFILE.retreatMoves, 'through', 'it flies home over everything');
   assert.ok(PASSING.not.includes(STORMWHEEL_ID)); assert.ok(WAYMARK_GUIDES.lairSkip.includes(STORMWHEEL_ID)); assert.ok(PLACEMENT.bigBeasts.includes(STORMWHEEL_ID)); assert.ok(HUNTS.major.includes(STORMWHEEL_ID));
@@ -64,7 +64,7 @@ test('the pool at version 3 (pinned) claims exactly as before the Stormwheel joi
   assert.deepEqual(digest(3), { n: 1792, digest: 989589291 }, 'version 3: as tests/gnomon.test.ts recorded it');
 });
 test('version 4 (the world bosses, tests/world-bosses-pool.test.ts): the same sections are claimed; the Stormwheel met everywhere, several times as often on and near its home ground (the Snowpeak Range, the Shattered Coast and the open plains); every other claim keeps its beast (met boosts too)', () => {
-  const J = POOL_JOIN[STORMWHEEL_ID]; assert.equal(POOL.version, 5 /* POOL version 5: the new kin (2026-12-29); the world bosses joined at 4 */); assert.equal(J.from, 4); assert.equal(J.ground, STORMWHEEL_POOL); assert.ok(J.home > J.elsewhere && J.elsewhere > 0);
+  const J = POOL_JOIN[STORMWHEEL_ID]; assert.equal(POOL.version, 6 /* POOL version 6: the Elderthorn (2027-01-01) */ /* POOL version 5: the new kin (2026-12-29); the world bosses joined at 4 */); assert.equal(J.from, 4); assert.equal(J.ground, STORMWHEEL_POOL); assert.ok(J.home > J.elsewhere && J.elsewhere > 0);
   for (const met of [false, true]) { const r = joinedSweep('SW-SHARE', { met }), b = r.by[STORMWHEEL_ID]; assert.ok(r.same, 'the total is untouched'); assert.equal(r.moved, 0, 'every other claim keeps its beast');
     assert.ok(b.home > 5 && b.away > 5, `met at home (${b.home} of ${b.homeClaims} claims there) and elsewhere (${b.away} of ${b.awayClaims})`); assert.ok(b.home / b.homeClaims > 3 * b.away / b.awayClaims, 'several times as often at home'); }
   const s = opened('SW-SHARE'); for (let i = 0; i < 4000; i++) { const x = 10 + (i % 200), y = Math.floor(i / 200); assert.notEqual(poolClaim(s, x, y, () => true, undefined, 3), STORMWHEEL_ID, 'never on version 3'); }
@@ -77,7 +77,7 @@ test('a journey on version 2 or 3 moves to version 4 on load; its claims, retrea
   for (const v of [2, 3]) { const s: any = opened(`SW-MIG-${v}`); s.beastRotation = { v, sections: 500, lastMet: { voidWalker: 400 }, later: 'kept' };
     s.worldBeasts.voidWalker = { ...s.worldBeasts.voidWalker, active: { rx: 30, ry: 4, tries: 2, engagedAt: 850 }, cycle: 3, slain: 1 }; s.worldBeasts.belfry = { ...s.worldBeasts.belfry, cooldown: 7, slain: 2, cycle: 2 };
     delete s.worldBeasts[STORMWHEEL_ID]; const m: any = migrateSave(JSON.parse(JSON.stringify(s)));
-    assert.equal(m.beastRotation.v, 5 /* POOL version 5 (2026-12-29) */); assert.equal(m.beastRotation.sections, 500); assert.deepEqual(m.beastRotation.lastMet, { voidWalker: 400 }); assert.equal(m.beastRotation.later, 'kept');
+    assert.equal(m.beastRotation.v, 6 /* POOL version 6 (2027-01-01) */ /* POOL version 5 (2026-12-29) */); assert.equal(m.beastRotation.sections, 500); assert.deepEqual(m.beastRotation.lastMet, { voidWalker: 400 }); assert.equal(m.beastRotation.later, 'kept');
     for (const id of ['voidWalker', 'belfry']) for (const k of ['active', 'cycle', 'slain', 'cooldown']) assert.deepEqual(m.worldBeasts[id][k], s.worldBeasts[id][k], `${id}.${k}`);
     assert.ok(m.worldBeasts[STORMWHEEL_ID] && m.worldBeasts[STORMWHEEL_ID].active === null, 'its own record, empty'); }
 });
@@ -191,7 +191,7 @@ test('Eyewall: a dodge raises a calm ring for 2 s; through it a ranged blow is h
   assert.ok(full > 0 && Math.abs(cut / full - .5) < .05, `${cut} of ${full}`);
 });
 test('the save: additive at schema 14 (its hunt is save.worldBeasts.stormwheel; the Hailheart Shard a material; unknown fields kept); a fresh save on version 6', () => {
-  const f: any = freshSave(); assert.deepEqual(Object.keys(f.worldBeasts.stormwheel).sort(), ['active', 'cooldown', 'cycle', 'escaped', 'slain']); assert.equal(f.beastRotation.v, 5 /* POOL version 5 (2026-12-29) */ /* POOL version 4, the world bosses (2026-12-28) */);
+  const f: any = freshSave(); assert.deepEqual(Object.keys(f.worldBeasts.stormwheel).sort(), ['active', 'cooldown', 'cycle', 'escaped', 'slain']); assert.equal(f.beastRotation.v, 6 /* POOL version 6 (2027-01-01) */ /* POOL version 5 (2026-12-29) */ /* POOL version 4, the world bosses (2026-12-28) */);
   const m: any = migrateSave({ ...freshSave(), materials: { ...freshSave().materials, hailheartShard: 2 }, worldBeasts: { stormwheel: { cycle: 1, slain: 1, keepMe: 'x', active: { rx: 30, ry: 4, tries: 0 } } } });
   assert.equal(m.version, 14); assert.equal(m.worldBeasts.stormwheel.keepMe, 'x'); assert.equal(m.materials.hailheartShard, 2);
   const back: any = deserializeSave(serializeSave(m)); assert.equal(back.worldBeasts.stormwheel.slain, 1); assert.equal(back.materials.hailheartShard, 2);

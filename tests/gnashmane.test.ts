@@ -30,14 +30,14 @@ const sectionMap = () => ({ tiles: Array.from({ length: 1024 }, (_, i) => ({ x: 
 
 // ------------------------------------------------------------------------------------------------ the row and the pool
 test('the row: a full world beast (Sun Titan class), chance 0, Aperture 6, home a canyon, never passing, no lair or rite; a POOL_JOIN member from version 5; NEW_BEAST_KIN', () => {
-  const B = WORLD_BEASTS.gnashmane; assert.equal(WORLD_BEAST_IDS.filter((id) => id !== 'rendhorn' /* the Rendhorn (2026-12-31): listed after them, never a pool member */).at(-NEW_BEAST_KIN.filter((id) => WORLD_BEASTS[id]).length), WORLD_BEAST_IDS.find((id) => NEW_BEAST_KIN.includes(id)), 'the new kin listed last');
+  const B = WORLD_BEASTS.gnashmane; assert.equal(WORLD_BEAST_IDS.filter((id) => id !== 'rendhorn' /* the Rendhorn (2026-12-31): listed after them, never a pool member */ && id !== 'elderthorn' /* the Elderthorn (2027-01-01): POOL version 6, listed last */).at(-NEW_BEAST_KIN.filter((id) => WORLD_BEASTS[id]).length), WORLD_BEAST_IDS.find((id) => NEW_BEAST_KIN.includes(id)), 'the new kin listed last');
   assert.equal(B.kind, GNASH_KIND); assert.equal(B.name, 'Gnashmane'); assert.equal(B.chance, 0); assert.equal(B.home, 'canyon'); assert.equal(beastClaimChance('gnashmane', 40, 3), 0);
   for (const k of ['hitsToKill', 'hpPerLevel', 'damageShare', 'speed', 'attackGap', 'staggerResistance']) assert.equal(B[k], GNASH_PROFILE[k], k);
   assert.ok(B.hitsToKill >= 60 && B.hitsToKill <= WORLD_BEASTS.mountainTurtle.hitsToKill && B.damageShare <= WORLD_BEASTS.mountainTurtle.damageShare, 'below the Mountain Turtle');
   assert.equal(BEAST_APERTURE.gnashmane, 6); assert.ok(PASSING.not.includes('gnashmane')); assert.ok(PLACEMENT.bigBeasts.includes('gnashmane')); assert.ok(WAYMARK_GUIDES.lairSkip.includes('gnashmane')); assert.ok(RITE_ASCENT.beast.notV4.includes('gnashmane') && !RITE_ASCENT.beast.not.includes('gnashmane')); /* 2026-12-29 (edited deliberately): Gnashmane answers a rite begun from RITE_ASCENT.beast v5 (Tim); a v4 rite keeps it out */
   assert.deepEqual([...NEW_BEAST_KIN], ['lumenLynx', 'gnashmane', 'kaiju']);
-  const J = POOL_JOIN.gnashmane; assert.equal(POOL.version, 5); assert.equal(J.from, 5); assert.equal(J.ground, GNASH_POOL); assert.ok(J.home > J.elsewhere && J.elsewhere > 0);
-  assert.equal(freshSave().beastRotation.v, 5);
+  const J = POOL_JOIN.gnashmane; assert.equal(POOL.version, 6 /* POOL version 6: the Elderthorn (2027-01-01) */); assert.equal(J.from, 5); assert.equal(J.ground, GNASH_POOL); assert.ok(J.home > J.elsewhere && J.elsewhere > 0);
+  assert.equal(freshSave().beastRotation.v, 6 /* POOL version 6 (2027-01-01) */);
   const p = freshSave(); p.seed = 'GN-PASS'; ensureWorldBeasts(p); p.perception = { aperture: 1e6 };
   for (let i = 0; i < 600; i++) assert.notEqual(passingBeastFor(p, sectionMap(), 9 + i, 4, i)?.passingBeast, 'gnashmane');
   assert.ok(MONSTER_PACK.gnashmane.unique); assert.deepEqual(MONSTER_PACK.gnashmane.attacks, GNASH_MOVES); assert.ok(BOSS_POISE.gnashmane);
@@ -53,7 +53,7 @@ test('POOL version 4 (pinned) claims byte-identically to origin/main 254ae30015 
     assert.notEqual(was, 'gnashmane', 'never below version 5'); if (!a) continue; claims++; if (!NEW_BEAST_KIN.includes(a) /* the new kin of POOL version 5 each take sections by their own roll (the Joka too, tests/kaiju.test.ts) */) assert.equal(a, was);
     const h = poolJoinHome(s, 'gnashmane', x, y); if (h) homeSec++; else awaySec++; if (a === 'gnashmane') { if (h) home++; else away++; } }
   assert.ok(home > 3 && away > 3, `met at home ${home} and elsewhere ${away}`); assert.ok(home / homeSec > 2 * away / awaySec, 'more often at home');
-  for (const v of [3, 4]) { const m = migrateSave({ ...JSON.parse(JSON.stringify(freshSave())), beastRotation: { v, sections: 40, lastMet: { voidWalker: 30 } } }); assert.equal(m.beastRotation.v, 5); assert.deepEqual(m.beastRotation.lastMet, { voidWalker: 30 }); assert.ok(m.worldBeasts.gnashmane && m.worldBeasts.gnashmane.active === null); }
+  for (const v of [3, 4]) { const m = migrateSave({ ...JSON.parse(JSON.stringify(freshSave())), beastRotation: { v, sections: 40, lastMet: { voidWalker: 30 } } }); assert.equal(m.beastRotation.v, 6 /* POOL version 6 (2027-01-01) */); assert.deepEqual(m.beastRotation.lastMet, { voidWalker: 30 }); assert.ok(m.worldBeasts.gnashmane && m.worldBeasts.gnashmane.active === null); }
   assert.ok(poolEligible(s, 'gnashmane', 30, 4)); const low = freshSave(); low.perception = { aperture: 0 }; assert.equal(poolEligible(low, 'gnashmane', 30, 4), false);
 });
 
