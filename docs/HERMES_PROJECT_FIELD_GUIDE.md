@@ -8,6 +8,25 @@ Operator decision 2026-10-11: Test Bot makes all code changes through approved c
 
 
 
+## Release 1569 — Farthest-reach beasts and the Shatterstar
+
+**CODE:**
+- **Reach scaling (game.ts):**
+  - `reachRing(save, rx, ry)` is max(ring here, floor(quests.ts `farthest`)) plus the Immersion rings.
+  - `Game.reachBeasts()` rescales any `reachBeast` (the hunted Questing Beast or Rendhorn) once, by the ratio of `regionalScale`'s factors, keeping its wounds. It runs from `tickWorldBeasts` and `beginBeastShift`.
+  - `retuneImmersion` skips these beasts.
+- **Shift history:** each hunt records its `forms` at each shift (`beastShiftForms`).
+- **`rendhorn-call.ts`:**
+  - `REND_CALL` holds every number: answer 45–120 s, visit 60 s, cold 480 s, power .35 of her reference strike times the move share, and boss share .8 × the beast-health tier at her farthest ring.
+  - Save state is `save.rendCall {v, won, calls, answerAt, readyAt, visit}`, normalised by `ensureRendCall`. `consumables.shatterstar` is 1 once won.
+  - The ally is `game.rendAlly`: the Rendhorn's own runtime (`rendhornFrame`) in a world whose "player" is a proxy for his foe, with its blows routed through `rendCallBlow` and `miteFoeOk`.
+
+**BOUNDARY:**
+- The farthest reach comes only from `save.explored`. Beast tables are unchanged.
+- The ally is never in `game.enemies`, never harms her or her allies, and no world-beast roll sees him.
+- No answer in a dungeon, town, Rite, the Skylands, a scripted fight (`REND_CALL.scripted`), or against the Questing Beast or a hostile Rendhorn. In a town he only walks.
+- One visit at a time. Pools are fixed. Saves are additive.
+
 ## Release 1567 — Shift skip, kill-scene pacing, scenes held on background
 
 **CODE:**

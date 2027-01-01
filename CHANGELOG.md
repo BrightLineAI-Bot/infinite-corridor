@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- Release 1569.
+  - **Questing Beast and Rendhorn strength:** both now always meet you at the strength of the farthest place you have travelled from the Ember Refuge, never weaker.
+  - **Shatterstar:**
+    - **Earning it:** win a fight that runs Rendhorn → Questing Beast → Rendhorn.
+    - **Using it:** blow it in the open world ("The horn note cleaves the heavens."). Somewhere between 45 s and 2 minutes later the Rendhorn lands beside you ("Violence.") and fights with you for a minute, world bosses included, then flies off.
+    - **Where it doesn't work:** in dungeons, towns, Rites, scripted boss fights, or against the Questing Beast or the Rendhorn itself.
+    - **Towns:** if you walk into a town while he's with you, he comes along.
+
 - Release 1567.
   - **The Questing Beast / Rendhorn shift:** a single blow that takes more than half the beast's health carries it past the shift.
   - **Capture scenes at the kill** now play even with foes nearby. The once-per-dungeon and eight-section pacing still applies; only held-back MEMORY RECALLED scenes wait for a calm moment.
