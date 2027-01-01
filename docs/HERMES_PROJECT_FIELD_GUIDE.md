@@ -8,7 +8,7 @@ Operator decision 2026-10-11: Test Bot makes all code changes through approved c
 
 
 
-## Unreleased — Shared warnings, stage 2
+## Release 1569 — Shared warnings, stage 2
 
 Tim (2027-01-01): get everything on the shared warning system so monsters are consistent and reliable, keeping the game modular so each piece can be tested in its own module; and "we're not changing the way the monsters move to make them less powerful or slower": a warning changes no timing.
 
