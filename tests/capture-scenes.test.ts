@@ -193,7 +193,7 @@ function harness(save, { ready = true, reduced = false, extra = {} } = {}) {
   return { doc, log, frames, runner, flags, done };
 }
 
-test('the runner: waits for calm play and its delay, pauses under the scene, a tap skips it (seen), it ends by itself (seen), the background keeps it queued', () => {
+test('the runner: waits for calm play and its delay, pauses under the scene, a tap skips it (seen), it ends by itself (seen), the background holds it in place', () => {
   const s = save0(); stableMount(s, 'doomChaser'); stableMount(s, 'stalker');
   const H = harness(s, { ready: false, extra: { prepare: () => ({ step: () => true }) } }); // built at once: this test times the wait, not the build (see the build test)
   try {
@@ -210,13 +210,12 @@ test('the runner: waits for calm play and its delay, pauses under the scene, a t
     const t0 = performance.now(); while (performance.now() - t0 < CAPTURE_RUN.skipAfter + 20) { /* the skip guard is wall-clock */ }
     root.onclick(); assert.equal(H.runner.running, false, 'a tap skips it');
     assert.ok(captureSceneSeen(s, 'doomChaser')); assert.equal(H.doc.body.kids.length, 0); assert.equal(H.log[H.log.length - 1], 'resume');
-    // the next: sent to the background, it stops and stays queued
+    // the next: sent to the background, it holds in place (Tim, 2027-01-01: it was stopped and left queued before); a tap runs it on
     H.runner.frame(200000); H.runner.frame(200000 + CAPTURE_SCENE.delay * 1000 + 1); assert.equal(H.runner.playing, 'stalker');
     H.doc.hidden = true; H.doc.fire('visibilitychange'); H.doc.hidden = false;
-    assert.equal(H.runner.running, false); assert.ok(!captureSceneSeen(s, 'stalker')); assert.equal(nextCaptureScene(s), 'stalker');
+    assert.equal(H.runner.running, true); assert.equal(H.runner.held, true); assert.ok(!captureSceneSeen(s, 'stalker')); assert.equal(nextCaptureScene(s), 'stalker');
+    H.runner.root().onclick(); assert.equal(H.runner.held, false, 'a tap runs it on');
     // played to its end: the player's own clock finishes it
-    H.frames.length = 0; // the stopped player's last frame request: it would draw nothing
-    H.runner.frame(300000); H.runner.frame(300000 + CAPTURE_SCENE.delay * 1000 + 1); assert.equal(H.runner.playing, 'stalker');
     const total = sequenceStats(captureSequence('stalker')).total; let ms = 1000, guard = 0;
     while (H.frames.length && guard++ < 200) H.frames.shift()(ms += 250);
     assert.ok(ms - 1000 >= total * 1000, 'it ran its whole length');
@@ -476,4 +475,87 @@ test('build budget (Tim: "all scenes have to fit within that budget... no stutte
   }
   assert.deepEqual(over, [], `over the build budget (${ceiling} ms): a defect, not a polish note`);
   assert.match(src('docs/art-bible.md'), /Build budget:\*\* every scene's whole build fits inside the calm wait's painting budget/);
+});
+
+// ---------------------------------------------------------------- Tim, 2027-01-01: a scene at its own moment plays foes near or not;
+// only a held-back one (MEMORY RECALLED) waits for no hostile within SCENE_PACE.calmRadius.
+test('pacing at the kill: a scene at its own moment plays with a hostile 3 tiles away; a held-back scene still waits for calm', () => {
+  const { SCENE_PACE, captureRecalled } = rules;
+  const s = save0(); s.codex = { ...s.codex, kills: { gateRevenant: 4, hollowMarshal: 4 } };
+  const at = { place: { dungeon: 'dungeon:A' }, foeAt: 3 }; let asked = 0;
+  const H = harness(s, { extra: () => ({ prepare: () => ({ step: () => true }), place: () => at.place, foesNear: (r) => { asked++; return at.foeAt <= r; } }) });
+  let t = 0; const until = (ms) => { const end = t + ms; while (!H.runner.running && t < end) { t += 100; H.runner.frame(t); } return H.runner.playing; };
+  try {
+    H.runner.frame(t); s.codex.kills.gateRevenant = 5; s.codex.kills.hollowMarshal = 5;
+    assert.ok(at.foeAt < SCENE_PACE.calmRadius);
+    assert.equal(until(4000), 'gateRevenant', 'at its own moment, a foe 3 tiles off: it plays'); assert.equal(asked, 0, 'no foe check for it');
+    assert.ok(H.log.includes('pause'), 'the world paused under it'); assert.equal(H.runner.frame(t + 100), true, 'nothing else runs'); H.runner.skip();
+    assert.equal(until(4000), null); assert.ok(captureRecalled(s, 'hollowMarshal'), 'the second is held back');
+    for (let i = 0; i < 8; i++) { at.place = { section: `${i},0` }; until(1000); }
+    assert.equal(until(5000), null, 'held back, a foe 3 tiles off: it waits'); assert.ok(asked > 0);
+    at.foeAt = 20; assert.equal(until(5000), 'hollowMarshal', 'calm: it plays'); H.runner.skip();
+  } finally { H.done(); }
+});
+
+// ---------------------------------------------------------------- Tim, 2027-01-01: sent to the background mid-scene, as console games do
+const pump = (H, ms, n) => { for (let i = 0; i < n && H.frames.length; i++) H.frames.shift()(ms.t += 100); };
+const hide = (H) => { H.doc.hidden = true; H.doc.fire('visibilitychange'); };
+const show = (H) => { H.doc.hidden = false; H.doc.fire('visibilitychange'); };
+const wall = (ms) => { const t0 = performance.now(); while (performance.now() - t0 < ms) { /* the skip guard is wall-clock */ } };
+
+test('the background mid-scene: held in place (its clock stops, the world stays paused); back, "Tap to continue"; a tap runs it on from the same frame; skip still works', () => {
+  const s = save0(); stableMount(s, 'stalker');
+  const H = harness(s, { extra: { prepare: () => ({ step: () => true }) } });
+  try {
+    H.runner.frame(0); H.runner.frame(CAPTURE_SCENE.delay * 1000 + 1); assert.equal(H.runner.playing, 'stalker');
+    const ms = { t: 1000 }; pump(H, ms, 12); const at = H.runner.time; assert.ok(at > .5, `it has played (${at} s)`);
+    const root = H.runner.root(), hint = root.kids[1], log0 = H.log.length;
+    hide(H); assert.ok(H.runner.running && H.runner.held, 'held, not ended'); assert.equal(hint.textContent, CAPTURE_RUN.held);
+    pump(H, ms, 50); ms.t += 60000; assert.equal(H.runner.time, at, 'its clock does not run while held'); assert.equal(H.frames.length, 0, 'nothing scheduled while held');
+    assert.equal(H.runner.frame(999999), true, 'the game does nothing else: the world stays paused'); assert.ok(!H.log.slice(log0).includes('resume'), 'never resumed while held');
+    show(H); assert.ok(H.runner.held, 'back in the app: still held until a tap'); assert.equal(hint.textContent, 'Tap to continue'); assert.ok(!captureSceneSeen(s, 'stalker'));
+    root.onclick(); assert.ok(H.runner.running && !H.runner.held, 'a tap runs it on (and never skips it)'); assert.equal(hint.textContent, CAPTURE_RUN.hint);
+    pump(H, ms, 1); assert.ok(Math.abs(H.runner.time - at) < .11, `from the same frame (${at} -> ${H.runner.time})`);
+    pump(H, ms, 3); assert.ok(H.runner.time > at, 'and on');
+    // held again, then skipped after its continue
+    hide(H); show(H); root.onclick(); root.onclick(); assert.ok(H.runner.running, 'a tap right after the continue is too soon to skip');
+    wall(CAPTURE_RUN.skipAfter + 20); root.onclick(); assert.equal(H.runner.running, false, 'a tap skips it'); assert.ok(captureSceneSeen(s, 'stalker'));
+    assert.equal(H.log[H.log.length - 1], 'resume', 'the game resumes as after any scene'); assert.equal(H.doc.body.kids.length, 0);
+    assert.equal((H.doc.listeners.visibilitychange || []).length, 0, 'its listener gone');
+  } finally { H.done(); }
+});
+
+test('killed mid-scene (the page unloaded, held or not): never marked seen, still queued; after the reload it plays again, whole', () => {
+  const s = save0(); stableMount(s, 'crimsonTyrant');
+  const H = harness(s, { extra: { prepare: () => ({ step: () => true }) } });
+  try {
+    H.runner.frame(0); H.runner.frame(CAPTURE_SCENE.delay * 1000 + 1); assert.equal(H.runner.playing, 'crimsonTyrant'); hide(H);
+    const saved = roundTrip(s); assert.deepEqual(saved.captureScenes.queue, ['crimsonTyrant']); assert.ok(!saved.captureScenes.seen.includes('crimsonTyrant'));
+    const H2 = harness(saved, { extra: { prepare: () => ({ step: () => true }) } });
+    try { H2.runner.frame(0); H2.runner.frame(CAPTURE_SCENE.delay * 1000 + 1); assert.equal(H2.runner.playing, 'crimsonTyrant', 'it plays again'); assert.ok(H2.runner.time === 0 || H2.runner.time < .2, 'from its start');
+      H2.runner.skip(); assert.ok(captureSceneSeen(saved, 'crimsonTyrant')); } finally { H2.done(); }
+  } finally { H.done(); }
+});
+
+test('a scene whose start throws leaves no overlay: the game resumes, the scene stays queued and unseen (behind the others), never retried this session', () => {
+  const s = save0(); stableMount(s, 'stalker'); stableMount(s, 'doomChaser'); sweepCaptureScenes(s); s.captureScenes.queue = ['stalker', 'doomChaser'];
+  const H = harness(s, { extra: { prepare: () => ({ step: () => true }) } }); const warn = console.warn; console.warn = () => {};
+  const make = H.doc.createElement; let broken = true;
+  H.doc.createElement = (tag) => { const e = make(tag); if (tag === 'canvas' && broken) e.getContext = () => { throw new Error('no canvas'); }; return e; };
+  try {
+    H.runner.frame(0); assert.equal(H.runner.frame(CAPTURE_SCENE.delay * 1000 + 1), false, 'it could not start');
+    assert.equal(H.runner.running, false); assert.equal(H.doc.body.kids.length, 0, 'no stuck overlay'); assert.equal((H.doc.listeners.visibilitychange || []).length, 0);
+    assert.deepEqual(H.log.slice(-3), ['pause', 'persist', 'resume'], 'paused, then resumed'); assert.ok(!captureSceneSeen(s, 'stalker'));
+    assert.deepEqual(s.captureScenes.queue, ['doomChaser', 'stalker'], 'kept, behind the others');
+    broken = false; H.runner.frame(20000); H.runner.frame(20000 + CAPTURE_SCENE.delay * 1000 + 1); assert.equal(H.runner.playing, 'doomChaser', 'the next plays'); H.runner.skip();
+    const n = H.log.filter((l) => l === 'pause').length; for (let t = 40000; t < 60000; t += 500) H.runner.frame(t);
+    assert.equal(H.log.filter((l) => l === 'pause').length, n, 'the broken one is not retried this session'); assert.deepEqual(s.captureScenes.queue, ['stalker']);
+  } finally { console.warn = warn; H.done(); }
+});
+
+test('main.ts: back from the background over a held scene (a capture scene or the Throne) opens no pause menu', () => {
+  const main = src('src/main.ts'), vis = main.slice(main.indexOf('document.addEventListener("visibilitychange", () => {'));
+  assert.match(vis, /backgroundMusic\.onVisible\(\);\n    if \(captureScenes\.running \|\| throneRun\) return;[^\n]*\n    if \(game\.paused && !pausePanel\.open && !glimpseRun\) pausePanel\.showModal\(\);/);
+  const fn = main.slice(main.indexOf('function playThrone()'), main.indexOf('// Release 791'));
+  assert.match(fn, /holdSceneOnHide\(document,hint,\(\)=>player/); assert.match(fn, /hold\.release\(\)/); assert.match(fn, /if\(hold\.tap\(\)\)return;skipTap\(\)/);
 });

@@ -906,7 +906,8 @@ export function throneStep(t, reduced) { return reduced ? `k${throneShotAt(t)}` 
 export function playThroneScene(canvas, { reducedMotion = false, onEnd = () => {}, raf = null } = {}) {
   const g = canvas.getContext("2d"), img = g.createImageData(W, H), off = typeof OffscreenCanvas !== "undefined" ? new OffscreenCanvas(W, H) : Object.assign(document.createElement("canvas"), { width: W, height: H }), og = off.getContext("2d");
   const rf = raf || (typeof requestAnimationFrame === "function" ? requestAnimationFrame : (fn) => setTimeout(() => fn(Date.now()), 16)), caf = raf ? () => {} : typeof cancelAnimationFrame === "function" ? cancelAnimationFrame : clearTimeout;
-  let t0 = null, last = null, done = false, id = 0, now = 0;
+  let t0 = null, last = null, done = false, id = 0, now = 0, held = false, from = 0;
+  let tickFn = null; const arm = () => { const mine = (ms) => { if (tickFn === mine) tick(ms); }; tickFn = mine; return mine; }; // one a run of the clock: a frame a pause could not cancel does nothing
   const finish = () => { if (done) return; done = true; caf(id); throneRelease(); onEnd(); };
   function draw() {
     renderThrone(now, img, { reducedMotion }); og.putImageData(img, 0, 0);
@@ -914,17 +915,20 @@ export function playThroneScene(canvas, { reducedMotion = false, onEnd = () => {
     g.imageSmoothingEnabled = false; g.fillStyle = "#000"; g.fillRect(0, 0, Wc, Hc); g.drawImage(off, Math.floor((Wc - dw) / 2), Math.floor((Hc - dh) / 2), dw, dh);
   }
   function tick(ms) {
-    if (done) return; if (t0 === null) t0 = ms;
+    if (done || held) return; if (t0 === null) t0 = ms - from * 1000;
     // the first shot needs only the fall's painting: everything else builds in slices while it plays (the clock waits if not ready)
     const built = throneBuildStep();
     let tt = (ms - t0) / 1000; if (!built && tt > THRONE_SCENE.shots[0].d - .05) { t0 = ms - (THRONE_SCENE.shots[0].d - .05) * 1000; tt = THRONE_SCENE.shots[0].d - .05; }
     if (tt >= THRONE_TOTAL) { finish(); return; }
     now = tt; const step = throneStep(tt, reducedMotion);
     if (step !== last && (built || throneShotAt(tt) === 0) && (built || STATE.way)) { last = step; draw(); }
-    id = rf(tick);
+    id = rf(tickFn);
   }
-  id = rf(tick);
-  return { stop() { if (done) return; done = true; caf(id); throneRelease(); }, skip: finish, get time() { return now; } };
+  id = rf(arm());
+  // pause()/resume(): held in place when the app goes to the background (main.ts playThrone, capture-scene-run.ts holdSceneOnHide):
+  // its clock stops on the frame on screen and runs on from it.
+  return { stop() { if (done) return; done = true; caf(id); throneRelease(); }, skip: finish, get time() { return now; },
+    pause() { if (done || held) return; held = true; caf(id); tickFn = null; }, resume() { if (done || !held) return; held = false; from = now; t0 = null; id = rf(arm()); }, get paused() { return held; } };
 }
 // The painter's parts, for tests and tuning.
 export const THRONE_INTERNALS = f({ state: () => STATE, palette32: PAL32, field: freeField, camera, paintSwordsman: (F, C, s, wind) => run(paintSwordsman(F, C, s, wind)), paintWayfarer, paintThrone: (F, C, seed) => run(paintThrone(F, C, seed)), poseAt, materials: MAT.length - 1 });
