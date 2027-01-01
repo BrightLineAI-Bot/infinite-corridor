@@ -14,7 +14,7 @@
 // e.lemurLent { to, part }, e.lemurBorrowed { from, part, caught, left, look }, e.lemurLimbFly (its own limbs in the air: { on, part,
 // kind, fx, fy, tx, ty, t, total, arc, to }), e.lemurAmmo ("", "fruit", "water") and e.lemurAmmoN, e.lemurState, e.lemurClimb, e.lemurFx.
 import { hashSeed } from "./random.ts";
-import { BEAST_TELL_KINDS, ensureTells, layTell, tickTells, clearTells, beastWindup } from "./beast-tells.ts";
+import { BEAST_TELL_KINDS, ensureTells, layTell, tickTells, clearTells } from "./beast-tells.ts";
 import { LEMUR, LEMUR_ATTACKS, LEMUR_POWER, LEMUR_KIND, isLemur } from "./lemurs.ts";
 import { calmedFoe } from "./ankylo-calm.ts";
 import { unharmablePerson } from "./townsfolk.ts";
@@ -667,8 +667,6 @@ export const LEMUR_START = {
   lemurToss(e, s, w) { const d = s.data, to = byId(w, e.lemurTossTo); s.windupTotal = s.t; d.to = e.lemurTossTo; d.part = e.lemurTossPart || "arms"; e.lemurTosses = (Number(e.lemurTosses) || 0) + 1;
     if (to) { lemurFace(e, to.x - e.x, to.y - e.y); mark(e, "toss", { x: e.x, y: e.y, x2: to.x, y2: to.y, total: 0 }); } pose(e, d.part === "arms" ? "shrug" : "detach", 0); s.tele = null; },
 };
-// Every move's wind-up is held to the world-beast floor (beast-tells.ts beastWindup) before it starts (its pace already in s.t).
-for (const [id, start] of Object.entries(LEMUR_START)) LEMUR_START[id] = (e, s, w, a) => { s.t = beastWindup(s.t); return start(e, s, w, a); };
 // Every move it starts itself counts toward the troupe's wind-ups this frame (LEMUR.troupe.maxWindups), so two never become three.
 for (const [id, start] of Object.entries(LEMUR_START)) if (!A_(id).scheduled) LEMUR_START[id] = (e, s, w, a) => { const b = boardOf(e); if (b) b.windups++; return start(e, s, w, a); };
 export const LEMUR_RUN = {

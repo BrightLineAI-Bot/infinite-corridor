@@ -1,4 +1,4 @@
-// Beast tells, stage 2 (2027-01-01): the five remaining world beasts' fixed leads at the floor and their warnings shaped as their blows;
+// Beast tells, stage 2 (2027-01-01): the five remaining world beasts' warnings shaped as their blows, their timing untouched;
 // every ordinary monster's and pack boss's ground warning read as a tell (tells-minor.ts) and drawn by the one path (beast-tells-draw.ts),
 // the legacy melee wind-ups and the shot lanes in the same palette and progress rule; the modules' boundaries; old saves. (The floor in
 // every move, the tell-is-the-hit fights and the pool saves of all fourteen beasts: tests/beast-tells.test.ts.)
@@ -9,7 +9,7 @@ import { arena, beast, run } from './pachy-harness.ts';
 import { BEAST_TELLS, BEAST_TELL_KINDS, TELL_SEV, tellCovers, isTellPool, freshTell } from '../src/beast-tells.ts';
 import { drawTell, drawWarnAt, shotLanePaint, shotLanePaints, SHOT_BANDS } from '../src/beast-tells-draw.ts';
 import { teleTells, legacyTell, minorTell, MINOR_TELE_TYPES, MINOR_TELLS } from '../src/tells-minor.ts';
-import { DANGER, FORCE_CUE, resetPackRuntime } from '../src/monster-pack.ts';
+import { DANGER, FORCE_CUE, resetPackRuntime, ATTACK_MODULES } from '../src/monster-pack.ts';
 import { drawPackTelegraphs } from '../src/monster-render.ts';
 import { SHOT_LANE_LOOK } from '../src/renderer.ts';
 import { LYNX } from '../src/lumen-lynx.ts';
@@ -19,7 +19,6 @@ import { SKY_WHALE } from '../src/sky-whale.ts';
 import { OCTO } from '../src/great-octopus.ts';
 import { bruRadius } from '../src/bruiser-moves.ts';
 
-const F = BEAST_TELLS.floor;
 function recCtx() { const ops: any[] = []; return { ops, ctx: new Proxy({ globalAlpha: 1 } as any, { get: (o, k) => (k in o ? o[k] : typeof k === 'string' ? (...a) => { ops.push([k, ...a]); } : undefined), set: (o, k, v) => { o[k] = v; ops.push(['set', k, v]); return true; } }) }; }
 const fills = (R) => R.ops.filter((o) => o[0] === 'set' && o[1] === 'fillStyle').map((o) => o[2]);
 const strokes = (R) => R.ops.filter((o) => o[0] === 'set' && o[1] === 'strokeStyle').map((o) => o[2]);
@@ -41,13 +40,13 @@ test('the rows: five more beasts and the pack; every kind a known shape and seve
   assert.ok(BEAST_TELLS.minorLine < 1, 'a minor edge is thinner');
 });
 
-// ------------------------------------------------------------------------------------------------ the fixed leads raised to the floor
-test('the floor in the data: every fixed lead of the five at least the floor (the raised ones at it)', () => {
-  const leads = { afterRake: LYNX.after.warn, burrowRake: LYNX.burrow.rake, burrowWarn: LYNX.burrow.warn, starfall: LYNX.burrow.fall, volleyFlash: LEMUR.tailVolley.flash, volleyGap: LEMUR.tailVolley.gap,
-    rocketAim: BRUISER_EMPOWERED.rocket.aim, rocketCut: BRUISER_EMPOWERED.slash.telegraph, coreThrow: BRUISER_EMPOWERED.ball.aim, lodestoneHold: BRUISER.lodestone.hold, nade: BRUISER.grenade.flight + BRUISER.grenade.fuse,
-    retell: SKY_WHALE.guns.retell, bombFall: SKY_WHALE.bombRun.fall, hatch: OCTO.hatch.fall };
-  for (const [k, v] of Object.entries(leads)) assert.ok(v >= F - 1e-9, `${k}: ${v}`);
-  for (const v of [LYNX.after.warn, LYNX.burrow.rake, LEMUR.tailVolley.flash, LEMUR.tailVolley.gap, BRUISER_EMPOWERED.rocket.aim, BRUISER_EMPOWERED.slash.telegraph, BRUISER_EMPOWERED.ball.aim]) assert.equal(v, F);
+// ------------------------------------------------------------------------------------------------ the timing is the data's
+test('the timing: no fixed lead or wind-up of the five changed by their tells (their values before stage 2)', () => {
+  assert.equal(LYNX.after.warn, .42); assert.equal(LYNX.burrow.rake, .45); assert.equal(LEMUR.tailVolley.flash, .3); assert.equal(LEMUR.tailVolley.gap, .38);
+  assert.equal(BRUISER_EMPOWERED.rocket.aim, .28); assert.equal(BRUISER_EMPOWERED.slash.telegraph, .32); assert.equal(BRUISER_EMPOWERED.ball.aim, .4); assert.equal(ATTACK_MODULES.bruRocket.active, 2.6);
+  const before = { lnxRake: .5, lnxPounce: .6, lemurSlap: .5, lemurFruit: .55, lemurSpray: .55, lemurLeaves: .6, lemurSnowball: .6, lemurLimbThrow: .6, octoRise: .5, bruFire: .55, bruSlash: .55, bruLunge: .6, bruRake: .5, bruPierce: .6 };
+  for (const [id, v] of Object.entries(before)) assert.equal(ATTACK_MODULES[id].windup, v, id);
+  assert.equal('floor' in BEAST_TELLS, false);
 });
 
 // ------------------------------------------------------------------------------------------------ the minor tells: a pack telegraph read as tells

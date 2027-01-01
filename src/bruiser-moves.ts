@@ -10,13 +10,13 @@
 // Its warnings are beast tells (beast-tells.ts, stage 2): its blades' arcs, lanes and circles are its pack telegraph (s.tele, drawn as
 // tells by tells-minor.ts; a body's rush or a piston's reach a `capsule` as wide as its hit), each round's line of fire, a grenade's
 // landing, the Arc Link's lines, the Grave Quake's rings, the empowered rocket bursts and charged core tells in e.bruFx.marks
-// (BEAST_TELL_KINDS.bruiser); no wind-up or fixed lead is shorter than the world-beast floor (beastWindup, BEAST_TELLS.floor).
+// (BEAST_TELL_KINDS.bruiser). Its timing is its own data's (no floor: Tim, 2027-01-01).
 //
 // The pose contract the art reads (bruiser-rig.ts; never timing): e.bruPose (the move's pose or null), e.bruK (0 .. 1 through it),
 // e.bruHeading { x, y }, e.bruWalk (tiles walked), e.bruAim (0 .. 1: its gun raised), e.bruAir (tiles up: the cleave's leap),
 // e.bruHolding, e.bruLift (0 .. 1: the Wayfarer lifted), e.bruFx (pools; its clock drives the lights).
 import { hashSeed } from "./random.ts";
-import { BEAST_TELL_KINDS, ensureTells, layTell, tickTells, clearTells, beastWindup } from "./beast-tells.ts";
+import { BEAST_TELL_KINDS, ensureTells, layTell, tickTells, clearTells } from "./beast-tells.ts";
 import { BRUISER, BRUISERS, BRUISER_ATTACKS, BRUISER_GRABS, BRUISER_EMPOWERED, TURRET_KIND, TURRET_MOVES, isBruiser, isBruiserTurret, tuneTurret } from "./bruisers.ts";
 import { boardOf, squadFrame, squadAllows, squadGapScale, grenadeSpot, allyInLine, roleOf } from "./bruiser-squad.ts";
 
@@ -193,9 +193,7 @@ function aimLines(e, s) { const G = BRUISER.guns[BRUISERS[e.kind]?.gun || "rifle
 function muzzle(e, out) { const h = bruHeading(e), r = bruRadius(e) + .25; out.x = e.x + h.x * r - h.y * .18; out.y = e.y + h.y * r + h.x * .18; return out; }
 const MZ = { x: 0, y: 0 };
 function fireRound(e, w, a, G, dmg, src) { const F = bruPools(e), q = take(F.shots); if (!q) return; muzzle(e, MZ); Object.assign(q, { on: true, x: MZ.x, y: MZ.y, vx: Math.cos(a) * G.speed, vy: Math.sin(a) * G.speed, r: G.r, life: G.life, dmg, src }); bruBurst(e, MZ.x, MZ.y, .2, 1, .15); }
-// Every move's wind-up is held to the world-beast floor (beast-tells.ts beastWindup) before it starts (its pace already in s.t).
-const floored = (table) => { for (const id of Object.keys(table)) { const f = table[id]; table[id] = (e, s, w, a) => { s.t = beastWindup(s.t); return f(e, s, w, a); }; } return table; };
-export const BRUISER_START = floored({
+export const BRUISER_START = {
   bruFire(e, s, w) { const G = aimLines(e, s), d = s.data; s.windupTotal = s.t; d.n = 0; d.k = 0; bruFace(e, d.aim.x, d.aim.y);
     for (let i = 0; i < d.lines; i++) { const a = d.a0 + G.spread * i; bruHazard(e, "lane", e.x, e.y, { ax: Math.cos(a), ay: Math.sin(a), len: G.speed * G.life * .8, w: BRUISER.shotLane, warn: s.t, life: G.gap * G.rounds + .2, src: "bruFire" }); fireTell(e, w, "fire", a, G, s.t, "bruFire"); }
     pose(e, "aim", 0); },
@@ -234,7 +232,8 @@ export const BRUISER_START = floored({
   bruOrb(e, s) { s.windupTotal = s.t; const B = empState(e).ball; B.stage = "charge"; B.t = 0; B.held = 0; pose(e, "aim", 0); },
   // the sentry's
   bruTurretBurst(e, s, w) { const d = s.data, T = BRUISER.turret; bruFace(e, d.aim.x, d.aim.y); s.windupTotal = s.t; d.n = 0; d.k = 0; bruHazard(e, "lane", e.x, e.y, { ax: d.aim.x, ay: d.aim.y, len: T.range, w: BRUISER.shotLane, warn: s.t, life: T.gap * T.rounds + .2, src: "bruTurretBurst" }); fireTell(e, w, "fire", Math.atan2(d.aim.y, d.aim.x), { speed: T.speed, r: T.r, life: T.roundLife }, s.t, "bruTurretBurst"); pose(e, "aim", 0); },
-});
+};
+
 const wind = (e, s, name) => { const tot = s.windupTotal || 1; pose(e, name, 1 - Math.max(0, s.t) / tot); };
 const strikeK = (e, s, name, total) => pose(e, name, 1 - Math.max(0, s.t) / (total || 1));
 function simpleEnd(e, s, id) { if (s.phase === "active") { if (s.t <= 0) { pose(e, null, 0); toPhase(s, "recover", A_(id).recover); } return true; } if (s.phase === "recover") { if (s.t <= 0) pose(e, null, 0); return true; } return false; }

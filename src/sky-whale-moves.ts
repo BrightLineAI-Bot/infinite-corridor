@@ -6,7 +6,7 @@
 //
 // Its warnings are beast tells (beast-tells.ts, stage 2: BEAST_TELL_KINDS.skyWhale; e.whaleFx.marks is its tell pool, each tell's `src`
 // the move it belongs to): the strafe's capsule as wide as its rounds land, the swoop's as wide as its belly strikes, every ring the
-// blast it warns of; no wind-up is shorter than the world-beast floor (beastWindup).
+// blast it warns of. Its timing is its own data's (no floor: Tim, 2027-01-01).
 //
 // Bounded for the phone: its pools are made once on the whale (e.whaleFx, SKY_WHALE_CAPS: marks, rounds, rockets, bombs, bursts and
 // clouds); a move's working record (e.whaleRun.d) is made once and reused; nothing is allocated per frame. Every choice is hashed from
@@ -23,7 +23,7 @@
 // ally (e.whaleAllyOf: never struck by the whale), the bay's release (startHatch: w.whaleRelease is called at the release beat) and a
 // call answered (startCall).
 import { hashSeed } from "./random.ts";
-import { ensureTells, layTell, beastWindup } from "./beast-tells.ts";
+import { ensureTells, layTell } from "./beast-tells.ts";
 import { SKY_WHALE, SKY_WHALE_ATTACKS, SKY_WHALE_POWER, SKY_WHALE_CAPS, SKY_WHALE_WEIGHTS, SKY_WHALE_MOVES, isSkyWhale } from "./sky-whale.ts";
 
 const TAU = Math.PI * 2;
@@ -207,7 +207,7 @@ function pickMove(e, r, w, T, lowOnly) {
   startMove(e, r, w, T, id); return true;
 }
 function startMove(e, r, w, T, id) {
-  const a = A_(id), win = beastWindup(a.windup); r.move = id; if (id === "whaleSwoop") r.high = 0; else if (r.state === "cruise") r.high = (r.high || 0) + 1; r.phase = "windup"; r.mt = win; r.total = win; r.seq++; r.last = id; // never under the world-beast floor (beast-tells.ts)
+  const a = A_(id), win = a.windup; r.move = id; if (id === "whaleSwoop") r.high = 0; else if (r.state === "cruise") r.high = (r.high || 0) + 1; r.phase = "windup"; r.mt = win; r.total = win; r.seq++; r.last = id;
   const d = r.d; d.n = 0; d.k = 0; d.fired = 0; d.hit = false; d.ring = -1; d.ring2 = -1; d.lock = -1; d.t0 = 0; d.gun = 0;
   START[id](e, r, w, T, d);
 }

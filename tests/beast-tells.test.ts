@@ -1,15 +1,15 @@
 // Beast tells (beast-tells.ts, 2026-12-31, stage 1): the one warning system for world-beast attacks. The contract's data and pool; the
-// covering geometry; the one drawing path (both views read it: Close View captures the ground pass); the wind-up floor in every move of
+// covering geometry; the one drawing path (both views read it: Close View captures the ground pass); each move's own timing in every move of
 // the eight stage-1 beasts (the Unfolder, the Wandering Belfry, the Gnomon, the Lodestar Keel, the Errata, the Stormwheel, the Sidelong,
 // the Joka); every tell drawn exactly where its blow lands (headless fights: just inside the tell the blow lands, just outside it
 // misses); old saved pools resume; nothing random.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { arena, beast, run } from './pachy-harness.ts';
-import { BEAST_TELLS, BEAST_TELL_KINDS, TELL_SHAPES, TELL_SEV, freshTell, tellPool, isTellPool, ensureTells, layTell, tickTells, clearTells, tellProgress, beastWindup, tellCovers } from '../src/beast-tells.ts';
+import { BEAST_TELLS, BEAST_TELL_KINDS, TELL_SHAPES, TELL_SEV, freshTell, tellPool, isTellPool, ensureTells, layTell, tickTells, clearTells, tellProgress, tellCovers } from '../src/beast-tells.ts';
 import { drawBeastTells } from '../src/beast-tells-draw.ts'; // (stage 2: the drawing path is its own module)
 import { tuneDungeonThreat } from '../src/enemy-patterns.ts';
-import { DANGER, FORCE_CUE, resetPackRuntime } from '../src/monster-pack.ts';
+import { DANGER, FORCE_CUE, resetPackRuntime, ATTACK_MODULES } from '../src/monster-pack.ts';
 import { UNFOLDER, UNFOLDER_ATTACKS, UNFOLDER_CAPS, UNFOLDER_MOVES, UNFOLDER_KIND } from '../src/unfolder.ts';
 import { BELFRY, BELFRY_CAPS, BELFRY_MOVES, BELFRY_KIND } from '../src/belfry.ts';
 import { GNOMON, GNOMON_CAPS, GNOMON_MOVES, GNOMON_KIND, HOUR_STRIKES, UMBRA } from '../src/gnomon.ts';
@@ -46,7 +46,6 @@ import { drawBruiserGround } from '../src/bruiser-render.ts';
 import { drawPackTelegraphs } from '../src/monster-render.ts';
 import { teleTells, minorTell } from '../src/tells-minor.ts';
 
-const F = BEAST_TELLS.floor;
 // the eight: their kind, moves, run record, effects record, pool table row, caps and ground drawing
 const BEASTS = [
   { id: 'unfolder', kind: UNFOLDER_KIND, moves: UNFOLDER_MOVES, run: 'unfRun', fx: 'unfFx', caps: UNFOLDER_CAPS, ground: drawUnfolderGround },
@@ -82,10 +81,9 @@ function recCtx(strict = true) { const ops: any[] = []; const ok = strict ? /^(s
     set: (o, k, v) => { o[k] = v; ops.push(['set', k, v]); return true; } }) }; }
 
 // ------------------------------------------------------------------------------------------------ the contract's data
-test('the contract: one frozen table; the floor is the ordinary monsters\' (tuneDungeonThreat); the damage pink is the game\'s DANGER, a pull the FORCE_CUE; every kind a known shape and severity', () => {
+test('the contract: one frozen table; no timing of its own (no floor); the damage pink is the game\'s DANGER, a pull the FORCE_CUE; every kind a known shape and severity', () => {
   assert.ok(Object.isFrozen(BEAST_TELLS) && Object.isFrozen(BEAST_TELLS.style) && Object.isFrozen(BEAST_TELL_KINDS));
-  const dummy: any = { damage: 10, maxHp: 10 }; tuneDungeonThreat(dummy); assert.equal(dummy.minimumAttackWindup, F, 'the floor: an ordinary dungeon threat\'s minimum wind-up');
-  assert.equal(F, .62);
+  assert.equal('floor' in BEAST_TELLS, false, 'no floor (Tim, 2027-01-01): a tell changes no timing');
   for (const sev of ['blow', 'heavy']) { assert.equal(BEAST_TELLS.style.blow.fill, DANGER.fill); assert.equal(BEAST_TELLS.style.blow.strong, DANGER.fillStrong); assert.equal(BEAST_TELLS.style.blow.edge, DANGER.edge); assert.ok(BEAST_TELLS.style[sev].fill.startsWith('rgba(255,80,190,')); }
   assert.equal(BEAST_TELLS.style.force.edge, FORCE_CUE.edge, 'a pull or push: the game\'s pale force cue');
   for (const sev of TELL_SEV) assert.ok(BEAST_TELLS.style[sev], sev);
@@ -107,7 +105,6 @@ test('the pool: made once, a stale or resized pool made again empty; lay, age, c
   const small = tellPool(2); assert.ok(layTell(small, 'belfry', 'toll', 0, 0, { warn: 1 }) >= 0 && layTell(small, 'belfry', 'toll', 0, 0, { warn: 1 }) >= 0); assert.equal(layTell(small, 'belfry', 'toll', 0, 0, { warn: 1 }), -1, 'full: not laid');
   const kj = tellPool(2); layTell(kj, 'kaiju', 'ring', 0, 0, { warn: 1 }); tickTells(kj, 'kaiju', .5); layTell(kj, 'kaiju', 'ring', 1, 0, { warn: 1 }); assert.equal(layTell(kj, 'kaiju', 'zap', 2, 0, { warn: 1 }), 0, 'the Joka reuses its oldest');
   assert.throws(() => layTell(made, 'unfolder', 'nonsense', 0, 0, {}));
-  assert.equal(beastWindup(.3), F); assert.equal(beastWindup(1.4), 1.4, 'never shortens');
 });
 
 test('the shapes: each covers exactly its geometry (circle, ring, band, lane, capsule with its clip, sector with an inner edge, cells)', () => {
@@ -137,26 +134,25 @@ test('one drawing path: every shape and severity drawn with only the plain canva
   const z = recCtx(); assert.equal(drawBeastTells(z.ctx, tellPool(4), 'kaiju', 32, 0), 0); assert.equal(z.ops.length, 0);
 });
 
-// ------------------------------------------------------------------------------------------------ the floor, in every move
-// Each move of each beast alone, headless (a bare world: its pacing 1, the hardest case), its wind-up read as it starts; every tell it
-// lays carries a lead (its total) of at least the floor, but a travelling ring's own live band (the Gnomon's Toll: warn 0, the wave).
-const LIVE = new Set(['gnomon:toll', 'gnomon:hole', 'lemur:roll']); // the Toll's running wave; Midnight's keyhole (a safe spot, held open while the dark lasts); the rolling boulder's path
-test('the floor: every move of the fourteen winds up at least the floor, and every tell it lays leads its blow by at least the floor (bare world)', (t) => noRandom(() => {
+// ------------------------------------------------------------------------------------------------ the timing is the data's, in every move
+// Tim, 2027-01-01: "we're not changing the way the monsters move to make them less powerful or slower". Each move of each beast alone,
+// headless (a bare world: its pacing 1), its wind-up read as it starts: exactly its data's number (the Gnomon's raging share below half
+// health), however quick; every tell it lays carries the lead its move gives (its total > 0), but a live band (the Gnomon's Toll, its
+// Midnight keyhole, the rolling boulder's path).
+const LIVE = new Set(['gnomon:toll', 'gnomon:hole', 'lemur:roll']);
+test('the timing: every move of the fourteen winds up exactly its data\'s wind-up (no floor), and every tell it lays shows a lead (bare world)', (t) => noRandom(() => {
   const seen = []; let moves = 0;
-  for (const B of BEASTS) for (const id of B.moves) { let started = false;
+  for (const B of BEASTS) for (const id of B.moves) { let started = false; const want = ATTACK_MODULES[id].windup;
     for (const half of [false, true]) { if (started) break; const { w, e } = oneMove(B, id, { half }); let last = null;
-      run(w, 9, () => { const r = view(B, e); if (r?.move === id && r.phase === 'windup' && last !== r.seq) { last = r.seq; started = true; seen.push([B.id, id, r.total]); assert.ok(r.total >= F - 1e-9, `${B.id} ${id}: wind-up ${r.total}`); }
-        for (const q of tellsOf(B, e)) if (q.on && q.t === 0 && q.sev !== 'force' && q.sev !== 'zone' && !LIVE.has(`${B.id}:${q.kind}`)) assert.ok(q.total >= F - 1e-9, `${B.id} ${id}: its ${q.kind} tell leads by ${q.total}`); }); }
+      run(w, 9, () => { const r = view(B, e); if (r?.move === id && r.phase === 'windup' && last !== r.seq) { last = r.seq; started = true; seen.push([B.id, id, r.total]);
+          const rage = B.id === 'gnomon' ? [1, GNOMON.rage.windup] : [1]; assert.ok(rage.some((k) => Math.abs(r.total - want * k) < 1e-9), `${B.id} ${id}: wind-up ${r.total}, its data ${want}`); }
+        for (const q of tellsOf(B, e)) if (q.on && q.t === 0 && q.sev !== 'force' && q.sev !== 'zone' && !LIVE.has(`${B.id}:${q.kind}`)) assert.ok(q.total > 0, `${B.id} ${id}: its ${q.kind} tell shows a lead`); }); }
     if (started) moves++; }
   t.diagnostic(`moves seen: ${moves}`); assert.ok(moves >= 52, `moves seen: ${moves} (${seen.map((s) => s[1]).join(' ')})`);
 }));
-test('the floor in the data: every fixed lead the eight give a tell (a stone, a line, an hour, a seed, a shot, wet ink, a zap) is at least the floor', () => {
-  const leads = { theorem: UNFOLDER.theorem.tell, umbra: UMBRA.tell, lightning: HOUR_STRIKES.lightning.warn, fire: HOUR_STRIKES.fire.warn, lava: HOUR_STRIKES.lava.warn, ice: HOUR_STRIKES.ice.warn, wind: HOUR_STRIKES.wind.warn,
-    fuse: HOUR_STRIKES.grenades.flight + HOUR_STRIKES.grenades.fuse, cog: HOUR_STRIKES.clockwork.windup, guard: HOUR_STRIKES.guardian.windup, seed: KEEL.capsize.seedWarn, lance: KEEL.laser.between, flyLaser: KEEL.flyer.laserWarn, flyRocket: KEEL.flyer.rocketWarn,
-    hop: KEEL.hop.air, ink: ERRATA.marginalia.wet, strike: STORMWHEEL.strike.arm, cloud: STORMWHEEL.cloud.arm, zap: KAIJU.zap.warn, aim: KAIJU.conduit.aim, rendRush: REND.rend.charge, rendBackhand: REND.cleave.between };
-  for (const [k, v] of Object.entries(leads)) assert.ok(v >= F - 1e-9, `${k}: ${v}`); // (a falling stone's or boulder's lead adds its wind-up: the fights above read those)
-  // the raised ones (2026-12-31), and the Theorem's last line still fires inside its active phase
-  assert.equal(UNFOLDER.theorem.tell, .62); assert.equal(HOUR_STRIKES.fire.warn, .62); assert.equal(HOUR_STRIKES.wind.warn, .62); assert.equal(HOUR_STRIKES.clockwork.windup, .62); assert.equal(KEEL.laser.between, .62); assert.equal(ERRATA.marginalia.wet, .62); assert.equal(KAIJU.conduit.aim, .62);
+test('the timing in the data: every fixed lead stage 1 raised is back at its value before it (release 1561), and the Theorem\'s last line still fires inside its active phase', () => {
+  assert.equal(UNFOLDER.theorem.tell, .45); assert.equal(UNFOLDER_ATTACKS.unfTheorem.active, 3.6); assert.equal(HOUR_STRIKES.fire.warn, .55); assert.equal(HOUR_STRIKES.wind.warn, .6); assert.equal(HOUR_STRIKES.clockwork.windup, .55);
+  assert.equal(KEEL.laser.between, .55); assert.equal(ERRATA.marginalia.wet, .5); assert.equal(KAIJU.conduit.aim, .55);
   const T = UNFOLDER.theorem; assert.ok((T.lines - 1) * T.stagger + T.tell + T.beam <= UNFOLDER_ATTACKS.unfTheorem.active - .05, 'the last line fires before the Theorem ends');
 });
 

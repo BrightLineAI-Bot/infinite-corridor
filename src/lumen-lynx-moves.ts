@@ -4,7 +4,7 @@
 //
 // Its warnings are beast tells (beast-tells.ts, stage 2: BEAST_TELL_KINDS.lumenLynx; e.lnxFx.marks is its tell pool): every one the shape
 // its blow strikes (a rake's arc where its lunge takes it, the afterimages', breath's and drill's capsules, the gaze's two beams, each
-// Starfall meteor's spot); no wind-up or fixed lead is shorter than the world-beast floor (beastWindup, BEAST_TELLS.floor).
+// Starfall meteor's spot). Its timing is its own data's (no floor: Tim, 2027-01-01).
 //
 // Bounded for the phone: its pools are made once on the creature (e.lnxFx, LYNX_CAPS: 18 tells, 8 quills, 8 meteors, 10 bursts, a 10-point
 // streak, 2 afterimages); a move's working record (e.lnxRun.d) is made once and reused; nothing is allocated per frame. Every choice is
@@ -19,7 +19,7 @@
 // Breath), e.lnxBeamA / e.lnxBeamB (its beams' world angles), e.lnxBeamOn (0..1 aiming, firing), e.lnxBeamX / e.lnxBeamY (where they
 // start). The images, quills, meteors, marks, bursts and streak are e.lnxFx's.
 import { hashSeed } from "./random.ts";
-import { ensureTells, layTell, tickTells, clearTells, beastWindup } from "./beast-tells.ts";
+import { ensureTells, layTell, tickTells, clearTells } from "./beast-tells.ts";
 import { LYNX, LYNX_ATTACKS, LYNX_CAPS, LYNX_WEIGHTS, LYNX_CHOSEN, isLynx } from "./lumen-lynx.ts";
 
 const TAU = Math.PI * 2, U = LYNX, A_ = (id) => LYNX_ATTACKS[id];
@@ -75,7 +75,7 @@ export function resetLynxRuntime(e) {
 
 // ---------------------------------------------------------------- damage and pacing
 export function lynxDmg(e, id) { return Math.max(1, Math.ceil(K ? K.damageOf(e, id) : (Number(e.damage) || 1) * (A_(id)?.damage ?? 1))); }
-const windup = (e, s, id) => beastWindup(A_(id).windup * Math.max(1, Number(K?.windupScale?.(s, e)) || 1)); // never under the world-beast floor (beast-tells.ts)
+const windup = (e, s, id) => A_(id).windup * Math.max(1, Number(K?.windupScale?.(s, e)) || 1);
 function hurt(e, w, id) { const p = w.player; if (!(p.hp > 0)) return false; return !!w.hurt(e, lynxDmg(e, id), { source: id }); }
 function segDist(px, py, ax, ay, bx, by) { const vx = bx - ax, vy = by - ay, L = vx * vx + vy * vy || 1, t = clamp(((px - ax) * vx + (py - ay) * vy) / L, 0, 1); return hyp(px - ax - vx * t, py - ay - vy * t); }
 function inArc(T, x, y, a, reach, half) { const dx = T.x - x, dy = T.y - y, d = hyp(dx, dy); if (d > reach + .3) return false; if (d < .4) return true; return Math.abs(wrap(Math.atan2(dy, dx) - a)) <= half; }

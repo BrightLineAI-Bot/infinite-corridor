@@ -70,7 +70,7 @@ export const rendhornRollKey = (seed, cycle, rx, ry) => `${seed}:rendhorn:v${REN
 
 // ---------------------------------------------------------------- the numbers (every one here, for tuning after a phone try)
 // Tiles, seconds and shares of the move's damage (its `damage` × its blow, the Questing Beast's). Wind-ups are the moves' (REND_ATTACKS),
-// stretched by the world-beast pacing (monster-pack.ts packWindupScale) and never under the tell floor (beast-tells.ts beastWindup).
+// stretched by the world-beast pacing (monster-pack.ts packWindupScale).
 export const REND = Object.freeze({
   version: 1,
   radius: .8, // its body radius for blows (tiles)

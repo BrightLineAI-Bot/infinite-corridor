@@ -79,7 +79,7 @@ export const LYNX = Object.freeze({
   // and fades over `fade` s. Each lane runs `overrun` tiles past her (at most `length`); at most `hits` of the images' blows strike her a cast. Below `twoAt` of its health two images come, from `spread` tiles
   // either side of it, crossing on her. The body darts `aside` tiles
   // out of the lane when `asideChance` of its hashed roll says so, else crouches where it is.
-  after: Object.freeze({ length: 9, half: .7, speed: 15, track: .6, swipes: 2, reach: 1.9, arc: 1, warn: .62 /* each rake's tell: the world-beast floor (beast-tells.ts; was .42) */, fade: .35, twoAt: .5, spread: 1.8, overrun: 1.6, hits: 3, aside: 2.4, asideChance: .5 }),
+  after: Object.freeze({ length: 9, half: .7, speed: 15, track: .6, swipes: 2, reach: 1.9, arc: 1, warn: .42, fade: .35, twoAt: .5, spread: 1.8, overrun: 1.6, hits: 3, aside: 2.4, asideChance: .5 }),
   // Twin Gaze: two beams from its eyes `length` long, `half` tiles thick, start `spread` radians either side of her and close at `sweep`
   // radians a second toward her (crossing on her), each striking once.
   gaze: Object.freeze({ length: 11, half: .32, spread: .7, sweep: 1.15, track: .7 }),
@@ -95,7 +95,7 @@ export const LYNX = Object.freeze({
   // sky: it rises `rise` s, is gone `air` s, then a landing ring `land` tiles round her is marked `fall` s ahead (tracked for the first
   // `track`); landed, `meteors` violet meteors fall round it, `near`..`spread` tiles out, each marked `meteorWarn` s, `meteorStagger` s
   // apart, `meteorRadius` round; at most `meteorHits` strike her.
-  burrow: Object.freeze({ under: .55, radius: 1.35, warn: .8, track: .55, rake: .62 /* the erupting rake's tell: the floor (was .45) */, dive: .35, times: 2, emerge: .25,
+  burrow: Object.freeze({ under: .55, radius: 1.35, warn: .8, track: .55, rake: .45, dive: .35, times: 2, emerge: .25,
     sky: .4, skyLow: .7, lowAt: .5, rise: .45, air: .9, land: 2.2, fall: 1.25, landTrack: .5,
     meteors: 7, near: 1.6, spread: 4.8, meteorWarn: .75, meteorStagger: .14, meteorRadius: .95, meteorHits: 2 }),
   // The arrival roar when it comes into another fight (lumen-lynx-join.ts): it starts nothing for `arrive` s.

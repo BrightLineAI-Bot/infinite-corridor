@@ -6,7 +6,7 @@
 // Bounded for the phone: its pools are made once (e.octoFx: OCTO_CAPS hazards, bursts and tells, one beam); nothing is allocated per frame.
 // Its warnings are beast tells (beast-tells.ts, stage 2): each move's own is its pack telegraph (s.tele, drawn as tells by tells-minor.ts:
 // `capsule` where a body or a jet sweeps a segment, `r0` the Array Pulse's inner edge, `sev` the Maelstrom's pull), its hazards' and the
-// hatch drop's are tells in e.octoFx.marks (BEAST_TELL_KINDS.octopus); no wind-up is shorter than the world-beast floor (beastWindup).
+// hatch drop's are tells in e.octoFx.marks (BEAST_TELL_KINDS.octopus). Its timing is its own data's (no floor: Tim, 2027-01-01).
 // Every choice is hashed from its id and its move count: no Math.random. A reload resumes no move and no hold (marks of a move that
 // will not run go); an ink cloud already out burns on; aloft it stays aloft with the sky time it had; a hatch entry in progress
 // lands at once (resetOctoRuntime).
@@ -15,7 +15,7 @@
 // e.octoSink, e.octoArm, e.octoAimX / e.octoAimY, e.octoBeamA, e.octoWalk, e.octoSpin, e.octoFx (its pools and clock), e.octoBeam (the
 // laser or the jet: on, kind, a, len, width).
 import { hashSeed } from "./random.ts";
-import { BEAST_TELL_KINDS, ensureTells, layTell, tickTells, clearTells, beastWindup } from "./beast-tells.ts";
+import { BEAST_TELL_KINDS, ensureTells, layTell, tickTells, clearTells } from "./beast-tells.ts";
 import { OCTO, OCTO_ATTACKS, OCTO_GRABS, OCTO_PAIRING, isOctopus, octoMoveIn } from "./great-octopus.ts";
 import { OCTO_ARMS } from "./octopus-rig.ts";
 
@@ -255,9 +255,7 @@ function slamSpot(e, x, y, reach, o) { const dx = x - e.x, dy = y - e.y, m = hyp
 const slamReach = (e) => OCTO.slam.reach + octoRadius(e) * .4;
 function aimTrack(e, s, w, len, width) { const d = s.data, p = w.player, dx = p.x - e.x, dy = p.y - e.y, m = hyp(dx, dy) || 1; d.aim.x = dx / m; d.aim.y = dy / m; octoFace(e, d.aim.x, d.aim.y); d.len = Math.min(len, ray(w, e, d.aim, len)); lane(e, s, d.aim, d.len, width); aimAt(e, p.x, p.y); }
 
-// Every move's wind-up is held to the world-beast floor (beast-tells.ts beastWindup) before it starts (its pace already in s.t).
-const floored = (table) => { for (const id of Object.keys(table)) { const f = table[id]; table[id] = (e, s, w, a) => { s.t = beastWindup(s.t); return f(e, s, w, a); }; } return table; };
-export const OCTO_START = floored({
+export const OCTO_START = {
   octoSweep(e, s) { const d = s.data; octoFace(e, d.aim.x, d.aim.y); s.windupTotal = s.t; s.tele = { type: "arc", aim: { x: d.aim.x, y: d.aim.y }, radius: octoRadius(e) + OCTO.sweep.radius, arc: OCTO.sweep.arc }; pose(e, "sweepWind", 0); },
   octoSlam(e, s, w) { const d = s.data; octoFace(e, d.aim.x, d.aim.y); s.windupTotal = s.t; e.octoArm = pickArm(e, s, OCTO_ARMS.plated); d.spot = slamSpot(e, w.player.x, w.player.y, slamReach(e), {}); aimAt(e, d.spot.x, d.spot.y); s.tele = { type: "circle", x: d.spot.x, y: d.spot.y, radius: OCTO.slam.r }; pose(e, "slamWind", 0); },
   octoGrab(e, s) { const G = OCTO.grab, d = s.data; octoFace(e, d.aim.x, d.aim.y); d.caught = false; d.done = false; d.run = 0; d.n = 0; d.t = 0; e.octoArm = pickArm(e, s, OCTO_ARMS.front); s.windupTotal = s.t; lane(e, s, d.aim, G.reach, G.width); aimAt(e, e.x + d.aim.x * 1.4, e.y + d.aim.y * 1.4); pose(e, "grabWind", 0); },
@@ -284,7 +282,7 @@ export const OCTO_START = floored({
     s.tele = null; aimAt(e, p.x, p.y); pose(e, "rainWind", 0); },
   octoDrop(e, s, w) { const d = s.data; s.windupTotal = s.t; d.spot = slamSpot(e, w.player.x, w.player.y, OCTO.drop.reach, {}); d.from = { x: e.x, y: e.y }; d.falling = false; s.tele = { type: "circle", x: d.spot.x, y: d.spot.y, radius: OCTO.drop.r }; pose(e, "dropWind", 0); },
   octoFlare(e, s) { s.windupTotal = s.t; s.tele = null; pose(e, "flare", 0); },
-});
+};
 
 export const OCTO_RUN = {
   octoSweep(e, s, w) { const S = OCTO.sweep, p = w.player;

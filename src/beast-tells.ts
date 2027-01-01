@@ -35,11 +35,9 @@
 //   sector   r0 <= dist <= r and |angle - a| <= span          (a cone, an arc, a ring with a gap: a sector of an annulus)
 //   cells    within half a cell of any cell centre (u * r, v * r) in the frame turned `a` (an unfolding net)
 //
-// THE TIMING RULE: no world-beast attack winds up in less than BEAST_TELLS.floor seconds (beastWindup; each beast's windup() clamps its
-// final, paced length to it), and every fixed lead a beast's data gives a tell (a stone's warning, a line's tell) is at least the floor
-// too (tests/beast-tells.test.ts reads them all). The floor is the ordinary monsters' own: enemy-patterns.ts tuneDungeonThreat's
-// default minimumWindup (.62 s), the shortest wind-up an ordinary dungeon threat is given; world beasts already wind up 1.68 times
-// their module's number in play (BOSS_PACE x WORLD_BOSS_PACE), so the floor raises only the few fixed leads that sat under it.
+// THE TIMING RULE (Tim, 2027-01-01: "we're not changing the way the monsters move to make them less powerful or slower"): a tell
+// changes no timing. Each beast's wind-ups and fixed leads are its own data's, however quick; a tell is laid for the lead its move
+// really gives (its `warn`) and only shows it. There is no floor.
 //
 // THE LOOK (drawBeastTells, the one drawing path; both views: Close View captures the Standard View's ground pass into its floor, and
 // the beasts pass `capture` so the floor copy reads at a distance): a damage tell is the game's one warning pink (monster-pack.ts
@@ -56,7 +54,6 @@
 // scratch pool in tells-minor.ts, never saved. Nothing here allocates per frame.
 export const BEAST_TELLS = Object.freeze({
   version: 1,
-  floor: .62, // seconds: the shortest wind-up a world-beast attack may have (enemy-patterns.ts tuneDungeonThreat minimumWindup)
   strongAt: .7, hotAt: .85, // of its lead: the fill strengthens, the edge goes hot
   line: .03, lineMin: 1, heavyLine: 1.5, captureLine: 1.8, // edge width (of a tile), at least 1 px; a heavy blow's, the Close View floor's
   rootLine: 1.6, // the growing fill's leading edge (of the edge width)
@@ -170,8 +167,6 @@ export function tickTells(pool, beast, dt) { const life = BEAST_TELL_KINDS[beast
 export function clearTells(pool, keep = null) { if (!Array.isArray(pool)) return; for (const q of pool) if (q.on && !(keep && keep.includes(q.kind))) q.on = false; }
 // How far toward landing (0 when laid, 1 at impact and after).
 export const tellProgress = (q) => q.total > 0 ? Math.max(0, Math.min(1, 1 - q.warn / q.total)) : 1;
-// The floor on a world-beast wind-up (after its pacing): never shorter than BEAST_TELLS.floor; never lengthens one already longer.
-export const beastWindup = (seconds) => Math.max(BEAST_TELLS.floor, Number(seconds) || 0);
 
 // ---------------------------------------------------------------- the geometry (the contract's covering test; tests read it)
 const TAU = Math.PI * 2;

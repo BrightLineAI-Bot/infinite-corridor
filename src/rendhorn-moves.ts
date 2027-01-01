@@ -14,7 +14,7 @@
 // through the ground), e.rhChop (0..1 the blade just driven into the ground ahead), e.rhPunch (-1 cocked .. 1 thrown), e.rhPunchSide (-1 its free left fist, 1 its sword hand's), e.rhHammer (0..1 both
 // fists raised .. down), e.rhReach (0..1 its free arm thrust into the rent), e.rhBlood (0..1 blood-flame on its fist), e.rhHolding,
 // e.rhStagger (0..1), e.rhMove, e.rhPhase.
-import { ensureTells, layTell, tickTells, clearTells, beastWindup } from "./beast-tells.ts";
+import { ensureTells, layTell, tickTells, clearTells } from "./beast-tells.ts";
 import { hashSeed } from "./random.ts";
 import { REND, REND_ATTACKS, REND_WEIGHTS, REND_MOVES, isRendhorn } from "./rendhorn.ts";
 
@@ -66,7 +66,7 @@ export function resetRendhornRuntime(e) {
 
 // ---------------------------------------------------------------- damage and pacing
 export function rendhornDmg(e, id, share = 1) { return Math.max(1, Math.ceil((K ? K.damageOf(e, id) : (Number(e.damage) || 1) * (A_(id)?.damage ?? 1)) * share)); }
-const windup = (e, s, id) => beastWindup(A_(id).windup * Math.max(1, Number(K?.windupScale?.(s, e)) || 1)); // never under the world-beast floor (beast-tells.ts)
+const windup = (e, s, id) => A_(id).windup * Math.max(1, Number(K?.windupScale?.(s, e)) || 1);
 const OPT = { source: "" }, BURN_OPT = { source: "rhLava", jumpable: true }, WAVE_OPT = { source: "rhWave", jumpable: true }, CLUTCH_OPT = { source: "rhRend", grab: true, piercing: true }, PUNCH_HELD = { source: "rhRend", piercing: true }, PUNCH_FREE = { source: "rhRend" };
 function hurt(e, w, id, share = 1, opts = null) { const p = w.player; if (!(p?.hp > 0)) return false; if (!opts) { OPT.source = id; opts = OPT; } return !!w.hurt?.(e, rendhornDmg(e, id, share), opts); }
 
