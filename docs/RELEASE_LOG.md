@@ -15,7 +15,7 @@ merges, publishes or is dropped.** Newest first. Each release number is used exa
 
 ## Next free number
 
-Main is at r1573 (this merge, #1258); production serves `r1567-d9fe405364f0`. The next game release number is assigned from freshly fetched main at merge preparation.
+Main is at r1573 (this merge, #1258); production serves `r1573-a97b8b318b36`. The next game release number is assigned from freshly fetched main at merge preparation.
 
 ## In flight
 

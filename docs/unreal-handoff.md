@@ -89,6 +89,7 @@ Each beast's kinds and pool size are in `BEAST_TELL_KINDS[beast]`.
 
 Kept current by the worker session as changes merge. Numbers are web release numbers.
 
+- **1573** (web-game session): the Atlas colour mosaic by default, the tattoo moved to Options. No creature change. Live: r1573.
 - **1572:** the Rendhorn's deepest lore opens only after felling a Questing Beast or Rendhorn that has shifted (`save.codex.shiftFelled`, `bestiary-lore.ts` `LORE_GATES`). Until then the page reads "The last page is reserved for hunters who know the beast's true nature."
 - **1571:**
   - **Reach scaling:** the Questing Beast and Rendhorn are always tuned to the player's farthest reach: `game.ts` `reachRing` = max(ring here, floor(farthest explored)) + Immersion, applied by `Game.reachBeasts()`, shifted forms included.
