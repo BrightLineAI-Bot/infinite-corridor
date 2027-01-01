@@ -158,7 +158,7 @@ export function blowRendHorn(game, now = 0) {
   R.calls++; R.answerAt = t + rendCallDelay(save.seed, R.calls);
   const p = game.player; cue(game, REND_CALL.sounds.horn, p.x, p.y);
   game.rendNote = { x: p.x, y: p.y, t: 0 }; // the note round her (drawn for REND_CALL.note s; runtime only)
-  (game.questNotices ||= []).push({ title: REND_CALL.name.toUpperCase(), detail: T.blown, kind: "discovery" }); // the horn's own banner: its one line
+  (game.questNotices ||= []).push({ title: REND_CALL.name.toUpperCase(), detail: T.blown, kind: "rendhorn" }); // the horn's own banner: its one line
   return { ok: true, message: T.blown };
 }
 
@@ -259,7 +259,7 @@ function arriveFrame(game, A, R, quiet) {
   for (const e of game.enemies) { if (!callFoeOk(game, e)) continue; const dx = e.x - A.x, dy = e.y - A.y; if (dx * dx + dy * dy <= rb) A.dealt += game.rendCallBlow?.(e, blowOn(e, amt), game.lastUpdateNow || 0) || 0; }
   cue(game, C.sounds.land, A.x, A.y);
   if (!quiet) { const now = game.lastUpdateNow || 0; game.spinoShake = { at: now, until: now + C.shock.shakeFor * 1000, power: C.shock.shake }; }
-  game.message = C.text.landed; (game.questNotices ||= []).push({ title: REND_NAME.toUpperCase(), detail: C.text.landed, kind: "discovery" });
+  game.message = C.text.landed; (game.questNotices ||= []).push({ title: REND_NAME.toUpperCase(), detail: C.text.landed, kind: "rendhorn" });
 }
 function fightFrame(game, A, dt) {
   const W = REND_CALL.walk, p = game.player, P = A.proxy, town = !!game.map?.settlement;
