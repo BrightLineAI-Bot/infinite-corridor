@@ -48,15 +48,14 @@ test('the overview picks the smallest layer that reads: a larger one for a long 
 });
 
 test('each layer has its own look, and landmarks belong to the first layer alone', () => {
-  assert.deepEqual([0, 1, 2].map(tierLook), ['tattoo', 'stars', 'wolfram']);
-  const s = corridor(), lm = pageLandmarks(s), cells = (t: number) => pageCells(atlasPageModel(s, { tier: t, landmarks: lm }));
+  assert.deepEqual([0, 1, 2].map(tierLook), ['mosaic', 'stars', 'wolfram']);
+  const s = corridor(), home = Object.keys(s.explored).find((k) => k !== '0,0' && Number(k.split(',')[0]) > 200)!, lm = pageLandmarks(s, { home }), cells = (t: number) => pageCells(atlasPageModel(s, { tier: t, landmarks: lm, home }));   // (your marked home: an important place)
   assert.ok(cells(0).some((c: any) => c.landmark && c.landmark !== 'refuge'), 'the first layer shows its places');
   for (const t of [1, 2]) assert.ok(cells(t).every((c: any) => !c.landmark), `layer ${t}: no landmarks (the Refuge is drawn by the mural itself)`);
   // the larger layers' looks, asked for by the overview
   assert.deepEqual([muralOpts(20, 0, 0, 100, 100, { organic: true, organicStyle: 'stars' }).organicStyle, muralOpts(20, 0, 0, 100, 100, { organic: true }).organic], ['stars', true]); assert.equal('organic' in muralOpts(20, 0, 0, 100, 100, {}), false);
-  assert.match(MAIN, /const atlasLook=\(\)=>tierLook\(atlasTier\),atlasOrganic=\(\)=>!!atlasMural&&atlasLook\(\)!=="tattoo";/);
-  assert.match(MAIN, /const atlasTattoo=\(\)=>!!atlasMural&&atlasLook\(\)==="tattoo"&&!atlasInk;/, 'Ink (the first layer only) shows the colour mosaic');
-  assert.match(MAIN, /k\.hidden=!\(ov&&atlasMural\)\|\|atlasLook\(\)!=="tattoo";/);
+  assert.match(MAIN, /const atlasLook=\(\)=>tierLook\(atlasTier\),atlasOrganic=\(\)=>!!atlasMural&&atlasLook\(\)!=="mosaic";/);
+  assert.match(MAIN, /const atlasTattoo=\(\)=>!!atlasMural&&atlasLook\(\)==="mosaic"&&settings\.atlasTattoo===true;/, 'the first layer is the colour mosaic unless the Options setting asks for the tattoo');
 });
 
 test('the larger layers are deterministic and bounded, drawn in a few batched calls, the Refuge always marked', () => {

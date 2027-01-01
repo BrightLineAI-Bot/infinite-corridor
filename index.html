@@ -8,7 +8,7 @@
     />
     <meta name="theme-color" content="#10151d" />
     <link rel="manifest" href="./manifest.webmanifest" />
-    <link rel="stylesheet" href="./styles.css?v=1572" />
+    <link rel="stylesheet" href="./styles.css?v=1573" />
     <title>Infinite Corridor</title>
   </head>
   <body>
@@ -163,7 +163,7 @@
           <div id="mapFinderList" class="map-finder-list"></div>
         </div>
         <canvas id="mapCanvas"></canvas>
-        <div id="mapPageBar" class="map-pagebar" role="group" aria-label="Atlas pages"><button id="mapPages" type="button" aria-pressed="false">Pages</button><span class="map-page-arrows" role="group" aria-label="Step a page"><button id="mapPageW" type="button" aria-label="Page to the west">◀</button><button id="mapPageN" type="button" aria-label="Page to the north">▲</button><button id="mapPageS" type="button" aria-label="Page to the south">▼</button><button id="mapPageE" type="button" aria-label="Page to the east">▶</button></span><button id="mapLabels" type="button" aria-pressed="false" title="Show page labels, counts and explored arcs" hidden>Labels</button><button id="mapInk" type="button" aria-pressed="false" title="The mural as a tattoo: black on white" hidden>Ink</button><button id="mapMyPage" type="button">My page</button><button id="mapFinder" type="button" aria-expanded="false" aria-controls="mapFinderPanel">Wayglasses</button></div>
+        <div id="mapPageBar" class="map-pagebar" role="group" aria-label="Atlas pages"><button id="mapPages" type="button" aria-pressed="false">Pages</button><span class="map-page-arrows" role="group" aria-label="Step a page"><button id="mapPageW" type="button" aria-label="Page to the west">◀</button><button id="mapPageN" type="button" aria-label="Page to the north">▲</button><button id="mapPageS" type="button" aria-label="Page to the south">▼</button><button id="mapPageE" type="button" aria-label="Page to the east">▶</button></span><button id="mapLabels" type="button" aria-pressed="false" title="Show page labels, counts and explored arcs" hidden>Labels</button><button id="mapMyPage" type="button">My page</button><button id="mapFinder" type="button" aria-expanded="false" aria-controls="mapFinderPanel">Wayglasses</button></div>
         <div class="maptools">
           <button id="mapPlus">+</button><button id="mapMinus">−</button
           ><button id="mapWorld" type="button">World</button><select id="mapPlaces" aria-label="Go to a place"></select
@@ -194,7 +194,7 @@
       </dialog>
     </main>
     <script type="module">
-      const release = "1572";
+      const release = "1573";
       const params = new URLSearchParams(location.search);
       const entry = params.get("dev") === "proving-ground"
         ? "./src/proving-ground.js"

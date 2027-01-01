@@ -1377,7 +1377,7 @@ export const ATLAS_TIERS = Object.freeze({
   factor: 3, max: 2, minCell: 16, maxPages: 220, buildMs: 4, fadeMs: 450,   // the automaton: built at most `buildMs` a frame, then faded in
   words: Object.freeze(["Folio", "Quire", "Volume"]),
   first: Object.freeze(["the First Leaf", "the First Quire", "the First Volume"]),
-  looks: Object.freeze(["tattoo", "stars", "wolfram"]),
+  looks: Object.freeze(["mosaic", "stars", "wolfram"]),
 });
 export const tierOf = (tier) => Math.max(0, Math.min(ATLAS_TIERS.max, Math.floor(Number(tier) || 0)));
 export const tierSize = (tier = 0) => ATLAS_PAGES.size * ATLAS_TIERS.factor ** tierOf(tier);   // sections a side
@@ -1429,28 +1429,24 @@ export function pageOpenZoom(w, h, tier = 0) { const z = Math.max(pageZoom(w, h,
 
 const hexRgb = (c) => { const h = String(c || "").replace("#", ""), f = h.length === 3 ? h.replace(/./g, "$&$&") : h.slice(0, 6), n = parseInt(f, 16); return Number.isFinite(n) && f.length === 6 ? n : -1; };
 const blankPage = (px, py, fringe = false) => ({ px, py, key: pageKey(px, py), folio: folioNumber(px, py), n: 0, explored: 0, wayglasses: 0, unlit: 0, home: false, refuge: false, quests: 0, targets: null, landmark: null, landmarkName: null, landmarkSection: null, landmarkWayglass: null, important: null, features: null, regionAt: null, region: null, regionN: 0, regions: null, sampled: 0, fringe, far: false, color: null, r: 0, g: 0, b: 0, tinted: 0 });
-// The overview's landmarks are sparse (Tim, 2026-12-31: "not every page is gonna show something... the sparse view is much
-// better"), named as the mural names them (atlas-mural.ts MURAL.landmarkMotifs); a page shows at most one:
-//  1. an important place, always, by `important` order: the Refuge, the hometown (home, when not the Refuge), a Watcher site or
-//     shrine, a world beast's home ("beast:<home>", world-beasts.ts BEAST_HOMES keys, and "beast:ink" for the Ink Wastes), a boss
-//     arena;
-//  2. a discovered feature on only some pages: about one explored page in `featureEvery`, none within `featureSpacing` pages
-//     (the larger axis) of another landmark. Pages holding a feature are taken in the order of a hash of the page, each kept
-//     if nothing is that near, until the count is reached (a Poisson-disc-like scatter: even, organic, never clumped, and the
-//     same for the same pages). The kind on a page is picked by a weighted hash (rarer kinds weigh more), its section by the
-//     lowest hash of that kind's sections;
+// The overview's landmarks (Tim, 2027-01-01: "most of it will be sparse, and just have the lines through the octagons"): a
+// page shows at most one, named as the mural names them (atlas-mural.ts MURAL.landmarkMotifs), on the first layer only:
+//  1. an important place, always, by `important` order, and only these: the Ember Refuge, your home (the hometown you marked),
+//     the Listener's Mouth (save.relayNetwork.coordinate), the Machine Queen's homeworld (machine-homeworld.ts homeworldCentre,
+//     handed in by main.ts, once its page is explored), the Watcher's own places (save.watcher.sites), a met world beast's home. Never a Wayglass, a
+//     town, a crossing, an arena or a Watcher's tomb: those are everywhere.
+//  2. a hunt, on a few pages: about one explored page in `hunts.every`, none within `hunts.spacing` pages of another landmark.
+//     A hunt is a feature that is really there by the world's own rules (possibly not yet found: a reason to go): a Pentagon
+//     (probe.pentagon, the game's own pentagonHere), a Sky Stair (wonders.ts wonderAt), a great tree (probe.tree: one whose
+//     terrain is built). It shows only with a lit Wayglass within `wayglassReach` sections of it, which a tap then picks for
+//     Travel (it never travels by itself). Candidates are taken in the order of a hash of the page; on each, its lit Wayglasses
+//     in hash order (at most `hunts.glasses`), the feature kinds in `hunts.kinds` order, the sections within reach of the
+//     Wayglass in a hashed order; at most `hunts.tries` pages are tried. Only the kind and the section are kept: nothing spoils it.
 //  3. otherwise nothing: the page's pane and thread. Every page can still be tapped.
-// Only what the Wayfarer has found counts: explored sections' Atlas sites, Pentagons the save records as found with explored
-// ground, Listener towns, far gates on explored ground, regions of explored sections. Nothing is generated.
-// A beast's home is one page, the explored page with the most of its home ground (`beastRegions`), and only for a beast the
-// journey has met, so they stay few. A tapped landmark opens on its section and picks the nearest lit Wayglass within
-// `wayglassReach` sections of it for Travel.
 export const PAGE_LANDMARKS = Object.freeze({
-  important: Object.freeze(["refuge", "hometown", "watcher", "beast", "arena"]), regionSample: 24, wayglassReach: 8, featureEvery: 4, featureSpacing: 1,
-  features: Object.freeze({ pentagon: 6, deep: 5, skyStair: 4, gate: 4, listener: 4, district: 3, bayou: 2, dive: 2, shrine: 1.5, crossing: 1 }),
-  sites: Object.freeze({ arenaEntrance: "arena", watcherTomb: "watcher", deepShaft: "deep", dungeon: "crossing", shrine: "shrine", skyStair: "skyStair", architecturalDistrict: "district", diveSite: "dive" }),
-  regionFeatures: Object.freeze({ swamp: "bayou" }),
-  names: Object.freeze({ arena: "A boss arena", watcher: "Watcher's Shrine", deep: "The Deep", crossing: "A crossing", shrine: "A Singing Array", skyStair: "A Sky Stair", district: "A district", dive: "A dive site", bayou: "A bayou" }),
+  important: Object.freeze(["refuge", "hometown", "mouth", "queen", "watcher", "beast"]), regionSample: 24, wayglassReach: 8,
+  hunts: Object.freeze({ every: 10, spacing: 2, glasses: 3, tries: 4, kinds: Object.freeze(["pentagon", "skyStair", "tree"]) }),
+  names: Object.freeze({ refuge: "Ember Refuge", hometown: "Home", mouth: "The Listener's Mouth", queen: "The Calcine: the Machine Queen's homeworld", pentagon: "A Pentagon", skyStair: "A Sky Stair", tree: "A great tree" }),
   beastRegions: Object.freeze({ mire: Object.freeze(["swamp"]), dunes: Object.freeze(["desert"]), water: Object.freeze(["sea", "lakes", "isles"]), glass: Object.freeze(["glasslands"]),
     firelands: Object.freeze(["ashfields", "emberlands", "volcanic"]), forest: Object.freeze(["forest"]), peaks: Object.freeze(["mountains"]), lumen: Object.freeze(["alien"]), ink: Object.freeze(["ink"]) }),
 });
@@ -1463,19 +1459,13 @@ export function knownBeastHomes(save) {
   for (const id of WORLD_BEAST_IDS) { const q = save?.worldBeasts?.[id], home = WORLD_BEASTS[id]?.home; if (home && q && (Number(q.slain) > 0 || Number(q.escaped) > 0 || Number(q.cycle) > 0 || q.active)) out.add(home); }
   return [...out].filter((h) => PAGE_LANDMARKS.beastRegions[h]);
 }
-export function pageLandmarks(save, { home = "0,0", farName = null } = {}) {
-  const out = [], seen = (rx, ry) => !!save?.explored?.[`${rx},${ry}`], int = Number.isInteger;
-  if (seen(0, 0)) out.push({ kind: "refuge", name: "Ember Refuge", rx: 0, ry: 0 });
-  { const [hx, hy] = String(home || "").split(",").map(Number); if (int(hx) && int(hy) && (hx || hy) && seen(hx, hy)) out.push({ kind: "hometown", name: "Home", rx: hx, ry: hy }); }
-  for (const t of save?.hometowns?.towns || []) if (int(t?.rx) && int(t?.ry) && seen(t.rx, t.ry)) out.push({ kind: "listener", name: t.name || "Listener town", rx: t.rx, ry: t.ry });
+export function pageLandmarks(save, { home = "0,0", queenAt = null } = {}) {   // queenAt: machine-homeworld.ts homeworldCentre(save.seed), from main.ts
+  const out = [], seen = (rx, ry) => !!save?.explored?.[`${rx},${ry}`], int = Number.isInteger, N = PAGE_LANDMARKS.names;
+  if (seen(0, 0)) out.push({ kind: "refuge", name: N.refuge, rx: 0, ry: 0 });
+  { const [hx, hy] = String(home || "").split(",").map(Number); if (int(hx) && int(hy) && (hx || hy) && seen(hx, hy)) out.push({ kind: "hometown", name: N.hometown, rx: hx, ry: hy }); }
+  { const c = save?.relayNetwork?.coordinate; if (int(c?.rx) && int(c?.ry)) out.push({ kind: "mouth", name: N.mouth, rx: c.rx, ry: c.ry, page: true }); }   // on its page once that page is explored
+  { const c = queenAt; if (int(c?.rx) && int(c?.ry)) out.push({ kind: "queen", name: N.queen, rx: c.rx, ry: c.ry, page: true }); }
   for (const [k, w] of Object.entries(save?.watcher?.sites || {})) { const rx = int(w?.rx) ? w.rx : w?.X, ry = int(w?.ry) ? w.ry : w?.Y; if (int(rx) && int(ry) && seen(rx, ry)) out.push({ kind: "watcher", name: `The Watcher's ${k}`, rx, ry }); }
-  for (const [id, q] of Object.entries(save?.farQuests || {})) if (int(q?.rx) && int(q?.ry) && seen(q.rx, q.ry)) { const n = typeof farName === "function" ? farName(id) : null; out.push({ kind: "gate", name: n?.name || id, rx: q.rx, ry: q.ry }); }
-  for (const q of knownPentagons(save)) { let at = null; for (let j = -1; j <= 1 && !at; j++) for (let i = -1; i <= 1 && !at; i++) if (seen(q.cx + i, q.cy + j)) at = { rx: q.cx + i, ry: q.cy + j }; if (at) out.push({ kind: "pentagon", name: PENTAGON.name, ...at }); } // found, and stood on
-  const S = PAGE_LANDMARKS.sites;
-  for (const [k, rec] of Object.entries(save?.atlas || {})) {
-    if (!save.explored?.[k] || !Array.isArray(rec?.sites)) continue; const c = k.indexOf(","), rx = Number(k.slice(0, c)), ry = Number(k.slice(c + 1)); if (!int(rx) || !int(ry)) continue;
-    let mask = 0; for (const st of rec.sites) { const kind = S[st?.kind]; if (!kind) continue; const bit = 1 << Object.keys(S).indexOf(st.kind); if (mask & bit) continue; mask |= bit; out.push({ kind, name: st.name && st.name !== st.kind ? st.name : PAGE_LANDMARKS.names[kind] || kind, rx, ry }); }
-  }
   return out;
 }
 // Every page the journey has explored, built once from the save (O(explored sections + Wayglasses)):
@@ -1488,7 +1478,7 @@ export function pageLandmarks(save, { home = "0,0", farName = null } = {}) {
 // ones (those pages go to `farMap`, drawn lit over the mosaic but not part of it). `landmarks` (pageLandmarks) give each page its
 // first landmark; `regionOf(rx, ry, record)` names a section's region, sampled (at most `PAGE_LANDMARKS.regionSample` sections a
 // page) for the page's most common one. `key` names this build for the overview's image cache.
-export function atlasPageModel(save, { home = "0,0", quests = [], key = "", landmarks = null, regionOf = null, beastHomes = null, tier = 0 } = {}) {
+export function atlasPageModel(save, { home = "0,0", quests = [], key = "", landmarks = null, regionOf = null, beastHomes = null, tier = 0, probe = null } = {}) {
   const T = tierOf(tier), pc = (s) => pageCoord(s, T), blank = (px, py, fringe = false) => { const b = blankPage(px, py, fringe); b.tier = T; return b; };
   const pages = new Map(), fringeMap = new Map(), farMap = new Map(), S2 = tierSize(T) * tierSize(T), lit = save?.checkpoints || {}, atlas = save?.atlas || {};
   const at = (rx, ry) => { const px = pc(rx), py = pc(ry), k = pageKey(px, py); let p = pages.get(k); if (!p) pages.set(k, (p = blank(px, py))); return p; };
@@ -1519,38 +1509,50 @@ export function atlasPageModel(save, { home = "0,0", quests = [], key = "", land
   for (const p of pages.values()) if (p.regions) { let best = null, bn = 0; for (const [id, n] of Object.entries(p.regions)) if (n > bn) { bn = n; best = id; } p.region = best; p.regionN = bn; p.regions = null; }
   const homes = []; // a known beast's home: the explored page holding the most of its home ground (ties: the lower folio)
   for (const h of beastHomes || []) { const types = PAGE_LANDMARKS.beastRegions[h]; if (!types) continue; let best = null; for (const p of pages.values()) if (p.region && types.includes(p.region) && (!best || p.regionN > best.regionN || (p.regionN === best.regionN && p.folio < best.folio))) best = p; if (best) { const at = best.regionAt[best.region]; homes.push({ kind: `beast:${h}`, name: h, rx: at.rx, ry: at.ry }); } }
-  for (const p of pages.values()) if (p.regionAt) for (const [id, kind] of Object.entries(PAGE_LANDMARKS.regionFeatures)) { const at = p.regionAt[id]; if (at) homes.push({ kind, name: PAGE_LANDMARKS.names[kind] || kind, rx: at.rx, ry: at.ry }); } // a bayou: swamp ground walked
   const targets = [];
   for (const q of quests || []) if (Number.isInteger(q?.rx) && Number.isInteger(q?.ry)) {
     const px = pc(q.rx), py = pc(q.ry), k = pageKey(px, py); let p = pages.get(k) || fringeMap.get(k) || farMap.get(k);
     if (!p) { p = blank(px, py); p.far = true; farMap.set(k, p); }
     p.quests++; (p.targets ||= []).push({ rx: q.rx, ry: q.ry, kind: q.kind || "quest", label: q.label || "", color: q.color || null }); if (p.targets.length === 1) targets.push(p);
   }
-  // The landmarks: an important place by rank; else a feature, its kind by a weighted hash of the page and its section the
-  // lowest hash of that kind's sections on the page (so neither depends on the order the save lists them in).
-  const F = PAGE_LANDMARKS.features;
-  for (const l of T ? [] : [...(landmarks || []), ...homes]) {   // landmarks are the first layer's alone: the larger ones are the same pages from farther off
+  // The landmarks (the first layer's alone: the larger ones are the same pages from farther off): an important place by rank
+  for (const l of T ? [] : [...(landmarks || []), ...homes]) {
     if (!Number.isInteger(l?.rx) || !Number.isInteger(l?.ry)) continue; const p = pages.get(pageKey(pc(l.rx), pc(l.ry))); if (!p) continue;
     const r = landmarkRank(l.kind), h = unitHash(`page-mark|${l.kind}|${l.rx},${l.ry}`);
-    if (r < 99) { if (!p.important || r < p.important.r || (r === p.important.r && h < p.important.h)) p.important = { r, h, kind: l.kind, name: l.name, rx: l.rx, ry: l.ry }; }
-    else if (F[l.kind]) { const f = (p.features ||= {}), q = f[l.kind]; if (!q || h < q.h) f[l.kind] = { h, kind: l.kind, name: l.name, rx: l.rx, ry: l.ry }; }
+    if (r < 99 && (!p.important || r < p.important.r || (r === p.important.r && h < p.important.h))) p.important = { r, h, kind: l.kind, name: l.name, rx: l.rx, ry: l.ry };
   }
   const litByPage = new Map(); for (const c of Object.values(lit)) if (Number.isInteger(c?.rx) && Number.isInteger(c?.ry)) { const k = pageKey(pc(c.rx), pc(c.ry)); let a = litByPage.get(k); if (!a) litByPage.set(k, (a = [])); a.push(c); }
-  // The sparse features: candidates in hash order, each kept if no landmark lies within the spacing, up to the count.
-  const L = PAGE_LANDMARKS, TF = { every: L.featureEvery, spacing: L.featureSpacing }, held = new Set(), picks = new Map(), near = (px, py) => { for (let j = -TF.spacing; j <= TF.spacing; j++) for (let i = -TF.spacing; i <= TF.spacing; i++) if (held.has(pageKey(px + i, py + j))) return true; return false; };
+  // the hunts: candidates in hash order, each kept if no landmark lies within the spacing and a feature stands within reach of
+  // one of its lit Wayglasses, up to the count
+  const L = PAGE_LANDMARKS, HU = L.hunts, held = new Set(), picks = new Map(), near = (px, py) => { for (let j = -HU.spacing; j <= HU.spacing; j++) for (let i = -HU.spacing; i <= HU.spacing; i++) if (held.has(pageKey(px + i, py + j))) return true; return false; };
   for (const p of pages.values()) if (p.important) { held.add(p.key); picks.set(p.key, p.important); }
-  const want = Math.round(pages.size / TF.every), cands = [];
-  for (const p of pages.values()) if (!p.important && p.features) cands.push({ p, h: unitHash(`page-sparse|${p.px},${p.py}`) });
-  cands.sort((a, b) => a.h - b.h || a.p.folio - b.p.folio);
-  let placed = 0;
-  for (const { p } of cands) {
-    if (placed >= want) break; if (near(p.px, p.py)) continue;
-    const kinds = Object.keys(p.features).sort(); let total = 0, pick = null; for (const k of kinds) total += F[k]; let roll = unitHash(`page-feature|${p.px},${p.py}`) * total; for (const k of kinds) { roll -= F[k]; if (roll < 0) { pick = p.features[k]; break; } } pick ||= p.features[kinds[kinds.length - 1]];
-    held.add(p.key); picks.set(p.key, pick); placed++;
+  if (!T && save?.seed != null) {
+    const want = Math.round(pages.size / HU.every), cands = [], R = L.wayglassReach, seed = save.seed;
+    for (const p of pages.values()) if (!p.important && litByPage.has(p.key)) cands.push({ p, h: unitHash(`page-hunt|${p.px},${p.py}`) });
+    cands.sort((a, b) => a.h - b.h || a.p.folio - b.p.folio);
+    const featureNear = (g) => {   // a hunt's feature within reach of Wayglass g: { kind, rx, ry }, or null
+      for (const kind of HU.kinds) {
+        if (kind === "pentagon") { if (!probe?.pentagon) continue; const E = PENTAGON.every, seen = new Set();
+          for (let dy = -R; dy <= R; dy++) for (let dx = -R; dx <= R; dx++) { const c = pentagonCentre(g.rx + dx, g.ry + dy); if (!c) continue; const k = `${c.cx},${c.cy}`; if (seen.has(k)) continue; seen.add(k); if (Math.max(Math.abs(c.cx - g.rx), Math.abs(c.cy - g.ry)) <= R && probe.pentagon(c.cx, c.cy)) return { kind, rx: c.cx, ry: c.cy }; }
+          void E; continue; }
+        const order = []; for (let dy = -R; dy <= R; dy++) for (let dx = -R; dx <= R; dx++) if (dx || dy) order.push([unitHash(`hunt-at|${kind}|${g.rx + dx},${g.ry + dy}`), g.rx + dx, g.ry + dy]);
+        order.sort((a, b) => a[0] - b[0]);
+        for (const [, x, y] of order) { const hit = kind === "skyStair" ? wonderAt(seed, x, y, "skyway") : probe?.tree ? probe.tree(x, y) === true : false; if (hit) return { kind, rx: x, ry: y }; }
+      }
+      return null;
+    };
+    let placed = 0, tried = 0;
+    for (const { p } of cands) {
+      if (placed >= want || tried >= want * HU.tries) break; if (near(p.px, p.py)) continue; tried++;
+      const glasses = [...litByPage.get(p.key)].sort((a, b) => unitHash(`hunt-glass|${a.rx},${a.ry}`) - unitHash(`hunt-glass|${b.rx},${b.ry}`)).slice(0, HU.glasses);
+      let f = null, at = null; for (const g of glasses) { f = featureNear(g); if (f) { at = g; break; } }
+      if (!f) continue;
+      held.add(p.key); picks.set(p.key, { kind: f.kind, name: L.names[f.kind], rx: f.rx, ry: f.ry, hunt: true, glass: at }); placed++;
+    }
   }
   for (const p of pages.values()) {
     const pick = picks.get(p.key) || null;
-    p.important = null; p.features = null; p.regionAt = null; if (!pick) continue;
+    p.important = null; p.regionAt = null; if (!pick) continue; if (pick.hunt) p.hunt = true;
     p.landmark = pick.kind; p.landmarkName = pick.name; p.landmarkSection = { rx: pick.rx, ry: pick.ry };
     let best = null, bd = Infinity; const R = PAGE_LANDMARKS.wayglassReach; // the nearest lit Wayglass within reach, for Travel
     for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) for (const c of litByPage.get(pageKey(pc(pick.rx) + i, pc(pick.ry) + j)) || []) { const d = Math.max(Math.abs(c.rx - pick.rx), Math.abs(c.ry - pick.ry)); if (d <= R && (d < bd || (d === bd && `${c.rx},${c.ry}` < `${best.rx},${best.ry}`))) { bd = d; best = c; } }
