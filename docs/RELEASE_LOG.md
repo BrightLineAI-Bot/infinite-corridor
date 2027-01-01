@@ -22,6 +22,7 @@ Main is at r1569 (this merge, #1253); production serves `r1567-d9fe405364f0`. Th
 | Release | Agent | Branch / PR | Scope | State |
 |---|---|---|---|---|
 | 1569 | Claude | claude/rendhorn-call / #1253 | The Questing Beast and Rendhorn at the strength of the farthest reach; the Shatterstar horn (R→Q→R reward): the Rendhorn answers 45 s–2 min later and fights beside you for a minute | Merged (#1253); preview follows. |
+| 1568 | Claude | claude/relic-presets / #1252 | Relic upgrades for both presets | Merged (#1252); preview follows. |
 | 1567 | Claude | claude/scene-resume / #1251 | Beast shift skipped by a blow of more than half its health; kill scenes play with foes near (pace rules still apply); scenes and the Throne freeze when the app is backgrounded (tap to continue) | Merged (#1251); preview follows. |
 | 1566 | Claude | claude/scenes-wardens / #1250 | Capture scenes batch 2: Gravitant Bell, Choir of Knives, Void Sentinel, Vesperwing, Mire Apostle | Merged (#1250); preview follows. |
 | 1565 | Claude | claude/rendhorn / #1248 | The Rendhorn: a new Questing-Beast-tier world beast (greatsword, lava wakes, the Rend grab); Questing Beast and Rendhorn shift into each other at half health (30% each, up to twice a fight) | Merged (#1248); preview follows. |

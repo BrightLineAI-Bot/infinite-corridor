@@ -1,6 +1,6 @@
 // Relic drops on the Game (relic-drops.ts holds the table and the rules). game.ts defeatEnemy calls relicDropOnKill once per
 // rewarded kill, after the kill's other loot; nothing here runs per frame.
-import { RELIC_DROPS, RELIC_TIER_DROPS, RELIC_NOTICE, relicDropClass, rollRelicDrop, rollRelicTierDrop, relicDropDetail, relicUpgradeOverWorn } from './relic-drops.ts';
+import { RELIC_DROPS, RELIC_TIER_DROPS, RELIC_NOTICE, relicDropClass, rollRelicDrop, rollRelicTierDrop, relicDropDetail, relicUpgradeForPresets, relicUpgradeTail } from './relic-drops.ts';
 import { lootBonus, deepShaft } from './the-deep.ts'; // (2026-12-24) RELIC_POWER: a drop's ordinary power, as obtainDrop's
 import { bladeItem, injectorItem } from './trephining-blade-find.ts';
 import { rampartItem } from './rampart-staff-find.ts';
@@ -41,7 +41,7 @@ export const RELIC_TRADE_MAKERS = Object.freeze({
 });
 
 // A rewarded kill: roll, and on a drop store it (`store(item)`: game.ts storeInventoryItem, so a spare is salvaged as any drop's)
-// and say so (RELIC_NOTICE, 2026-12-31): its brass banner only when it was kept and beats what is worn in its slot; else one
+// and say so (RELIC_NOTICE, 2026-12-31): its brass banner only when it was kept and beats either preset's piece in its slot (2027-01-01); else one
 // quiet line. A piece auto-salvage took is said by auto-salvage's own merged line, a spare by spare gear's. Returns the drop or null.
 export function relicDropOnKill(game, e, store) {
   const save = game?.save, cls = relicDropClass(e); if (!save || !cls) return null;
@@ -52,10 +52,10 @@ export function relicDropOnKill(game, e, store) {
   if (!drop) return null;
   const r = typeof store === 'function' ? store(drop.item) : null, stored = r?.stored !== false;
   if (r?.spare?.length && typeof game.noteSpare === 'function') game.noteSpare(r.spare);
-  const detail = relicDropDetail(drop.item, stored, !stored && r?.auto?.length ? 'auto-salvaged' : null), upgrade = stored && relicUpgradeOverWorn(save, drop.item);
-  if (upgrade) (game.questNotices ||= []).push({ title: RELIC_DROPS.banner, detail: `${detail} · ${drop.strong ? 'stronger than the one you have equipped' : RELIC_NOTICE.upgradeTail}`, kind: 'discovery relic' }); // 'relic': its own brass banner (styles.css #eventBanner.relic); RELIC_POWER's rare strong roll keeps its words
+  const detail = relicDropDetail(drop.item, stored, !stored && r?.auto?.length ? 'auto-salvaged' : null), upgrade = stored ? relicUpgradeForPresets(save, drop.item) : null;
+  if (upgrade) (game.questNotices ||= []).push({ title: RELIC_DROPS.banner, detail: `${detail} · ${drop.strong && upgrade.active && !upgrade.empty ? 'stronger than the one you have equipped' : relicUpgradeTail(upgrade)}`, kind: 'discovery relic' }); // 'relic': its own brass banner (styles.css #eventBanner.relic); RELIC_POWER's rare strong roll keeps its words
   else quietDrop(game, r, drop.item, stored, detail);
-  return { ...drop, stored, upgrade, detail };
+  return { ...drop, stored, upgrade: !!upgrade, upgradeFor: upgrade, detail }; // upgradeFor: build-presets.ts presetUpgradeFor's { preset, active, slot }
 }
 // A drop with no banner: one quiet line (game.ts Game.noteRelicQuiet), unless auto-salvage or spare gear already said it.
 function quietDrop(game, r, item, stored, detail) {
@@ -72,15 +72,15 @@ function killOf(game, e) {
 }
 // A rewarded kill's relic-tier gear (relic-drops.ts RELIC_TIER_DROPS): roll; on a drop make the ordinary piece (`game.dropItem`, an
 // ordinary drop's level and pool), store it (`store(item)`: game.ts storeInventoryItem, so auto-salvage, spares and the full pack
-// judge it as any drop) and say so as relicDropOnKill does (RELIC_NOTICE): a banner only for a kept upgrade over what is worn.
+// judge it as any drop) and say so as relicDropOnKill does (RELIC_NOTICE): a banner only for a kept upgrade for either preset.
 // Returns the drop or null. Called once per kill, after the named copy's roll.
 export function relicTierDropOnKill(game, e, store) {
   const kill = killOf(game, e); if (!kill || typeof game.dropItem !== 'function') return null;
   const drop = rollRelicTierDrop(game.save, kill, (seed) => game.dropItem(seed, false, 0)); if (!drop) return null;
   const r = typeof store === 'function' ? store(drop.item) : null, stored = r?.stored !== false;
   if (r?.spare?.length && typeof game.noteSpare === 'function') game.noteSpare(r.spare);
-  const detail = relicDropDetail(drop.item, stored, !stored && r?.auto?.length ? 'auto-salvaged' : null), upgrade = stored && relicUpgradeOverWorn(game.save, drop.item); // "Verge Cleaver +7 · relic · +5 attack, + 14% reach · in your Pack"
-  if (upgrade) (game.questNotices ||= []).push({ title: RELIC_TIER_DROPS.banner, detail: `${detail} · ${RELIC_NOTICE.upgradeTail}`, kind: 'discovery' });
+  const detail = relicDropDetail(drop.item, stored, !stored && r?.auto?.length ? 'auto-salvaged' : null), upgrade = stored ? relicUpgradeForPresets(game.save, drop.item) : null; // "Verge Cleaver +7 · relic · +5 attack, + 14% reach · in your Pack"
+  if (upgrade) (game.questNotices ||= []).push({ title: RELIC_TIER_DROPS.banner, detail: `${detail} · ${relicUpgradeTail(upgrade)}`, kind: 'discovery' });
   else quietDrop(game, r, drop.item, stored, detail);
-  return { ...drop, stored, upgrade, detail };
+  return { ...drop, stored, upgrade: !!upgrade, upgradeFor: upgrade, detail }; // upgradeFor: build-presets.ts presetUpgradeFor's { preset, active, slot }
 }

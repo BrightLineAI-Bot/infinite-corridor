@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { freshSave } from '../src/types.ts';
 import { Game, storeInventoryItem, noteDropRank, autoSalvageText, relicNoticed } from '../src/game.ts';
-import { RELIC_DROPS, RELIC_TIER_DROPS, RELIC_DROP_FIELDS, RELIC_NOTICE, relicUpgradeOverWorn } from '../src/relic-drops.ts';
+import { RELIC_DROPS, RELIC_TIER_DROPS, RELIC_DROP_FIELDS, RELIC_NOTICE, relicUpgradeForPresets, relicUpgradeTail } from '../src/relic-drops.ts';
 import { relicDropOnKill, relicTierDropOnKill } from '../src/relic-drops-run.ts';
 import { AUTO_SALVAGE, setAutoSalvage } from '../src/smithy.ts';
 
@@ -27,15 +27,15 @@ test('the table: numbers and words live in RELIC_NOTICE', () => {
   for (const k of ['open', 'shut', 'none']) assert.equal(typeof AUTO_SALVAGE.relicNotice.quiet[k], 'string');
 });
 
-test('better than worn: power over every equipped piece of the slot; an empty slot takes its first drop as an upgrade', () => {
+test('better than worn (2027-01-01: either preset): power over the slot\'s piece; a slot with nothing worn takes any drop', () => {
   const s: any = freshSave(); s.equipment = { primary: null, secondary: null, armor: null, charm: null };
   const q = { name: 'Drop', slot: 'primary', power: 50 };
-  assert.equal(relicUpgradeOverWorn(s, q), true, 'nothing worn');
-  s.equipment.primary = { name: 'Worn', slot: 'primary', power: 50 }; assert.equal(relicUpgradeOverWorn(s, q), false, 'equal power is no upgrade');
-  s.equipment.primary.power = 49; assert.equal(relicUpgradeOverWorn(s, q), true);
-  s.equipment.primary.power = 80; assert.equal(relicUpgradeOverWorn(s, q), false);
-  assert.equal(relicUpgradeOverWorn(s, { name: 'Ward', slot: 'armor', power: 1 }), true, 'another slot is judged by its own wear');
-  assert.equal(relicUpgradeOverWorn(s, null), false); assert.equal(relicUpgradeOverWorn(s, { name: 'x' }), false);
+  assert.deepEqual(relicUpgradeForPresets(s, q), { preset: 0, active: true, slot: 'primary', empty: true }, 'nothing worn: an upgrade');
+  assert.equal(relicUpgradeTail(relicUpgradeForPresets(s, q)), RELIC_NOTICE.emptyTail('weapon'));
+  s.equipment.primary = { name: 'Worn', slot: 'primary', power: 50 }; assert.equal(relicUpgradeForPresets(s, q), null, 'equal power is no upgrade');
+  s.equipment.primary.power = 49; assert.deepEqual(relicUpgradeForPresets(s, q), { preset: 0, active: true, slot: 'primary' });
+  s.equipment.primary.power = 80; assert.equal(relicUpgradeForPresets(s, q), null);
+  assert.equal(relicUpgradeForPresets(s, null), null); assert.equal(relicUpgradeForPresets(s, { name: 'x' }), null);
 });
 
 test('a relic drop no better than worn: no banner, one quiet line, merged with the next while it is shown', () => {
@@ -51,7 +51,7 @@ test('a kept upgrade over what is worn raises the brass banner, saying so', () =
   for (let i = 0; i < 3000 && !hit; i++) { hit = relicDropOnKill(g, boss(i, 'l'), storeOf(g)); s.dropCounter++; }
   assert.ok(hit?.upgrade); assert.equal(g.questNotices.length, 1);
   const n = g.questNotices[0]; assert.equal(n.title, RELIC_DROPS.banner); assert.equal(n.kind, 'discovery relic');
-  assert.ok(n.detail.startsWith(hit.detail)); assert.match(n.detail, new RegExp(`· (${RELIC_NOTICE.upgradeTail}|stronger than the one you have equipped)$`));
+  assert.ok(n.detail.startsWith(hit.detail)); assert.match(n.detail, new RegExp(`· (${RELIC_NOTICE.emptyTail('(weapon|tool|armour|charm)')})$`), 'nothing worn: it fills the slot');
 });
 
 test('auto-salvage on: a drop it takes never raises a banner, even an upgrade; its relics are counted on its one merged line', () => {
@@ -71,7 +71,7 @@ test('relic-tier gear: a banner only for an upgrade; otherwise the quiet line', 
   assert.equal(line(g), RELIC_NOTICE.one(h.detail));
   const s2 = base('TIER-LOUD'); const g2 = gameOf(s2); s2.equipment = { primary: null, secondary: null, armor: null, charm: null }; let h2: any = null;
   for (let i = 0; i < 20 && !h2; i++) { h2 = relicTierDropOnKill(g2, beast(i), storeOf(g2)); s2.dropCounter++; }
-  assert.ok(h2.upgrade); assert.equal(g2.questNotices.at(-1).title, RELIC_TIER_DROPS.banner); assert.ok(g2.questNotices.at(-1).detail.endsWith(RELIC_NOTICE.upgradeTail));
+  assert.ok(h2.upgrade); assert.equal(g2.questNotices.at(-1).title, RELIC_TIER_DROPS.banner); assert.ok(g2.questNotices.at(-1).detail.endsWith(relicUpgradeTail(h2.upgradeFor)), 'nothing worn: it fills the slot'); assert.equal(h2.upgradeFor.empty, true);
 });
 
 test('the coalescing window: a line older than coalesceMs, or no longer shown, starts afresh', () => {

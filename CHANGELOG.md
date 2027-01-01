@@ -10,6 +10,7 @@
     - **Where it doesn't work:** in dungeons, towns, Rites, scripted boss fights, or against the Questing Beast or the Rendhorn itself.
     - **Towns:** if you walk into a town while he's with you, he comes along.
 
+- Release 1568: Relic upgrades count for both presets. A drop with more power than what either preset has in its slot is kept by auto-salvage's "Keep upgrades" and gets its banner, which names the preset ("better than what you wear" / "an upgrade for preset 2's weapon"); before, a drop had to beat both presets' pieces. A drop for a slot you wear nothing in counts as an upgrade too ("fills your empty charm slot"). The banner and auto-salvage use one check, so they always agree.
 - Release 1567.
   - **The Questing Beast / Rendhorn shift:** a single blow that takes more than half the beast's health carries it past the shift.
   - **Capture scenes at the kill** now play even with foes nearby. The once-per-dungeon and eight-section pacing still applies; only held-back MEMORY RECALLED scenes wait for a calm moment.
