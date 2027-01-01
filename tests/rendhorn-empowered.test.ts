@@ -212,6 +212,7 @@ function duel(points, ring, empowered, max = 240) {
   for (let dy = 0; dy < 40; dy++) { g.rx = ring; g.ry = dy; g.loadArea('overworld', false); if (!g.map.settlement && !g.map.hamlet && !g.map.farDomain) break; }
   for (const t of g.map.tiles) { t.blocked = false; t.environment = false; t.structure = null; t.elev = 0; t.kind = 'yardGrass'; t.pit = false; t.water = false; t.hazard = false; }
   g.map.objects = []; g.enemies = []; g.projectiles = []; g.stalkerBarred = () => false; const p = g.player; p.x = 10; p.y = 18;
+  s.worldBeasts[REND_ID].active = null; // no hunt of its own here (a claimed hunt's roll would decide its form): the duel's flag alone
   const c: any = createCombatant(REND_KIND, 18, 12, true, []); c.id = 'world-beast:rendhorn:0'; tuneWorldBeast(c, s, REND_ID, characterStats(s)); regionalScale(c, regionalThreat(g.rx, g.ry)); if (empowered) empowerRendhorn(c);
   const r = beastThreatReference(statPointTotal(s)); c.maxHp = c.hp = Math.round(c.maxHp * r.hit / r.strike); c.aggro = true; g.enemies.push(c);
   let now = 1000, t = 0; const maxHp = s.maxHp, dt = 1 / 30, ph = g.packHurt.bind(g), blow: any = {};
@@ -228,7 +229,7 @@ for (const [points, ring, stage] of [[20, 12, 'early'], [110, 60, 'mid'], [460, 
     assert.ok(Em.dead && P.dead); assert.equal(Em.hp, P.hp, 'the same health'); assert.equal(Em.damage, P.damage, 'the same blow'); assert.ok(Em.t >= P.t * .6 && Em.t <= P.t * 1.4, `about the same fight: ${Em.t.toFixed(1)} s against ${P.t.toFixed(1)} s`);
     const heaviest = Math.max(...['rhCleave', 'rhOverhead', 'rhFlight', 'rhPounce', 'rhBarrage'].map((k) => P.blow[k] || 0), (REND_ATTACKS.rhOverhead.damage / REND_ATTACKS.rhRake.damage) * (P.blow.rhRake || 0));
     for (const id of LIGHTNING) if (Em.blow[id]) assert.ok(Em.blow[id] <= heaviest * 1.05 + 1e-9 && Em.blow[id] < .85, `${id} ${(Em.blow[id] * 100).toFixed(0)}% against the plain one's heaviest ${(heaviest * 100).toFixed(0)}%`);
-    assert.ok(LIGHTNING.some((id) => Em.blow[id] > 0), 'its lightning landed');
+    assert.ok(LIGHTNING.some((id) => Em.blow[id] > 0), 'its lightning landed'); assert.ok(!LIGHTNING.some((id) => P.blow[id] > 0), 'the plain one has none');
   });
 }
 void hashSeed; void tuneQuestingBeast; void REND; void REND_PROFILE;
