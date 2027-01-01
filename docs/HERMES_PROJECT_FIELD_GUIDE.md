@@ -8,6 +8,21 @@ Operator decision 2026-10-11: Test Bot makes all code changes through approved c
 
 
 
+## Release 1567 — Shift skip, kill-scene pacing, scenes held on background
+
+**CODE:**
+- **`BEAST_SHIFT.skipBlow` (.5):** `beastShiftCheck` keeps `e.shiftHpSeen` (the health at its last check, once a frame). When the beast first crosses half, a drop since then of more than `maxHp × skipBlow` marks the form asked (`shiftAsked`, `shiftSkipped`) with no roll. Hits landing in the same frame count as one blow.
+- **`capture-scene-run.ts`:**
+  - `foesNear(calmRadius)` is asked only for a held-back scene.
+  - `holdSceneOnHide` is used by capture scenes and the Throne. On hide it pauses the player (`pause()`/`resume()` on `createScenePlayer` and `playThroneScene`) and sets the hint to `CAPTURE_RUN.held`. The first tap continues.
+  - `start` is wrapped in try/catch. On a throw the overlay is removed and the game resumes, and the scene stays queued but is skipped for the session.
+- **`main.ts`:** the visibility handler does not open the pause menu while a scene or the Throne is showing.
+
+**BOUNDARY:**
+- A scene is marked seen only at its end or skip, so a page killed mid-scene replays it at the next eligible moment.
+- The world stays paused while a scene is held.
+- No save change.
+
 ## Release 1566 — Capture scenes batch 2 (Deep bosses and Margin Wardens)
 
 **CODE:**
