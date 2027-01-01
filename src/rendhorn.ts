@@ -173,7 +173,7 @@ export const REND_ART = Object.freeze({
 export const REND_LORE = Object.freeze({
   met: "A brute that walks on goat's legs under a pair of torn wings, horns swept out like a held breath, a blade of black iron dragging behind it that is taller than it is. Where it has been, the air is cut, and the cuts take a long time to close.",
   deeper: "It does not chase. It opens the air in front of it and reaches through, and what it reaches for is already in its hand. Hunters who lived say the hand was cold, and the fist that came after it was not.",
-  deepest: "The old romances never say what the Questing Beast was before it was hunted, only that it was hunted forever. Read far enough and the hunt runs backwards: here is what it was before it learned to run, the shape that did the hunting before the hunt was turned round. The Corridor kept both pages.",
+  deepest: "The old romances never say what the Questing Beast was before it was hunted, only that it was hunted forever. Read far enough and the hunt runs backwards: here is what it was before it learned to run, the shape that did the hunting before the hunt was turned round. The Corridor kept both pages. Whether it chose violence or violence chose it, neither has ever looked back.", // the last line (Tim 2027-01-01)
 });
 export const REND_EPITHET = "The Hand Through the Wound";
 
