@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Release 1572: the Rendhorn's last Bestiary page. "The Questing Beast and the Rendhorn are two pages of one book, and the Corridor has kept them both. Neither page says whether it took up violence or was taken by it; only that it has never set it down." Until a hunt sees a Questing Beast or Rendhorn through its change to the kill, the page says only: "The last page is reserved for hunters who know the beast's true nature."
+
 - Release 1571.
   - **Questing Beast and Rendhorn strength:** both now always meet you at the strength of the farthest place you have travelled from the Ember Refuge, never weaker.
   - **Shatterstar:**

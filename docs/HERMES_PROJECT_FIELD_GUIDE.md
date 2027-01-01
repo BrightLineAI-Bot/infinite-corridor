@@ -8,6 +8,18 @@ Operator decision 2026-10-11: Test Bot makes all code changes through approved c
 
 
 
+## Release 1572 — The Rendhorn's last page
+
+**CODE:**
+- `rendhorn.ts` `REND_LORE.deepest` holds Tim's line.
+- `bestiary-lore.ts` `LORE_GATES.rendhorn` shuts the deepest tier until `save.codex.shiftFelled` is set, showing its `hint` instead. `bestiaryLoreTiers` reads the save from `extra.gated`, which `menu-journal.ts` passes.
+- `game.ts` `defeatEnemy` sets `save.codex.shiftFelled` when a felled Questing Beast or Rendhorn has shifted (`e.shifted`, `e.shifts`).
+
+**BOUNDARY:**
+- `shiftFelled` is an additive boolean on `save.codex`; absent means shut.
+- Callers that pass no save see the page as before.
+- No other lore changes.
+
 ## Release 1571 — Farthest-reach beasts and the Shatterstar
 
 **CODE:**
