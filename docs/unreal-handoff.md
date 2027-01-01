@@ -84,3 +84,54 @@ Each beast's kinds and pool size are in `BEAST_TELL_KINDS[beast]`.
 - Attacks keep their timing. Warnings are information, not a slowdown.
 - Damage is always a share of the creature's own damage; there are no flat numbers.
 - No monster attack is slowed to make it fair. Fairness comes from a readable tell.
+
+## 5. Creature changes log (newest first; web main)
+
+Kept current by the worker session as changes merge. Numbers are web release numbers.
+
+- **1572:** the Rendhorn's deepest lore opens only after felling a Questing Beast or Rendhorn that has shifted (`save.codex.shiftFelled`, `bestiary-lore.ts` `LORE_GATES`). Until then the page reads "The last page is reserved for hunters who know the beast's true nature."
+- **1571:**
+  - **Reach scaling:** the Questing Beast and Rendhorn are always tuned to the player's farthest reach: `game.ts` `reachRing` = max(ring here, floor(farthest explored)) + Immersion, applied by `Game.reachBeasts()`, shifted forms included.
+  - **The Shatterstar** (`src/rendhorn-call.ts`, `REND_CALL`): an ally Rendhorn.
+    - **Unlock:** earned by a Rendhorn → Questing Beast → Rendhorn fight ending with the Rendhorn felled.
+    - **The answer:** after a seeded 45–120 s he lands ("Violence", with a shockwave that harms foes only), fights 60 s, then flies off; 8 min cooldown.
+    - **Flight:** he flies to follow her. Airborne he uses only rake, flurry, pounce and cleave, at the same damage.
+    - **Travel:** he comes along on teleports and the Crown Sling, and stays through her death.
+    - **Where he goes:** never dungeons, the Pentagon, Rites or scripted fights. The Skylands and grove dungeons are allowed.
+    - **Banner:** its own style, `#eventBanner.rendhorn`.
+- **1570:** Fractured pacing. `FRACTURED.flow` adds a 3 s rest between waves, and stragglers no longer stall a wave.
+- **1569:** warnings stage 2. `beastWindup` and `BEAST_TELLS.floor` are removed, so warnings never change timing; see `docs/unreal-handoff-warnings.md`. The Rendhorn keeps its 1565 effective wind-ups through `REND_ATTACKS[*].minWindup`.
+- **1567:** the shift is skipped by a single blow of more than 50% of max health (`BEAST_SHIFT.skipBlow`).
+- **1565:** the Rendhorn, and the Questing Beast ↔ Rendhorn shift. The shift is a 30% roll per form-instance at 50% health, up to 2 per fight, with the new form at full health; a killing blow never shifts.
+
+**In progress (web):** none.
+
+## 6. Notes for the empowered Rendhorn (the Unreal session's design, in progress; don't build it on web yet)
+
+The Unreal session is designing an empowered Rendhorn: the Questing Beast's skin, and red and black lightning (single bolts, several bolts or a rain from the sky, and a slash sending bolts out in widening waves). It is different, not stronger. It can appear in this form, change into it mid-fight, or come from the Questing Beast's change at 50%. Points the design needs to settle so both versions share rules:
+
+**How it fits the shift** (`BEAST_SHIFT`, `rendhorn-hooks.ts`):
+- Today each form-instance rolls once (30%) when it first falls to 50%, there are at most 2 shifts per fight, and a blow of more than 50% of max health skips the roll.
+- Say whether "Questing Beast → empowered" is a third outcome of the same roll, and whether it counts toward the same cap of 2.
+- Each shift ends the old hunt as beaten, with nothing paid; one bounty and one codex kill go to the form felled.
+
+**Identity:**
+- The Shatterstar unlock reads the hunt's `forms` as exactly [rendhorn, questingBeast, rendhorn].
+- The lore gate fires on any shifted Questing Beast or Rendhorn felled.
+- Suggested: the empowered form is the same kind (`rendhorn`) with a variant flag, so both rules hold unchanged.
+
+**Spawning:**
+- A Rendhorn never shares a section with the Questing Beast, and never appears in rites or lairs.
+- It is outside the world-beast pool and rolled after it, and it stays last in `WORLD_BEASTS` (golden hashes).
+
+**Strength:** vitals always equal `tuneQuestingBeast`'s, so "different, not stronger" fits.
+
+**Changing mid-fight:** the only mid-fight transform is the shift. Reusing `beginBeastShift` (an untargetable rise, a ring tell, pools cleared) is simplest.
+
+**Warnings:**
+- New lightning warnings go through `BEAST_TELL_KINDS.rendhorn` rows, and warnings never slow an attack.
+- Stormwheel and Thunderbelly already have lightning; reuse their looks where sensible.
+
+**The Shatterstar ally:** it uses the plain Rendhorn's look and moves. Suggested: the empowered form doesn't change the ally.
+
+Send the finished design as a file in this repository (for example `docs/unreal-empowered-rendhorn.md`) or through Tim. The web side is planned against it once Tim approves.
