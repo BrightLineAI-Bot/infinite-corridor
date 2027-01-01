@@ -6,7 +6,8 @@
 //   rendhornEngaged(game)                for tests and the soundtrack: whether one is fighting her now, and how.
 //   beastShiftCheck(game)                each frame (game.ts tickWorldBeasts): a hunt's Questing Beast or Rendhorn brought to half its
 //                                        health may become the other (rendhorn.ts BEAST_SHIFT; Tim, 2026-12-31): begins the shift;
-//                                        each form-instance asks once, at most BEAST_SHIFT.perFight (two) shifts a fight.
+//                                        each form-instance asks once, at most BEAST_SHIFT.perFight (two) shifts a fight. One blow of
+//                                        more than BEAST_SHIFT.skipBlow of its max health that carries it across asks no roll (Tim, 2027-01-01).
 //   beastShiftFrame(e, w)                each frame of a shifting beast (game.ts, the foes' loop): the rise, the ring, then it acts.
 // Its fall needs no hook of its own: the bounty and the Sigil are the world beasts'.
 import { isRendhorn, BEAST_SHIFT, REND_ID, REND_KIND, REND_PROFILE, beastShiftRollKey } from "./rendhorn.ts";
@@ -58,10 +59,13 @@ const shiftAsked = (e, a) => !!(e.shiftAsked || e.shiftSpent || a.shiftAsked || 
 
 export function beastShiftCheck(game) {
   const list = game?.enemies; if (!list) return null;
-  for (let i = 0; i < list.length; i++) { const e = list[i]; if (!e || e.beastShift || e.dead) continue;
-    if (!(e.questingBeast || e.worldBeast === REND_ID) || !(e.maxHp > 0) || e.hp > e.maxHp * BEAST_SHIFT.at) continue;
+  for (let i = 0; i < list.length; i++) { const e = list[i]; if (!e || e.dead || !(e.questingBeast || e.worldBeast === REND_ID)) continue;
+    // The blow: its health lost since the last check (one frame; several hits in one frame count as one blow). First seen, nothing.
+    const prev = Number.isFinite(e.shiftHpSeen) ? e.shiftHpSeen : e.hp; e.shiftHpSeen = e.hp;
+    if (e.beastShift || !(e.maxHp > 0) || e.hp > e.maxHp * BEAST_SHIFT.at) continue;
     const h = huntOf(game, e); if (!h || shiftAsked(e, h.a)) continue;
     h.a.shiftAsked = true; e.shiftAsked = true; // asked once a form-instance (kept on its hunt, so a reload asks again of nothing)
+    if (prev - e.hp > e.maxHp * BEAST_SHIFT.skipBlow) { e.shiftSkipped = true; continue; } // one blow of more than half its health: no roll
     const to = BEAST_SHIFT.forms[h.from], s = game.save;
     if (!otherFree(s, to) || !beastShiftRolls(s.seed, h.from, h.rec.cycle, game.rx, game.ry, beastShiftCount(h.a))) continue;
     return beginBeastShift(game, i, h, to);

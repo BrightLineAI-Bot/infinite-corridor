@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Release 1567.
+  - **The Questing Beast / Rendhorn shift:** a single blow that takes more than half the beast's health carries it past the shift.
+  - **Capture scenes at the kill** now play even with foes nearby. The once-per-dungeon and eight-section pacing still applies; only held-back MEMORY RECALLED scenes wait for a calm moment.
+  - **Switching away during a scene** or the Throne now freezes it in place with the world paused. Tap to continue from the same frame.
+  - **Closing the app mid-scene** leaves the scene unseen, so it plays again later.
+
 - **Release 1566: capture scenes batch 2.** Each plays on the 5th felling, paced as before.
   - **The Gravitant Bell** swings in a Deep's lowest camp, ringing without a sound while rock shards tumble up into its mouth.
   - **The Choir of Knives** circles its blades like singers, then fans them out.

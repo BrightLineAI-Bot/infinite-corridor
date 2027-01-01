@@ -1268,6 +1268,9 @@ export function createScenePlayer(canvas, sceneOrSeq, opts = {}) {
   const raff = opts.raf || (typeof requestAnimationFrame === "function" ? requestAnimationFrame : (f) => setTimeout(() => f(Date.now()), 1000 / fps));
   const caf = opts.raf ? () => {} : typeof cancelAnimationFrame === "function" ? cancelAnimationFrame : clearTimeout;
   let startAt = opts.startAt || 0;
+  // The frame callback, one per run of the clock (made at start and at each resume, never a frame): a frame asked before a pause that
+  // the host could not cancel finds itself stale and does nothing, so a resume never runs two clocks.
+  let tickFn = null; const arm = () => { const mine = (ms) => { if (tickFn === mine) tick(ms); }; tickFn = mine; return mine; };
   function renderAt(t) {
     now = t;
     if (isSeq) renderSequence(sceneOrSeq, t, img, { reducedMotion: reduced }); else renderScene(sceneOrSeq, t, img, { reducedMotion: reduced });
@@ -1283,9 +1286,15 @@ export function createScenePlayer(canvas, sceneOrSeq, opts = {}) {
     if (isSeq && tt >= total) { renderAt(total); stopped = true; if (opts.onEnd) opts.onEnd(); return; }
     if (isSeq && reduced) { const i = sequenceShotAt(sceneOrSeq, tt), e = endStep(sceneOrSeq, tt), key = e < 0 ? i : `e${e}`; if (key !== lastShot) { lastShot = key; renderAt(tt); } }
     else if (step !== last) { last = step; renderAt(step / fps); }
-    raf = raff(tick);
+    raf = raff(tickFn);
   }
   if (opts.manual) stopped = true;
-  else if (reduced && !isSeq) renderAt(0); else raf = raff(tick);
-  return { stop() { stopped = true; caf(raf); }, renderAt, seek(t) { startAt = Math.max(0, t); t0 = null; last = -1; lastShot = -1; }, get time() { return now; } };
+  else if (reduced && !isSeq) renderAt(0); else raf = raff(arm());
+  // pause()/resume(): held in place (the app sent to the background mid-scene, capture-scene-run.ts holdSceneOnHide): its clock stops on
+  // the frame on screen, and resumes from that frame (nothing redrawn until the next step).
+  let held = false;
+  return { stop() { stopped = true; held = false; caf(raf); }, renderAt, seek(t) { startAt = Math.max(0, t); t0 = null; last = -1; lastShot = -1; }, get time() { return now; },
+    pause() { if (stopped || opts.manual) return; stopped = true; held = true; caf(raf); tickFn = null; },
+    resume() { if (!held) return; held = false; stopped = false; startAt = now; t0 = null; raf = raff(arm()); },
+    get paused() { return held; } };
 }

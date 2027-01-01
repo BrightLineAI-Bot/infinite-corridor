@@ -183,7 +183,8 @@ export const nextCaptureScene = (save) => (isObj(save?.captureScenes) && Array.i
 // scene played. A scene due but held back stays queued and is marked held: it plays at the next eligible calm moment (no hostile
 // within `calmRadius` tiles; the runner's own calm wait) and only in the open world, never mid-fight or inside a later dungeon,
 // with a MEMORY RECALLED banner (white, the game's normal banner) held `recallHold` s while it builds. A row that is `rare: true`
-// or a one-time felling (`trigger.fellCount: 1`) bypasses pacing; the Bestiary's replay is never paced.
+// or a one-time felling (`trigger.fellCount: 1`) bypasses pacing; the Bestiary's replay is never paced. A scene at its own moment
+// (not held) plays foes near or not (Tim, 2027-01-01): `calmRadius` is asked only of a held-back one (capture-scene-run.ts).
 // SAVE (additive, inside save.captureScenes; normalised by ensureCaptureScenes when present, made when first needed): pace = {
 // sections (open-world section crossings counted by the runner, monotonic), lastSection (that count when a scene last played, or
 // null), lastDungeon (the dungeon whose visit has played a scene, or null), inDungeon (how many in it), at (the place last seen),

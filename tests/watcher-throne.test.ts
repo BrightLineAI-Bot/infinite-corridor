@@ -101,6 +101,28 @@ test('the player: skip ends it at once (onEnd once), the clock runs on frames, t
   assert.equal(ended, 2, 'played through: ended'); void q;
 });
 
+// Tim, 2027-01-01: sent to the background mid-Throne it holds in place, as any full-screen scene (capture-scene-run.ts holdSceneOnHide).
+test('the Throne in the background: held in place (its clock stops), "Tap to continue" on return, a tap runs it on from the same frame; skip still works', async () => {
+  const { holdSceneOnHide, CAPTURE_RUN } = await import('../src/capture-scene-run.ts');
+  throneRelease();
+  const ctx = { createImageData: (w, h) => ({ width: w, height: h, data: new Uint8ClampedArray(w * h * 4) }), putImageData() {}, drawImage() {}, fillRect() {}, imageSmoothingEnabled: true, fillStyle: '' };
+  globalThis.OffscreenCanvas ??= class { constructor(w, h) { this.width = w; this.height = h; } getContext() { return ctx; } };
+  const canvas = { width: W * 3, height: H * 3, getContext: () => ctx }, frames = []; let ended = 0, ms = 0;
+  const L = []; const doc = { hidden: false, addEventListener(k, f) { L.push(f); }, removeEventListener(k, f) { const i = L.indexOf(f); if (i >= 0) L.splice(i, 1); } }, fire = () => { for (const f of [...L]) f(); };
+  const hint = { textContent: 'Tap to skip', className: 'glimpse-hint' };
+  let p = null; const hold = holdSceneOnHide(doc, hint, () => p);
+  p = playThroneScene(canvas, { onEnd: () => ended++, raf: (fn) => frames.push(fn) });
+  const pump = (n) => { for (let i = 0; i < n; i++) { const fn = frames.shift(); if (!fn) break; fn(ms); ms += 1000 / 60; } };
+  pump(40); const at = p.time; assert.ok(at > 0);
+  doc.hidden = true; fire(); assert.ok(hold.held && p.paused, 'held'); assert.equal(hint.textContent, CAPTURE_RUN.held); assert.equal(hint.className, 'glimpse-hint shown');
+  pump(200); ms += 60000; assert.equal(p.time, at, 'its clock stops'); assert.equal(frames.length, 0, 'nothing scheduled'); assert.equal(ended, 0);
+  doc.hidden = false; fire(); assert.ok(hold.held, 'back: held until a tap');
+  assert.equal(hold.tap(), true, 'the tap runs it on'); assert.equal(hint.textContent, 'Tap to skip'); assert.equal(hint.className, 'glimpse-hint'); assert.equal(hold.tap(), false, 'the next tap is the scene\'s own');
+  pump(1); assert.ok(Math.abs(p.time - at) < .02, `from the same frame (${at} -> ${p.time})`); pump(10); assert.ok(p.time > at);
+  doc.hidden = true; fire(); doc.hidden = false; hold.tap(); p.skip(); assert.equal(ended, 1, 'skip ends it'); hold.release(); assert.equal(L.length, 0);
+  throneRelease();
+});
+
 test('the painting: deterministic, its palette only, every shot distinct; the build sliced to the same result; a step within budget', () => {
   throneRelease(); let slices = 0; while (!throneBuildStep(1)) slices++; assert.ok(slices > 10, 'built in many small slices');
   const a = target(); const shots = THRONE_SCENE.shots.map((s, i) => { renderThrone(i ? THRONE_SCENE.shots.slice(0, i).reduce((q, r) => q + r.d, 0) + s.d * .6 : s.d * .6, a); return Uint8Array.from(throneFrameIndices()); });

@@ -194,6 +194,9 @@ export const REND_EPITHET = "The Hand Through the Wound";
 export const BEAST_SHIFT = Object.freeze({
   version: 1,
   at: .5, chance: .3, perFight: 2, resolution: 1000,
+  // Tim, 2027-01-01: "in one hit it has to be more than fifty percent": a blow that carries it below `at` and by itself took MORE than
+  // this share of its max health (100% to 48%, not 90% to 40%) asks no roll; that form-instance never shifts (rendhorn-hooks.ts).
+  skipBlow: .5,
   time: 1.4, crack: .42, burst: .58, after: .35,
   ring: Object.freeze({ r: 3.4, share: .3, knock: 2.6 }),
   forms: Object.freeze({ questingBeast: REND_KIND, [REND_KIND]: "questingBeast" }),
