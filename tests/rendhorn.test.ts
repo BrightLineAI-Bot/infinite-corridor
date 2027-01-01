@@ -235,3 +235,16 @@ for (const [points, ring, stage] of [[20, 12, 'early'], [110, 60, 'mid'], [460, 
     if (S.blow.rhLava) assert.ok(S.blow.rhLava < .12, 'the lava chips');
   });
 }
+
+// ------------------------------------------------------------------------------------------------ its shipped timing, kept
+// Release 1565 held every Rendhorn wind-up to .62 s after its pacing (the old shared floor: max(.62, windup × pace)); Tim, 2027-01-01:
+// no monster's attacks change speed, so each move's effective wind-up, unpaced and at every pacing, is still exactly that.
+test('its timing is the one it shipped with (1565): every move\'s wind-up, bare and boss-paced, is max(.62, its windup × its pace)', () => noRandom(() => {
+  const { BOSS_PACE, WORLD_BOSS_PACE } = { BOSS_PACE: { windup: 1.2 }, WORLD_BOSS_PACE: { windup: 1.4 } }; // (monster-pack.ts's pacing in 1565)
+  const shipped = (id, pace) => Math.max(.62, REND_ATTACKS[id].windup * pace);
+  for (const [paced, pace] of [[false, 1], [true, BOSS_PACE.windup * WORLD_BOSS_PACE.windup]] as const) for (const id of REND_MOVES) {
+    const w = world({ player: { x: 15, y: AT[id] } }); if (paced) w.bossPace = true; const e = rend(w, { moves: [id] }); if (paced) e.boss = true; e.rhYaw = Math.PI / 2; const r = rendhornRunOf(e); r.gap = 0;
+    let total = null; run(w, 6, () => { if (total === null && r.move === id && r.phase === 'windup') total = r.total; });
+    assert.ok(total !== null, `${id} started (${paced ? 'paced' : 'bare'})`); assert.ok(Math.abs(total - shipped(id, pace)) < 1e-9, `${id} ${paced ? 'paced' : 'bare'}: ${total} (shipped ${shipped(id, pace)})`); }
+  assert.deepEqual(REND_MOVES.map((id) => +Math.max(.62, REND_ATTACKS[id].windup).toFixed(2)), [.62, .62, .62, .62, .62, .62, .7, .8, .85, 1], 'its bare wind-ups, as shipped');
+}));

@@ -142,7 +142,7 @@ test('one drawing path: every shape and severity drawn with only the plain canva
 const LIVE = new Set(['gnomon:toll', 'gnomon:hole', 'lemur:roll']);
 test('the timing: every move of the fourteen winds up exactly its data\'s wind-up (no floor), and every tell it lays shows a lead (bare world)', (t) => noRandom(() => {
   const seen = []; let moves = 0;
-  for (const B of BEASTS) for (const id of B.moves) { let started = false; const want = ATTACK_MODULES[id].windup;
+  for (const B of BEASTS) for (const id of B.moves) { let started = false; const want = Math.max(Number(ATTACK_MODULES[id].minWindup) || 0, ATTACK_MODULES[id].windup); // (the Rendhorn's own `minWindup`: its shipped timing)
     for (const half of [false, true]) { if (started) break; const { w, e } = oneMove(B, id, { half }); let last = null;
       run(w, 9, () => { const r = view(B, e); if (r?.move === id && r.phase === 'windup' && last !== r.seq) { last = r.seq; started = true; seen.push([B.id, id, r.total]);
           const rage = B.id === 'gnomon' ? [1, GNOMON.rage.windup] : [1]; assert.ok(rage.some((k) => Math.abs(r.total - want * k) < 1e-9), `${B.id} ${id}: wind-up ${r.total}, its data ${want}`); }

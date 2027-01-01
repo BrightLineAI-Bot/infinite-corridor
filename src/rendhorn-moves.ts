@@ -66,7 +66,7 @@ export function resetRendhornRuntime(e) {
 
 // ---------------------------------------------------------------- damage and pacing
 export function rendhornDmg(e, id, share = 1) { return Math.max(1, Math.ceil((K ? K.damageOf(e, id) : (Number(e.damage) || 1) * (A_(id)?.damage ?? 1)) * share)); }
-const windup = (e, s, id) => A_(id).windup * Math.max(1, Number(K?.windupScale?.(s, e)) || 1);
+const windup = (e, s, id) => Math.max(Number(A_(id).minWindup) || 0, A_(id).windup * Math.max(1, Number(K?.windupScale?.(s, e)) || 1)); // its paced wind-up, never under its own `minWindup` (its shipped timing)
 const OPT = { source: "" }, BURN_OPT = { source: "rhLava", jumpable: true }, WAVE_OPT = { source: "rhWave", jumpable: true }, CLUTCH_OPT = { source: "rhRend", grab: true, piercing: true }, PUNCH_HELD = { source: "rhRend", piercing: true }, PUNCH_FREE = { source: "rhRend" };
 function hurt(e, w, id, share = 1, opts = null) { const p = w.player; if (!(p?.hp > 0)) return false; if (!opts) { OPT.source = id; opts = OPT; } return !!w.hurt?.(e, rendhornDmg(e, id, share), opts); }
 
