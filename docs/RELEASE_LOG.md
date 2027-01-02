@@ -15,13 +15,13 @@ merges, publishes or is dropped.** Newest first. Each release number is used exa
 
 ## Next free number
 
-Main is at r1576 (this merge, #PRNUM); production serves `r1573-a97b8b318b36`. The next game release number is assigned from freshly fetched main at merge preparation.
+Main is at r1576 (this merge, #1264); production serves `r1573-a97b8b318b36`. The next game release number is assigned from freshly fetched main at merge preparation.
 
 ## In flight
 
 | Release | Agent | Branch / PR | Scope | State |
 |---|---|---|---|---|
-| 1576 | Claude | claude/cleaving-rite / #PRNUM | The Cleaving Rite and the Cleaving Manual | Merged (#PRNUM); preview follows. |
+| 1576 | Claude | claude/cleaving-rite / #1264 | The Cleaving Rite and the Cleaving Manual | Merged (#1264); preview follows. |
 | 1575 | Claude | claude/rendhorn-empowered / #1262 | The Rendhorn's storm form (the Unreal design: Skyfall, Storm Slash, Black Rain; red and black marks); the Rendhorn in the house style | Merged (#1262); preview follows. |
 | 1574 | Claude | claude/elderthorn / #1261 | The Elderthorn: a towering walking tree, a new world beast (pool version 6; rare anywhere, far more likely in and beside the woods) | Merged (#1261); preview follows. |
 | 1573 | Claude | claude/atlas-colour-default / #1258 | Atlas: colour by default, sparse landmarks and hunts | Merged (#1258); preview follows. |
