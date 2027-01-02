@@ -1,100 +1,206 @@
 // The Elderthorn's capture scene (2027-01-01; docs/art-bible.md). It cannot be penned (it is no mount), so its scene plays on its fifth
-// felling (capture-scenes.ts, a `fell` row). The tree is the game's own figure (elderthorn-render.ts: one trunk-body split by the
-// glowing heartwood, two root-legs on splayed root-toes, long root-fingered arms, the low burl of a head with two sap-light eyes, the
-// crown half dead and half in leaf), in ELDER_ART's colours.
+// felling (capture-scenes.ts, a `fell` row). The tree is the game's own figure (elderthorn-render.ts ELDER_LOOK: the lofted trunk, the
+// root-legs and their root-toes, the long knotted arms and root-fingers, the crown's living and dead limbs from the same table, the split
+// heartwood and the eye-knots), painted by the scenes' painter (capture-scene-paint.ts paintBody: one sculpted body, lit per pixel, the
+// bark's texture, a hot rim on the edges that face the sun, the outline on the shadow side only).
 //
-// One shot, a backwards reveal at night in the deep woods under a green moon: the far woods a pale, cool wall in the mist; the clearing
-// between dark trunks that frame the shot (the near plane); the ground heaves, and the Elderthorn grows up out of it in the middle
-// ground, soil falling from its roots, until it stands; its heartwood wakes, the light spilling over its bark and into the mist, and its
-// eyes open; leaves fall from its living half; its name. Three planes (far woods and moon, the tree and the clearing, the near trunks and
-// roots), mist drifting between them in two layers at different speeds, spores of sap-light rising. Under Reduced Motion and Safe Mode
-// (`calm`) it holds as a still of the standing tree, no shake, nothing drifting.
-// Bounded: vector layers (at most 96 shapes each) and the engine's own mist, glow and particle layers; deterministic (constants only).
-import { seqOf, nameCaption, vol, band } from "./capture-scene-kit.ts";
+// Pass 2 (Tim, 2027-01-01: "blocky, ball leaves and a small head"; the bar is the Gate Revenant's and the Doom Chaser's): two shots in an
+// ancient forest at dusk, the low sun behind the far trees throwing god-rays down through the mist.
+//   woods  the forest from low: pale far trunks fading into the mist, the rays between them, dark near trunks framing the frame, ferns
+//          at its foot. Among the trees something rises: the Elderthorn straightens up out of the undergrowth, its crown lifting into
+//          the rays, and its heartwood wakes, the light spilling into the mist round it.
+//   hero   close and from below: its chest and crown fill the frame, the split heartwood glowing, the hollow eye-knots alight under the
+//          brow, the sun's rim along its bark and limbs, moss hanging; sap-light spores rising; its name.
+// Three depth planes in each (the far woods and the rays, the beast and the mist, the near trunks and ferns); mist drifts in layers,
+// leaves fall, motes turn in the rays. Under Reduced Motion and Safe Mode (`calm`) each shot holds one still (it stands awake), no shake.
+// Bounded: the backdrops painted once and shared, each body within PAINT.maxArea and its own build step (a generator that yields after
+// each painting); deterministic (constants and the engine's value noise only).
+import { paintBody, bodyActor, backlight, blank, gridSprite } from "./capture-scene-paint.ts";
+import * as PAINTER from "./capture-scene-paint.ts";
+import { smokeOf } from "./capture-scene-art-3.ts";
+import { seqOf, nameCaption } from "./capture-scene-kit.ts";
+import { vnoise } from "./pixel-scene.ts";
 import { ELDER_NAME } from "./elderthorn.ts";
+import { ELDER_LOOK } from "./elderthorn-render.ts";
 
 const f = Object.freeze;
+const postWork = (n) => { const W = PAINTER["PAINT_WORK"]; if (W && W.by) W.by.post = (W.by.post || 0) + n; }; // this module's own per-pixel passes, in the build budget
 export const ELDER_SCENE_PALETTE = f({ // (48 colours at most: capture-scenes.test.ts)
-  ink: "#07050a", tx: "#eef2e4",
-  sk0: "#05070c", sk1: "#0b1218", sk2: "#132024", sk3: "#1e3430", sk4: "#2f4c3e", mn: "#d6ecc0", mn0: "#8fb48a", // the night: blue-black to a moonlit green
-  fw0: "#0f1a1c", fw1: "#18282a", fw2: "#263a36", fw3: "#3a5448", // the far woods (paler, cooler)
-  gr0: "#0a0c0c", gr1: "#141a16", gr2: "#1f2a1f", gr3: "#2e3d28", // the clearing's floor
-  mi: "#9cb8a8", // mist
-  b0: "#15101a", b1: "#241b22", b2: "#3a2b26", b3: "#573f2e", b4: "#7a5a3c", b5: "#a07a52", // its bark: violet shadow to warm lit
-  dd0: "#201e26", dd1: "#3a3740", dd2: "#5e5a5a", dd3: "#8d8a86", // its dead wood
-  lf0: "#1c2e1e", lf1: "#2f4f2a", lf2: "#4f7a34", lf3: "#6e9a3e", // its leaves
-  ms: "#5d7a3a", fg: "#c9a36a", rt: "#3b2a3e", // moss, shelf fungus, rot
-  sp0: "#e28a2a", sp1: "#ffd27a", sp2: "#c8f06a", sp3: "#fff3c4", // sap-light
-  so0: "#2a1f18", so1: "#3a2c22", so2: "#6a5238", // soil
-  nt0: "#030304", nt1: "#0b0a0c", // the near trunks
+  ink: "#06050a", tx: "#f2ecd8",
+  sk0: "#0c0c1c", sk1: "#1c1830", sk2: "#34243a", sk3: "#5c3440", sk4: "#9a5a3c", sk5: "#d8924a", sk6: "#f4c878", // the dusk: indigo overhead to the sun's gold
+  fw0: "#1a2030", fw1: "#28303c", fw2: "#3c4448", fw3: "#5a5a5a", // the far woods in the mist (paler, cooler)
+  md0: "#0e1118", md1: "#1a1e26", // the middle trees
+  gr0: "#0a0c0e", gr1: "#141a16", gr2: "#222a1e", gr3: "#36402a", // the forest floor and the ferns
+  mi0: "#6a6068", mi1: "#a48a7c", ry0: "#b88a64", ry1: "#ecbc7c", // mist, the rays
+  b0: "#130e16", b1: "#241b22", b2: "#3e2e28", b3: "#5e4532", b4: "#86643f", b5: "#b68c5a", // its bark: violet shadow to warm lit
+  dd0: "#2a2830", dd1: "#4e4a4e", dd2: "#7e7a76", // its dead wood
+  lf0: "#142216", lf1: "#243c22", lf2: "#3e6230", lf3: "#6a8e3e", // its leaves
+  ms0: "#3c4a2c", ms1: "#7e9a52", // moss
+  sp0: "#c86a1e", sp1: "#ffc868", sp2: "#d0f070", sp3: "#fff4cc", // sap-light
+  fg: "#c9a36a", // shelf fungus
 });
-export const ELDER_SCENE = f({ w: 180, h: 320, ground: 262, rise: f([.4, 3.4]), wake: 3.9, duration: 8600 });
+export const ELDER_SCENE = f({ w: 180, h: 320, ground: 252, sun: f([36, 168]), ray: f([-40, 20]), shots: f({ woods: 4800, hero: 4400 }), rise: f([.3, 2.6]), wake: 2.9, title: ELDER_NAME });
+const W = ELDER_SCENE.w, H = ELDER_SCENE.h, GY = ELDER_SCENE.ground;
+const BAY = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map((v) => (v + .5) / 16);
+const pick = (ramp, v, x, y, d = .7) => ramp[Math.max(0, Math.min(ramp.length - 1, Math.floor(v * (ramp.length - 1) + .5 + (BAY[(y & 3) * 4 + (x & 3)] - .5) * d)))];
 
-// The tree, feet on y 0, about 190 px tall (its body frame: x right, y up negative).
-function treeShapes(calm) {
-  const P = (pts, fill, stroke = "ink") => ({ shape: "poly", points: pts, fill, stroke });
-  const O = (pts, stroke) => ({ shape: "poly", open: true, points: pts, stroke });
-  const wake = calm ? [{ t: 0, alpha: 1 }] : [{ t: 0, alpha: 0 }, { t: ELDER_SCENE.wake, alpha: 0 }, { t: ELDER_SCENE.wake + .9, alpha: 1 }];
-  // the almond of the heartwood round (0, -102), `k` of its full size
-  const heart = (k, fill, dy = 0, glow = true) => ({ shape: "poly", points: [[0, -128 * k], [8 * k, -118 * k], [12 * k, -102 * k + 0], [8 * k, -86 * k], [0, -76 * k], [-8 * k, -86 * k], [-12 * k, -102 * k], [-8 * k, -118 * k]].map(([x, y]) => [x, +(y + 102 * k - 102 + dy).toFixed(2)]), fill, ...(glow ? { keys: wake } : {}) });
-  const branch = (pts, w0, w1, fill) => P(band(pts, w0, w1), fill);
-  const shapes = [];
-  // the crown's far side: dead limbs (tapering, crooked, twigs off them) behind the trunk
-  for (const B of [[[-16, -150], [-34, -168], [-46, -188], [-52, -206]], [[-10, -158], [-18, -180], [-22, -200], [-30, -218]], [[-20, -144], [-40, -152], [-58, -150], [-70, -160]]]) { shapes.push(branch(B, 7, 2, "dd1")); const [x, y] = B[2]; shapes.push(branch([[x, y], [x - 8, y - 6], [x - 10, y - 14]], 3, 1, "dd1")); }
-  // the far arm (its left: behind the trunk), elbow out, root-fingers to the ground
-  shapes.push(P(band([[-24, -128], [-38, -92], [-40, -64], [-34, -40]], 13, 7), "b1"), ...[-6, -2, 2, 6].map((d) => O([[-34, -40], [-37 + d, -20], [-40 + d * 2, -1]], "b1")));
-  // the legs on their root-toes (one mass with the trunk: no gap at the fork)
-  shapes.push(P(band([[-10, -70], [-15, -32], [-19, -2]], 24, 15), "b1"), P(band([[10, -70], [15, -32], [19, -2]], 24, 15), "b2"));
-  for (const [fx, s] of [[-19, -1], [19, 1]]) for (const a of [-.9, -.4, .2, .7]) shapes.push(O([[fx, -2], [fx + Math.cos(a) * 10 * s, 1], [fx + Math.cos(a) * 18 * s, 2]], s < 0 ? "b1" : "b2"));
-  // the trunk: one mass, lit from the moon on its left, the cords of its bark, its shadow side
-  shapes.push(...vol([[-22, -62], [-26, -104], [-30, -134], [-24, -152], [-10, -164], [8, -164], [24, -152], [30, -132], [26, -102], [22, -62], [0, -56]], "b2", "b3", { toward: [-5, -2], k: .7, stroke: "ink" }));
-  shapes.push(P([[-24, -104], [-28, -132], [-20, -150], [-14, -140], [-18, -110]], "b4", null), O([[-22, -110], [-25, -132], [-18, -148]], "b5"));
-  shapes.push(P([[14, -64], [24, -102], [28, -132], [20, -150], [16, -132], [16, -100]], "b1", null));
-  for (const x of [-12, -5, 5, 12]) shapes.push(O([[x, -64], [x + 2, -98], [x - 1, -130], [x + 1, -156]], "b1"));
-  shapes.push(P([[18, -116], [23, -112], [22, -100], [17, -104]], "rt", null), P([[14, -124], [28, -122], [26, -119], [14, -120]], "fg"), P([[16, -92], [27, -91], [25, -88], [16, -89]], "fg"), P([[-26, -140], [-12, -150], [-8, -146], [-22, -136]], "ms", null));
-  // the hollow heartwood (it wakes): the split, the deep bark inside, then the light, amber to green at its heart
-  shapes.push(heart(1.15, "ink", 0, false), heart(1, "b0", 0, false), heart(.86, "sp0"), heart(.62, "sp1", 2), heart(.4, "sp2", 4), heart(.2, "sp3", 5));
-  // the head: a heavy burl grown into the trunk's top; a glowering brow; two sap-light slits that open; a jagged mouth-seam, its middle high
-  shapes.push(...vol([[-17, -156], [-19, -172], [-9, -184], [9, -184], [19, -172], [17, -156], [0, -152]], "b2", "b3", { toward: [-3, -2], k: .7 }));
-  shapes.push(P([[-13, -176], [-2, -169], [-2, -166], [-14, -171]], "b0", null), P([[13, -176], [2, -169], [2, -166], [14, -171]], "b0", null));
-  shapes.push({ shape: "poly", points: [[-11, -169], [-4, -166], [-4, -165], [-11, -167]], fill: "sp1", keys: wake }, { shape: "poly", points: [[11, -169], [4, -166], [4, -165], [11, -167]], fill: "sp1", keys: wake });
-  shapes.push(O([[-10, -157], [-5, -160], [-1, -158], [3, -161], [7, -158], [10, -156]], "ink"));
-  // the near arm (its right), elbow out, its root-fingers to the ground
-  shapes.push(P(band([[24, -128], [40, -94], [44, -66], [40, -42]], 14, 8), "b3"), O([[26, -124], [38, -96], [42, -70]], "b4"), ...[-6, -2, 2, 6].map((d) => O([[40, -42], [42 + d, -20], [44 + d * 2, -1]], "b2")));
-  // the crown's living half (right), its limbs into a leaf canopy in clusters; the near dead limbs (left)
-  for (const B of [[[10, -160], [26, -180], [42, -194], [56, -200]], [[4, -166], [10, -190], [14, -208], [18, -222]], [[16, -150], [36, -158], [54, -160], [68, -156]]]) shapes.push(branch(B, 8, 3, "b2"));
-  for (const [x, y, r] of [[58, -204, 11], [46, -198, 12], [34, -206, 10], [20, -222, 11], [8, -216, 9], [68, -164, 10], [62, -184, 10], [52, -182, 9], [28, -194, 8], [72, -176, 8], [44, -214, 9], [14, -204, 8]]) shapes.push({ shape: "ball", x, y, r, ramp: ["lf0", "lf1", "lf2", "lf3"], light: [-.6, -.8] });
-  for (const B of [[[-12, -160], [-28, -180], [-40, -200], [-46, -214]], [[-18, -150], [-36, -160], [-50, -170], [-62, -176]]]) { shapes.push(branch(B, 7, 2, "dd2")); const [x, y] = B[1]; shapes.push(branch([[x, y], [x - 4, y - 10], [x - 10, y - 14]], 3, 1, "dd2"), O([[B[2][0], B[2][1]], [B[2][0] + 1, B[2][1] + 14]], "dd3")); }
-  return shapes;
+// ------------------------------------------------------------------ the figure (ELDER_LOOK's body, projected and sculpted)
+const MATS = f({
+  bark: f({ ramp: f(["ink", "b0", "b1", "b2", "b3", "b4", "b5"]), tex: "bark", texK: .9, rim: "ry1" }),
+  dead: f({ ramp: f(["ink", "dd0", "dd1", "dd2", "fw3"]), tex: "bark", texK: .7, rim: "ry1" }),
+  leaf: f({ ramp: f(["ink", "lf0", "lf1", "lf2", "lf3"]), tex: "fur", texK: .6, rim: "sk6" }),
+  moss: f({ ramp: f(["lf0", "ms0", "ms1"]), rim: "sk6" }),
+  hollow: f({ ramp: f(["ink", "b0", "b1"]), dither: 0 }),
+  sap: f({ ramp: f(["sp0", "sp0", "sp1", "sp1", "sp2", "sp3"]), emit: .35, dither: .4 }),
+  glowEye: f({ ramp: f(["sp0", "sp1", "sp3"]), emit: .9 }),
+});
+// The body in its own space (f forward, r right, z up, tiles), posed: `crouch` 0..1 (hunched down into the undergrowth), `wake` 0..1
+// (the heartwood's and eyes' light); projected at K pixels a tile from `o` (its foot point), turned by `yaw`, the depth's tilt `tilt`.
+function elderParts({ K, o, yaw = 1.25, tilt = .16, crouch = 0, wake = 1, crownK = 1 }) {
+  const L = ELDER_LOOK, cf = Math.cos(yaw), sf = Math.sin(yaw), parts = [], masses = [], E_ = { bark: null, sf, cf };
+  const P = (ff, r, z) => [o[0] + (cf * ff - sf * r) * K, o[1] + ((sf * ff + cf * r) * tilt - z) * K, (sf * ff + cf * r) * K];
+  const sink = crouch * 1.1, lean = .34 + crouch * .5, zs = (z) => z - sink * Math.min(1, z / 3), fo = (z) => lean * z * z / 14;
+  const cap = (a, b, r0, r1, m, sg) => parts.push({ k: "cap", a, b, r: [r0 * K, r1 * K], m, ...(sg ? { sg } : {}) });
+  // the trunk: an ellipsoid per level and between levels (one sculpted mass), the gnarl offsetting it
+  const T = L.trunk;
+  const TC = [], TR = [];
+  for (let k = 0; k < T.length; k++) { const q = T[k], g = (L.gnarl[k][0] + L.gnarl[k][1]) * .5; TC.push(P(q[3] + fo(q[0]), g, zs(q[0]))); TR.push(Math.sqrt((q[2] * cf) ** 2 + (q[1] * sf) ** 2)); }
+  for (let k = 0; k < T.length - 1; k++) cap(TC[k], TC[k + 1], TR[k], TR[k + 1], "bark", "body");
+  const lvl = (z) => { for (let k = 0; k < T.length - 1; k++) if (z <= T[k + 1][0]) { const a = (z - T[k][0]) / (T[k + 1][0] - T[k][0]); return [T[k][1] + (T[k + 1][1] - T[k][1]) * a, T[k][2] + (T[k + 1][2] - T[k][2]) * a, T[k][3] + (T[k + 1][3] - T[k][3]) * a]; } const q = T[T.length - 1]; return [q[1], q[2], q[3]]; };
+  const bark = (z, th, ins = 1) => { const [w, d, ff] = lvl(z), c = P(ff + fo(z), 0, zs(z)), q = P(ff + fo(z) + d * ins * Math.cos(th), w * ins * Math.sin(th), zs(z)), hw = Math.sqrt((d * cf) ** 2 + (w * sf) ** 2) * K, u = (q[0] - c[0]) / (hw || 1); return [q[0], q[1], c[2] + hw * Math.sqrt(Math.max(0, 1 - u * u)) * ins]; };
+  E_.bark = bark;
+  // the root-legs and their root-toes
+  for (let sd = -1; sd <= 1; sd += 2) { const Lg = L.leg, hip = P(fo(L.hip.z) * .4, sd * L.hip.r, zs(L.hip.z)), knee = P(Lg.knee[0] + lean * .05, sd * Lg.knee[1], zs(Lg.knee[2]) * (1 - crouch * .3)), ank = P(Lg.ankle[0], sd * Lg.ankle[1], Lg.ankle[2]);
+    cap(hip, knee, Lg.w[0], Lg.w[1], "bark", "body"); cap(knee, ank, Lg.w[1], Lg.w[2], "bark", "body");
+    for (const q of L.toes) { const a = q[0], df = Math.cos(a), dr = sd * Math.sin(a), l = q[1], m1 = P(Lg.ankle[0] + df * l * .5, sd * Lg.ankle[1] + dr * l * .5, .1), tp = P(Lg.ankle[0] + df * l, sd * Lg.ankle[1] + dr * l, -.03);
+      cap(ank, m1, q[2] * 1.1, q[2] * .7, "bark"); cap(m1, tp, q[2] * .7, q[2] * .22, "bark"); } }
+  // the arms: the shoulder's burl, the elbow's knot, the wrist; the root-fingers down to the ground
+  for (let sd = -1; sd <= 1; sd += 2) { const Ar = L.arm, sz = L.shoulder.z, [, , sff] = lvl(sz), sh = P(sff + fo(sz), sd * L.shoulder.r, zs(sz)), el = P(Ar.elbow[0] + lean * .4, sd * Ar.elbow[1], zs(Ar.elbow[2])), wf = Ar.wrist[0] + lean * .5, wr = sd * Ar.wrist[1], wz = Math.max(.5, zs(Ar.wrist[2])), wrp = P(wf, wr, wz);
+    cap(sh, el, Ar.w[0] * 1.1, Ar.w[1] * Ar.burl, "bark", "body"); cap(el, wrp, Ar.w[1] * Ar.burl, Ar.w[2], "bark", "body"); parts.push({ k: "ell", c: el, r: [Ar.w[1] * 1.5 * K, Ar.w[1] * 1.3 * K, Ar.w[1] * K], m: "bark", sg: "body" });
+    for (const q of L.fingers) { const a = sd * .45 + q[0], df = Math.cos(a), dr = Math.sin(a), l = q[1], k1 = P(wf + df * l * .34, wr + dr * l * .34, Math.max(.06, wz - l * .62)), tp = P(wf + df * l * .72, wr + dr * l * .72, Math.max(0, wz - l * 1.5));
+      cap(wrp, k1, q[2] * 1.2, q[2] * .85, "bark"); cap(k1, tp, q[2] * .85, q[2] * .3, "bark"); } }
+  // the crown: each limb a tapering chain from the table (rising, forking, the dead crooked), the living carrying leaf masses, moss hung on
+  // the dead
+  const step = (p0, l, az, el) => [p0[0] + l * Math.cos(el) * Math.cos(az), p0[1] + l * Math.cos(el) * Math.sin(az), p0[2] + l * Math.sin(el)];
+  for (let b = 0; b < L.crown.length; b++) { const q = L.crown[b], kind = q[5], dead = kind > 0, m = dead ? "dead" : "bark", w0 = q[6], sg = q[2] >= 0 ? 1 : -1, len = q[4] * 1.1 * crownK, el = q[3] + .16 - crouch * .2, az = q[2], bend = dead ? .34 : .2;
+    const [w, d, ff] = lvl(q[1]); let cur = [ff + fo(q[1]) + d * .62 * Math.cos(q[0]), w * .62 * Math.sin(q[0]), zs(q[1])]; const J = [cur];
+    for (let s = 1; s <= 3; s++) { const crook = dead ? (s % 2 ? .32 : -.28) * sg : .08 * s * sg; cur = step(cur, len * (s === 1 ? .38 : s === 2 ? .34 : .28), az + crook, el - bend * (s - 1)); J.push(cur); }
+    const Wd = [w0, w0 * .7, w0 * .44, w0 * .16], S = (p) => P(p[0], p[1], p[2]);
+    for (let s = 0; s < 3; s++) cap(S(J[s]), S(J[s + 1]), Wd[s], Wd[s + 1], m);
+    const fa = az + (b % 2 ? .9 : -.9), f1 = step(J[2], len * .3, fa, el - .2), f2 = step(f1, len * .22, fa + .22 * sg, el - (dead ? .65 : .35)), t1 = step(J[3], len * .16, az + .95 * sg, el - .55), t2 = step(t1, len * .12, az + .45 * sg, el - (dead ? 1.1 : .3));
+    cap(S(J[2]), S(f1), w0 * .3, w0 * .2, m); cap(S(f1), S(f2), w0 * .2, w0 * .08, m); cap(S(J[3]), S(t1), w0 * .12, w0 * .07, m); cap(S(t1), S(t2), w0 * .07, w0 * .04, m);
+    if (!dead) for (const [tip, R] of [[J[3], L.leafR[0]], [f2, L.leafR[1]]]) { const c = S(tip); masses.push([c[0], c[1] + .05 * K, R * 1.25 * K, c[2] > 0 ? 1 : 0, b]); }
+    if (kind === 2) for (let mm = 0; mm < 6; mm++) { const a = S(J[1 + (mm % 2)]), bx = a[0] + ((mm * 7) % 5 - 2) * .06 * K, len2 = (.3 + (mm * 3 % 4) * .1) * K; cap([bx, a[1], a[2] + 2], [bx + (mm % 2 ? 2 : -1), a[1] + len2, a[2] + 2], .035, .012, "moss"); } }
+  // the split heartwood and the eye-knots, on its front (a dark hollow, the sap-light inside; the light scales with `wake`)
+  const H = L.heart, hc = bark(H.z, 0, 1.02);
+  parts.push({ k: "ell", c: [hc[0], hc[1], hc[2] + 2], r: [H.ang * .9 * K, H.h * 1.25 * K, 3], m: "hollow" });
+  if (wake > 0) { parts.push({ k: "ell", c: [hc[0], hc[1] + 1, hc[2] + 5], r: [H.ang * .62 * K * (.6 + .4 * wake), H.h * 1.0 * K, 5], m: "sap" }); }
+  for (let sd = -1; sd <= 1; sd += 2) { const e = bark(L.face.z, sd * L.face.ang, 1.02), r = L.face.r * K; parts.push({ k: "ell", c: [e[0], e[1], e[2] + 3], r: [r * 1.3, r * .8, 3], m: "hollow" });
+    if (wake > 0) parts.push({ k: "ell", c: [e[0], e[1] + r * .1, e[2] + 5], r: [r * .55 * wake + .6, r * .35 * wake + .5, 2], m: "glowEye" }); }
+  { const bl = bark(L.face.z + .16, -L.face.ang * 1.6, 1.03), br = bark(L.face.z + .16, L.face.ang * 1.6, 1.03), bm = bark(L.face.z + .1, 0, 1.05); cap(bl, bm, .09, .11, "bark", "body"); cap(bm, br, .11, .09, "bark", "body"); } // the brow
+  return { parts, masses, bark: E_.bark, cf, sf, K };
 }
-function elderScene(calm) {
-  const { w, h, ground: gy } = ELDER_SCENE, R = ELDER_SCENE.rise;
-  const rise = calm ? [{ t: 0, x: 92, y: gy }] : [{ t: 0, x: 92, y: gy + 200 }, { t: R[0], x: 92, y: gy + 200 }, { t: R[1], x: 92, y: gy + 4 }, { t: R[1] + .6, x: 92, y: gy }];
-  return {
-    id: "elderWoods", w, h, period: 8, still: .45, seed: 7141, palette: ELDER_SCENE_PALETTE,
-    layers: [
-      { id: "sky", kind: "sky", stops: [[0, "sk0"], [70, "sk1"], [130, "sk2"], [180, "sk3"], [215, "sk4"]] },
-      { kind: "stars", area: [0, 0, w, 130], count: 90, ramp: ["sk2", "sk3", "mn0"], twinkle: calm ? 0 : .4, dim: 2.6, speed: 3, seed: 41 },
-      { kind: "glow", x: 128, y: 62, r: 90, squash: 1, tint: "mn0", amounts: [.12, .24, .4], into: ["sk1", "sk2", "sk3", "sk4", "mn0"], only: ["sky"], falloff: 1.3 },
-      { id: "moon", kind: "vector", area: [108, 42, 40, 40], view: { x: 0, y: 0, scale: 1, squash: 1, up: 0 }, shapes: [{ shape: "ball", x: 128, y: 62, r: 11, ramp: ["mn0", "mn", "mn"], light: [-.4, -.5] }] },
-      { id: "far", kind: "mass", shapes: [[[-8, 236], [-8, 170], [10, 160], [22, 174], [34, 150], [48, 168], [62, 156], [78, 172], [96, 150], [112, 166], [128, 148], [146, 170], [162, 154], [188, 168], [188, 236]]], ramp: ["fw0", "fw1", "fw2", "fw3"], value: .45, texture: .25, lit: .35, light: [.5, -1], jag: 2, seed: 42 },
-      { kind: "mist", area: [-20, 178, w + 40, 60], count: 10, puffs: 5, r: [16, 28], drift: calm ? [0, 0] : [10, -1], tint: "mi", amounts: [.15, .3, .45], into: ["fw1", "fw2", "fw3", "sk3", "sk4", "mi"], alpha: .7, seed: 43 },
-      { id: "floor", kind: "mass", shapes: [[[-8, h + 8], [-8, 232], [40, 238], [90, 234], [140, 240], [188, 232], [188, h + 8]]], ramp: ["gr0", "gr1", "gr2", "gr3"], value: .35, texture: .25, lit: .3, light: [-.4, -1], jag: 1, seed: 44 },
-      { id: "tree", kind: "vector", area: [0, 20, w, gy - 16], view: { x: 92, y: gy, scale: 1, squash: 1, up: 0 }, keys: rise, shapes: treeShapes(calm) },
-      { id: "cover", kind: "mass", shapes: [[[-8, h + 8], [-8, gy + 3], [60, gy + 2], [120, gy + 3], [188, gy + 2], [188, h + 8]]], ramp: ["gr0", "gr1", "gr2", "gr3"], value: .35, texture: .25, lit: .3, light: [-.4, -1], jag: 1, seed: 44 },
-      { kind: "glow", x: 92, y: gy - 100, r: 60, squash: 1.4, tint: "sp1", amounts: [.18, .32, .5], into: ["b2", "b3", "b4", "b5", "sp0", "sp1", "gr2", "gr3", "mi"], only: ["tree", "floor"], falloff: 1.1, flicker: calm ? 0 : .15 },
-      { kind: "glow", x: 128, y: 62, r: 240, squash: 1, tint: "mn", amounts: [.25, .45], into: ["b3", "b4", "b5", "dd3", "lf3", "mn0", "mn"], only: ["tree"], edgeOnly: true, rim: 1.4, falloff: .6 },
-      { id: "soil", kind: "vector", area: [40, gy - 30, 104, 44], view: { x: 92, y: gy, scale: 1, squash: 1, up: 0 }, shapes: [{ shape: "poly", points: [[-52, 6], [-34, -4], [-10, -8], [14, -7], [38, -3], [52, 6], [0, 12]], fill: "so1", stroke: "ink" }, { shape: "poly", points: [[-40, 0], [-16, -5], [10, -5], [34, -1]], open: true, stroke: "so2" },
-        ...(calm ? [] : [0, 1, 2, 3, 4, 5].map((i) => ({ shape: "ball", x: -30 + i * 12, y: -6, r: 2.5, ramp: ["so0", "so1", "so2"], keys: [{ t: 0, y: -4, alpha: 0 }, { t: R[0], y: -4, alpha: 1 }, { t: R[0] + .6 + i * .1, y: -30 - (i % 3) * 8 }, { t: R[1], y: -2, alpha: 1 }, { t: R[1] + .4, alpha: 0 }] })))] },
-      { kind: "particles", area: [40, 80, 110, 160], count: calm ? 0 : 26, drift: [0, -28], wobble: 4, ramp: ["sp0", "sp1", "sp3"], cycles: 2, spread: 2, seed: 45 },
-      { kind: "particles", area: [60, 60, 100, 160], count: calm ? 0 : 20, drift: [-6, 46], wobble: 6, ramp: ["lf1", "lf2", "lf3"], cycles: 2, spread: 2, seed: 46 },
-      { kind: "mist", area: [-20, 238, w + 40, 46], count: 9, puffs: 5, r: [14, 24], drift: calm ? [0, 0] : [-14, -2], tint: "mi", amounts: [.12, .25, .38], into: ["gr1", "gr2", "gr3", "so1", "so2", "b1", "b2", "mi"], alpha: .55, seed: 47 },
-      { id: "near", kind: "mass", shapes: [[[-8, -8], [24, -8], [20, 120], [26, 250], [34, h + 8], [-8, h + 8]], [[188, -8], [162, -8], [166, 140], [158, 260], [150, h + 8], [188, h + 8]], [[-8, h + 8], [-8, 300], [40, 292], [70, h + 8]]], ramp: ["nt0", "nt1", "gr1"], value: .25, texture: .2, lit: .15, light: [.6, -1], jag: 1.2, seed: 48 },
-    ],
-  };
+const LIGHT = backlight([-.55, -.85], [.3, -.35, .75], { keyK: .5, amb: .07, fill: .1, rimK: 2.2, rough: .08, line: 3, edgeRim: false });
+// A leaf mass: one ragged blob of small lit facets (the light catching the clumps' tops, a lighter lip where the sun grazes), its shadow
+// side outlined; the back masses under the body, the front ones over it.
+const LEAF = f({ ramp: f(["ink", "lf0", "lf1", "lf2", "lf3"]), cell: 4, key: f([-.5, -.75, .45]), value: .1, gain: .85, grain: .12, lip: "lf3", lipMin: .55, lipW: 1, ledge: 3 });
+function leafMass(out, w, h, [cx, cy, r, , b]) { const pts = []; for (let k = 0; k < 20; k++) { const a = k / 20 * Math.PI * 2, rr = r * (.8 + .14 * Math.sin(k * 2.7 + b) + .06 * Math.sin(k * 5.1 + b * 3)); pts.push([cx + Math.cos(a) * rr, cy + Math.sin(a) * rr * .64 + (Math.sin(a) > .4 ? r * .12 * Math.sin(k * 1.9) : 0)]); }
+  PAINTER.paintRock(out, w, h, pts, { ...LEAF, seed: 7170 + b }); }
+// The bark's spiral ridges over the painted trunk (elderthorn-render.ts's: a dark groove and a lit lip on its sunward side), where they
+// face you and only on bark; knots as dark eyes with a lit lip.
+const BARK_SET = new Set(["b1", "b2", "b3", "b4", "b5"]);
+function plot(out, w, h, x, y, name) { const px = Math.round(x), py = Math.round(y); if (px < 0 || py < 0 || px >= w || py >= h) return; const p = py * w + px; if (BARK_SET.has(out[p]) || out[p] === "b0") out[p] = name; }
+function barkLines(out, w, h, E) { const L = ELDER_LOOK, n = L.ridges + 4, z0 = L.trunk[1][0], z1 = L.trunk[L.trunk.length - 2][0], cf = E.cf, sf = E.sf; let cnt = 0;
+  for (let r = 0; r < n; r++) { const th0 = r * Math.PI * 2 / n + (r % 3) * .21; let prev = null;
+    for (let i = 0; i <= 40; i++) { const z = z0 + (z1 - z0) * i / 40, th = th0 + L.twist * z + L.wob * Math.sin(z * 2.3 + r * 1.7), facing = sf * Math.cos(th) + cf * Math.sin(th), q = E.bark(z, th, 1);
+      if (facing > .12 && prev) { const steps = Math.max(1, Math.ceil(Math.abs(q[0] - prev[0]) + Math.abs(q[1] - prev[1]))); const lit = Math.sin(th) * -sf + Math.cos(th) * cf < -.1; // its sunward side
+        for (let k = 0; k <= steps; k++) { const x = prev[0] + (q[0] - prev[0]) * k / steps, y = prev[1] + (q[1] - prev[1]) * k / steps; plot(out, w, h, x, y, facing > .5 ? "b0" : "ink"); if ((i + r) % 5 && facing > .3) plot(out, w, h, x - 1, y, lit ? "b5" : "b3"); cnt++; } }
+      prev = facing > .12 ? q : null; } }
+  for (const q of L.knots) { const c = E.bark(q[1], q[0], 1), fc = sf * Math.cos(q[0]) + cf * Math.sin(q[0]); if (fc < .3) continue; const rx = q[2] * E.K * .9, ry = q[2] * E.K * 1.3;
+    for (let y = -ry - 1; y <= ry + 1; y++) for (let x = -rx - 1; x <= rx + 1; x++) { const d = (x / rx) ** 2 + (y / ry) ** 2; if (d < 1) plot(out, w, h, c[0] + x, c[1] + y, d < .45 ? "ink" : "b0"); else if (d < 1.5 && x + y < 0) plot(out, w, h, c[0] + x, c[1] + y, "b4"); } }
+  postWork(cnt * 4 + 2000); }
+function paintElder(o, w, h, seed) { const E = elderParts(o), out = blank(w, h);
+  for (const m of E.masses) if (!m[3]) leafMass(out, w, h, m);
+  PAINTER.stampBody(out, w, h, paintBody(E.parts, { w, h, mats: MATS, light: LIGHT, seed }), 0, 0);
+  barkLines(out, w, h, E);
+  for (const m of E.masses) if (m[3]) leafMass(out, w, h, m);
+  // the leaves' outline on their shadow side (right and below, away from the sun)
+  const lf = new Set(LEAF.ramp); for (let y = 0; y < h - 1; y++) for (let x = 0; x < w - 1; x++) { const p = y * w + x; if (lf.has(out[p]) && (!out[p + 1] || !out[p + w])) out[p] = "ink"; }
+  postWork(w * h); return PAINTER.gridBody(out, w, h); }
+
+// ------------------------------------------------------------------ the forest
+// The backdrop, painted once: the dusk sky with the sun low behind the far trees (`sun`), pale far trunks and their canopy fading into
+// the mist, the middle trees darker, the god-rays fanning down from the sun through the gaps, the floor to `gy`.
+const FAR = f([f([8, 3]), f([22, 4]), f([34, 2]), f([52, 5]), f([66, 3]), f([84, 4]), f([98, 2]), f([118, 5]), f([132, 3]), f([150, 4]), f([166, 3]), f([176, 2])]); // [x, half-width]
+const MID = f([f([14, 7]), f([58, 5]), f([128, 8]), f([168, 6])]);
+function paintForest(out, gy, o = {}) { const [sx, sy] = o.sun || ELDER_SCENE.sun, [rx0, ry0] = o.ray || ELDER_SCENE.ray, S = o.seed || 7150, sky = ["sk0", "sk1", "sk2", "sk3", "sk4", "sk5", "sk6"], far = ["fw0", "fw1", "fw2", "fw3"], mid = ["ink", "md0", "md1", "fw0"], gnd = ["gr0", "gr1", "gr2", "gr3"], ox = o.ox || 0;
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const p = y * W + x, dx = x - sx, dy = y - sy, dist = Math.sqrt(dx * dx + dy * dy);
+    // the god-rays: bands fanning from the sun, broken by the canopy, strongest in the mist
+    const rdx = x - rx0, rdy = y - ry0, ang = Math.atan2(rdy, rdx), rd = Math.sqrt(rdx * rdx + rdy * rdy), ray = Math.max(0, vnoise(ang * 11 + 3, .5, S) - .46) * 2.6 * Math.max(0, 1 - rd / 360) * Math.min(1, Math.max(0, (y - 40) / 80));
+    let v = y / gy, name;
+    if (y >= gy) { const g = (y - gy) / (H - gy); v = .62 - g * .5 + (vnoise(x / 7, y / 3, S + 4) - .5) * .25 + ray * .35; name = pick(gnd, v, x, y); out[p] = name; continue; }
+    // the sky (and the sun's glow), the far canopy over it
+    let sv = .08 + Math.pow(y / gy, 1.6) * .6 + Math.max(0, 1 - dist / 90) * .5 + ray * .25; name = pick(sky, sv, x, y);
+    const cn = vnoise(x / 22 + ox * .05, y / 12, S + 2) * .75 + vnoise(x / 5, y / 5, S + 8) * .25, canopy = cn > .3 + Math.pow(y / 150, 2) * .55;
+    if (canopy) name = pick(["ink", "md0", "fw0", "fw1"], .35 + (vnoise(x / 3, y / 3, S + 3) - .5) * .3 - (cn - .5) * .6, x, y, .4);
+    // the far trunks (pale in the mist toward the floor), the middle trees (dark, the sun on their inner edges)
+    for (const [tx0, hw] of FAR) { const tx = tx0 + ox * .3 + vnoise(y / 30, tx0, S + 5) * 3 - 1.5, wd = hw * (1 + (y / gy) * .4); if (Math.abs(x - tx) <= wd) { const mist = Math.max(0, (y - 120) / (gy - 120)); name = pick(far, .25 + mist * .45 + ray * .4 - (x > tx ? .1 : 0), x, y); } }
+    for (const [tx0, hw] of MID) { const tx = tx0 + ox * .6 + vnoise(y / 24, tx0 + 9, S + 6) * 5 - 2.5, wd = hw * (1 + Math.pow(y / gy, 3) * 1.2); if (Math.abs(x - tx) <= wd) { const e = (x - tx) / wd, lit = (tx > sx ? -e : e) > .72; name = lit ? pick(["md1", "sk4", "sk5"], .3 + ray, x, y) : pick(mid, .3 + (vnoise(x / 2, y / 9, S + 7) - .5) * .5, x, y); } }
+    // the rays laid over the air (the mist between the trees lit)
+    if (ray > .18 && name !== "ink") { const rv = (ray - .18) * 1.3 * (name.startsWith("md") ? .4 : 1); if (rv > .4) name = BAY[(y & 3) * 4 + (x & 3)] < rv - .3 ? "ry1" : "ry0"; else if (BAY[(y & 3) * 4 + (x & 3)] < rv) name = "ry0"; }
+    out[p] = name; }
+  postWork(W * H * 6);
 }
-function* elderSequenceGen(calm) {
-  const woods = elderScene(!!calm), D = ELDER_SCENE.duration;
-  return seqOf("elderthorn", ELDER_NAME, { woods }, [{ scene: "woods", duration: D, transition: { kind: "fade", duration: 1000 }, camera: calm ? "still" : { from: [0, 6], to: [0, 0], shake: 1, shakeAt: [600, 3400] }, key: calm ? 2000 : 6200, captions: [nameCaption(ELDER_NAME, [5400, 8600], 292)] }]);
+// The near plane, painted once: huge dark trunks framing the sides (the rays' warm rim on their inner edges, the bark's streaks), roots
+// over the floor, ferns along the bottom (fronds of leaflets curving up and over), `gy` the floor.
+const NEAR = f([f([-8, 24, 1]), f([W + 6, 20, -1])]);
+function paintNear(out, gy, o = {}) { const S = o.seed || 7160, bark = ["ink", "b0", "b1", "b2"], fern = ["ink", "gr1", "gr2", "gr3"], n = o.trunks === false ? [] : NEAR;
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const p = y * W + x;
+    for (const [tx0, hw, sd] of n) { const tx = tx0 + vnoise(y / 40, tx0, S) * 10 - 5, wd = hw * (1 + Math.max(0, (y - gy + 40) / 60) * .6); const e = (x - tx) / wd; if (Math.abs(e) > 1) continue;
+      const inner = e * sd, v = .22 + (vnoise(x / 1.6, y / 8, S + 1) - .5) * .35 + (inner > .7 ? .25 : 0), rim = inner > .9 && vnoise(x / 2, y / 6, S + 3) > .45 && y > 60; out[p] = rim ? "sk4" : pick(bark, v, x, y); } }
+  // ferns: fronds from clumps along the floor, each a curve of leaflets
+  for (let c = 0; c < 9; c++) { const bx = 6 + c * 21 + vnoise(c, 1, S + 2) * 10, by = H - 6 - (c % 3) * 10, fr = 5 + (c % 3);
+    for (let k = 0; k < fr; k++) { const a = -Math.PI / 2 + (k - (fr - 1) / 2) * .42, len = 28 + (k % 3) * 8 + (c % 2) * 6;
+      for (let t = 0; t <= 1; t += .04) { const bend = t * t * .9 * Math.sign(Math.cos(a) || 1), ax = bx + Math.cos(a + bend) * len * t, ay = by + Math.sin(a + bend) * len * t + t * t * 10, lw = (1 - t) * 3 + .6;
+        for (let s = -1; s <= 1; s += 2) { const lx = ax + Math.cos(a + bend + s * 1.3) * lw * 2, ly = ay + Math.sin(a + bend + s * 1.3) * lw * 2;
+          for (let q = 0; q <= 1; q += .34) { const px = Math.round(ax + (lx - ax) * q), py = Math.round(ay + (ly - ay) * q); if (px >= 0 && px < W && py >= 0 && py < H) out[py * W + px] = pick(fern, .3 + (1 - q) * .1 + (s < 0 ? .35 : 0) * (1 - t * .5), px, py, .5); } }
+        const px = Math.round(ax), py = Math.round(ay); if (px >= 0 && px < W && py >= 0 && py < H) out[py * W + px] = "ink"; } } }
+  postWork(W * H * 2);
 }
-export const CAPTURE_ELDERTHORN = f({ elderthorn: elderSequenceGen });
+
+// ------------------------------------------------------------------ the shots
+const scene = (id, layers) => ({ id, w: W, h: H, period: 10, still: .35, seed: 7140, palette: ELDER_SCENE_PALETTE, layers });
+const mist = (calm, id, y, h, seed, ramp = ["fw2", "mi0", "mi1"], speed = [1, 0]) => smokeOf(calm, id, [0, y, W, h], { scale: [44, 11], ramp, threshold: .55, profile: [0, .55, 1], speed, seed, light: [-.4, -1], lit: .6 });
+const leaves = (calm, area, count, seed) => ({ kind: "particles", area, count: calm ? 0 : count, drift: [-8, 30], wobble: 7, bob: 3, ramp: ["lf1", "lf2", "lf3", "sk5"], cycles: 1, spread: 2, seed });
+const motes = (calm, area, count, seed) => ({ kind: "particles", area, count: calm ? 0 : count, drift: [4, -6], wobble: 4, bob: 2, ramp: ["ry0", "ry1", "sk6"], cycles: 1, spread: 1, seed });
+export function* elderthornSequenceGen(calm) {
+  const C = ELDER_SCENE, T = C.shots, s = (ms) => ms / 1000, R = C.rise;
+  const back = blank(W, H); paintForest(back, GY); yield; const backL = gridSprite("forest", back, W, H);
+  const near = blank(W, H); paintNear(near, GY); yield; const nearL = gridSprite("near", near, W, H);
+  const act = (fr, anchor, fps = 1) => bodyActor((q) => q, fr, anchor, { idleFps: fps });
+
+  // 1. the woods: among the trees it rises out of the undergrowth, its crown lifting into the rays; its heartwood wakes
+  const wP = (crouch, wake) => ({ K: 28, o: [100, 204], crouch, wake });
+  const wfr = {}; for (const [nm, p] of Object.entries(calm ? { up: wP(0, 1) } : { low: wP(.85, 0), mid: wP(.4, 0), up: wP(0, 0), wake: wP(0, 1) })) { wfr[nm] = [paintElder(p, 200, 210, 7141)]; yield; }
+  const rise = calm ? [{ t: 0, x: 92, y: GY + 4, pose: "up" }] : [{ t: 0, x: 92, y: GY + 40, pose: "low" }, { t: R[0], x: 92, y: GY + 40 }, { t: (R[0] + R[1]) / 2, y: GY + 18, pose: "mid" }, { t: R[1], x: 92, y: GY + 4, pose: "up" }, { t: C.wake, pose: "wake" }, { t: s(T.woods), x: 92, y: GY + 4 }];
+  const woods = scene("elderWoods", [backL, mist(calm, "farMist", 150, 90, 7142),
+    { id: "beast", kind: "image", sprite: act(wfr, [100, 204]), keys: rise, area: [0, 0, W, GY + 4] },
+    { kind: "glow", x: 92, y: GY - 98, r: 70, squash: 1.2, tint: "sp1", amounts: [.12, .24], into: ["mi0", "mi1", "fw2", "fw3", "gr2", "gr3"], only: ["lowMist"], falloff: 1.2, ...(calm ? {} : { rise: [C.wake, C.wake + .8] }) },
+    mist(calm, "lowMist", GY - 30, 56, 7143, ["gr2", "fw2", "mi0", "mi1"], [-2, 0]), nearL, leaves(calm, [0, 40, W, 240], 22, 7144), motes(calm, [0, 100, W, 150], 26, 7145)]);
+
+  // 2. the hero: close and from below, the chest and crown filling the frame, the heartwood and the eye-knots alight
+  const hP = (wake) => ({ K: 46, o: [84, 318], yaw: 1.05, tilt: .1, wake, crouch: .12 });
+  const hfr = {}; for (const [nm, p] of Object.entries(calm ? { h: hP(1) } : { dim: hP(.6), h: hP(1) })) { hfr[nm] = [paintElder(p, 180, 268, 7146)]; yield; }
+  const hnear = blank(W, H); paintNear(hnear, 300, { trunks: false, seed: 7161 }); yield;
+  const hero = scene("elderHero", [backL, // (the same forest, painted once: the build budget) mist(calm, "farMist", 170, 90, 7147),
+    { id: "beast", kind: "image", sprite: act(hfr, [84, 318], .8), keys: calm ? [{ t: 0, x: 92, y: 330, pose: "h" }] : [{ t: 0, x: 92, y: 336, pose: "dim" }, { t: .9, pose: "h" }, { t: s(T.hero), x: 92, y: 330 }], area: [0, 0, W, H] },
+    { kind: "glow", x: 96, y: 206, r: 54, squash: 1.4, tint: "sp0", amounts: [.12, .24], into: ["ink", "b0", "b1", "b2", "b3", "b4", "b5", "sp0", "sp1", "sp2", "sp3", "mi0", "mi1", "ms0", "ms1", "lf1", "lf2", "dd1", "dd2", "gr2", "fw2"], only: ["beast", "nearMist"], falloff: 1.3 },
+    mist(calm, "nearMist", 276, 50, 7148, ["gr2", "fw2", "mi0", "mi1"], [-3, 0]), gridSprite("ferns", hnear, W, H),
+    { kind: "particles", area: [40, 120, 110, 150], count: calm ? 0 : 24, drift: [0, -22], wobble: 5, bob: 2, ramp: ["sp0", "sp1", "sp3"], cycles: 1, spread: 2, seed: 7149 }, motes(calm, [0, 0, W, 200], 20, 7152)]);
+
+  return seqOf("elderthorn", C.title, { woods, hero }, [
+    { scene: "woods", duration: T.woods, transition: { kind: "fade", duration: 900 }, camera: "still", key: calm ? 1500 : 3600 },
+    { scene: "hero", duration: T.hero, camera: "still", key: 2200, captions: [nameCaption(C.title, [1200, T.hero], 300)] },
+  ]);
+}
+export const CAPTURE_ELDERTHORN = f({ elderthorn: elderthornSequenceGen });

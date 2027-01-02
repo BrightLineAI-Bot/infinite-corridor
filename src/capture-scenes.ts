@@ -91,7 +91,7 @@ export const CAPTURE_SCENES = f({
   rendhorn: row2("The Rendhorn", "fell", "rendhorn", "A lava field under a forge-red sky: out of the smoke a horned brute on goat's legs walks toward you, a black blade taller than itself dragging behind it; it raises the blade and cuts the air, and a rent of red light opens beside it."),
   // The Elderthorn (2027-01-01; capture-scene-elderthorn.ts): no mount, so on its fifth felling (as the Rendhorn's, a phase 2 row: no
   // journey can have felled a beast that did not exist, so no table version is needed).
-  elderthorn: row2("The Elderthorn", "fell", "elderthorn", "Night in the deep woods under a green moon: the ground heaves in a clearing and a great tree grows up out of it, soil falling from its roots; the light in its hollow heart wakes, its eyes open, and leaves fall from its living half."),
+  elderthorn: row2("The Elderthorn", "fell", "elderthorn", "An ancient forest at dusk, god-rays slanting through the mist between the trunks: among the trees a great tree straightens up out of the undergrowth, its crown lifting into the light, and the split in its chest wakes with sap-light; close, under its brow, two hollow eye-knots glow."),
   voidWalker: row2("The Void Walker", "fell", "voidWalker", "In a dim chamber a body lies in a glass-topped pod, its head shut in a metal cap that cables and vapour rise from; the console's lights blink softly."),
   // Pass 3 (Tim, 2026-12-31: "the lighthouse spider... like an angler"): the Kitefather, a mid-boss that is no mount (beast-mounts.ts
   // mountIdFor never names it), so on its fifth felling (the Bestiary's count, save.codex.kills.kitefather).
