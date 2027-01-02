@@ -382,6 +382,7 @@ import { bindMenuJournal, leadViewRow, questBoard, questNews, journalMode, world
 import { bindMenuOptions, optionsState, optionMessage, downloadText, journeyOperation, settingRow, selectSetting, rangeSetting,
   toggleSetting, provingGroundRows, padBindingSection, threatSigilRow, renderOptions, openOptions } from "./menu-options.ts";
 import { bindMenuPack, packState, gearPick, closeWardrobe, packTabBar, openPackSection, openPack } from "./menu-pack.ts";
+import { bindMenuCleavingRite, openCleavingRite, closeCleavingRite } from "./menu-cleaving-rite.ts"; import { CLEAVING_RITE } from "./cleaving-rite.ts"; // the Cleaving Rite (2027-01-02): the Refuge shrine's map of sling-reached ground
 import { bindMenuBossForge, openBossForge } from "./menu-boss-forge.ts"; import { loadedRound } from "./tool-forms.ts"; // the Boss Forge (2026-12-28): its Pack tab and Sela's action
 import { bindMenuArcanum, el, openArcanum, openSkills, openPaths, openEchoes } from "./menu-arcanum.ts";
 import { bindMenuHunts, openHuntBoard } from "./menu-hunts.ts"; // the hunt board (hunts.ts), read at Viewport
@@ -2358,7 +2359,7 @@ function atlasQuestPoints(){const out=[],add=(rx,ry,kind,label,color)=>{if(Numbe
 function atlasRegionOf(rx,ry,rec){if(rec?.farVersion){const f=farRealmAt(save.seed,rx,ry,rec.farVersion);if(f)return f.type}if(rec?.landscapeVersion>=4&&Math.hypot(rx+.5,ry+.5)>=REGIONS.heartland)return sectionRegion(save.seed,rx,ry,rec.landscapeVersion).type;return"heartland"}
 // The Atlas's hunts (atlas-view.ts PAGE_LANDMARKS.hunts): a Pentagon by the game's own rule, a great tree once its terrain is built.
 const atlasHuntProbe={pentagon:(cx,cy)=>pentagonSensed(save,cx,cy),tree:(x,y)=>greatTreeKnown(save,x,y)};
-function atlasPages(tier=atlasTier){const quests=atlasQuestPoints(),home=homeKey(save),beastHomes=knownBeastHomes(save),key=`${save.seed}:${Object.keys(save.explored||{}).length}:${Object.keys(save.checkpoints||{}).length}:${home}:${atlasColoured}:${(save.hometowns?.towns||[]).length}:${Object.keys(save.farQuests||{}).length}:${Object.keys(save.consequences?.dungeons||{}).length}:${beastHomes.join()}:${quests.map((q)=>`${q.kind}${q.rx},${q.ry}`).join(";")}:t${tier}`;let atlasPageCache=atlasPageCaches[tier]||{key:null};if(atlasPageCache.key!==key)atlasPageCache={key,model:atlasPageModel(save,{home,quests,key,tier,landmarks:pageLandmarks(save,{home,queenAt:homeworldCentre(save.seed)}),regionOf:atlasRegionOf,beastHomes,probe:atlasHuntProbe}),cells:null};atlasPageCaches[tier]=atlasPageCache;return atlasPageCache.model}
+function atlasPages(tier=atlasTier){const quests=atlasQuestPoints(),home=homeKey(save),beastHomes=knownBeastHomes(save),key=`${save.seed}:${Object.keys(save.explored||{}).length}:c${save.cleavingRite?.cleaves||0}:${Object.keys(save.checkpoints||{}).length}:${home}:${atlasColoured}:${(save.hometowns?.towns||[]).length}:${Object.keys(save.farQuests||{}).length}:${Object.keys(save.consequences?.dungeons||{}).length}:${beastHomes.join()}:${quests.map((q)=>`${q.kind}${q.rx},${q.ry}`).join(";")}:t${tier}`;let atlasPageCache=atlasPageCaches[tier]||{key:null};if(atlasPageCache.key!==key)atlasPageCache={key,model:atlasPageModel(save,{home,quests,key,tier,landmarks:pageLandmarks(save,{home,queenAt:homeworldCentre(save.seed)}),regionOf:atlasRegionOf,beastHomes,probe:atlasHuntProbe}),cells:null};atlasPageCaches[tier]=atlasPageCache;return atlasPageCache.model}
 // The mural's cells (atlas-view.ts pageCells: { px, py, explored, kind, landmark, landmarkName, region }), built once per page model.
 function atlasPageCells(){const m=atlasPages();return atlasPageCaches[atlasTier].cells||=pageCells(m)}
 // The mural (src/atlas-mural.ts drawAtlasMural, built on its own branch) is drawn beneath the octagons when that module ships;
@@ -3370,6 +3371,7 @@ bindMenuPack({ uiButton, ctl, fixedWidth, gearIcon, equipCarried, equipSlung, sw
   panel, game, pausePanel, save, settings, inventoryView, persist, persistSoon, pauseForOverlay, noteError, openSigilAtlas,
   gearStatList, openForge, el, openArcanum, openJournal });
 bindMenuBossForge({ uiButton, body, panel, game, pausePanel, save, persist, pauseForOverlay, resume });
+bindMenuCleavingRite({ uiButton, body, panel, game, pausePanel, persist, pauseForOverlay, resume });
 bindMenuJournal({ playCaptureReplay, uiButton, ctl, save, game, journal, settings, $, pausePanel, atlas, mapView, rememberGuidance, chooseGuidance,
   objectiveList, questPointed, questPoint, questTrackedOther, persist, pauseForOverlay, live, noteError, playGlimpse,
   playTheatre, handOverJourney, drawMap, showMapDetail, openMap, startScene, fitAtlas, openEchoes,
@@ -3563,7 +3565,8 @@ function openInteraction(id) { // Tim (2026-11-20): no strike-a-resident confirm
         dig: "Dig",
         trade: "Trade",
         retrain: `Retrain stats (${STAT_RESPEC.marks} marks)`, // release 347
-        bossforge: "Boss Forge", // boss-forge.ts: Sela's, past ring 250
+        bossforge: "Boss Forge",
+        cleave: CLEAVING_RITE.text.label, // the Cleaving Rite (cleaving-rite.ts): at the Refuge's Shrine of Immersion // boss-forge.ts: Sela's, past ring 250
         reshape: `Change Wayfarer to ${wayfarerBody(save)==="female"?"male":"female"} (${BODY_SWAP.marks} marks)`, // Tim 2026-11-28
         enter: "Enter",
         transit: "Transit", // the Pentagon's finale: its dais
@@ -3614,7 +3617,8 @@ function performInteraction(id, action) {
     return;
   }
   if(action==='upgrade'&&result?.ok){openForge();return}
-  if(action==='bossforge'&&result?.ok){openBossForge();return} // the Boss Forge (boss-forge.ts): Sela's action past ring 250
+  if(action==='bossforge'&&result?.ok){openBossForge();return}
+  if(action===CLEAVING_RITE.action&&result?.cleave){game.cleavingRiteRequested=null;closeCleavingRite();openCleavingRite();return} // the Cleaving Rite's map (menu-cleaving-rite.ts) // the Boss Forge (boss-forge.ts): Sela's action past ring 250
   if(result?.smithy){game.smithyRequested=null;openSmithy(result.message);return} // release 395
   if(result?.kitchen){game.kitchenRequested=null;kitchenPick=[];openKitchen(id,result.message);return} // release 447
   if(action==='attune'&&result?.ok){openSkills(!!result.shrine);return}

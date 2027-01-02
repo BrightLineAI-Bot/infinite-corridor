@@ -33,6 +33,7 @@ import { REND_ID, REND_PROFILE, REND_SPAWN, rendhornRollKey } from "./rendhorn.t
 // BEAST_ENGAGEMENT below, is now the only limit: deaths no longer end a hunt, and the per-beast `tries` are gone.) Its health and blows are tuned to the
 // Wayfarer's power. The creature itself (body, attacks, brain) is a Monster Pack entry; this module holds only the hunt.
 import { hashSeed, byHash } from "./random.ts";
+import { firstEntry } from "./cleaving-rite.ts"; // the Cleaving Rite: a cut section is not new ground
 import { LETHAL_KINDS, canStep, sectionRegion, castleSection, biomeFor } from "./landscape.ts";
 import { sectionExits, apertureTier } from "./world.ts";
 import { stageOneBeastReference, reductionGuard, statPointTotal, beastThreatReference, BEAST_THREAT } from "./stages.ts";
@@ -1103,7 +1104,7 @@ export function worldBeastFor(save, map, rx, ry) {
   }
   if (!here && !held && encounterReady(save)) { // release 261: the buffer between meetings (273: and the Aperture, a pool gate)
     const regions = new Map(), ground = (id) => { const k = groundKey(id); if (!regions.has(k)) regions.set(k, (id !== "greatOctopus" || octoGroundHere(map, save.seed, save.worldBeasts[id].cycle || 0, rx, ry)) && hasGround(map, id)); return regions.get(k); }; // the Aeromantle: coastal or sea ground, inland only on its rare roll (great-octopus.ts OCTO_GROUND)
-    const id = poolClaim(save, rx, ry, (k) => freeNow.has(k), ground, undefined, !save.explored?.[`${rx},${ry}`]); // POOL_FRESH: a first entry (game.ts records it after this)
+    const id = poolClaim(save, rx, ry, (k) => freeNow.has(k), ground, undefined, firstEntry(save, rx, ry)); // POOL_FRESH: a first entry (game.ts records it after this); a section cut by the Cleaving Rite was entered (cleaving-rite.ts firstEntry), so it is claimed as it was
     if (id) { save.worldBeasts[id].active = { rx, ry, tries: 0 }; here = id; encounterMet(save); claimed = true; }
     else if (freeNow.has(REND_ID) && rendhornClaim(save, map, rx, ry)) { save.worldBeasts[REND_ID].active = { rx, ry, tries: 0 }; here = REND_ID; encounterMet(save); claimed = true; } // the Rendhorn: only where no pool beast claimed (every pool claim is as it was)
   }

@@ -52,6 +52,7 @@ function applyFallenTreeCrossings(map) {
 import { ensureSlots, slotted, pairingMods, slotReadiness, frameForm, slotTool, CASTABLES, SLOTS, SLOT_ACTIONS } from "./spell-slots.ts";
 import { pressOculusButton, tickOculus } from "./oculus.ts"; // release 874: the Oculus; 2026-11-15: its own button
 import { generateGrotto, DIVE_GENERATOR, GROTTO } from "./grottoes.ts";
+import { CLEAVING_RITE, cleave, firstEntry } from "./cleaving-rite.ts"; // the Cleaving Rite (2027-01-02)
 import { immersionThreat, ordinaryRing, immersionLootLevels, immersionExtraDrop, immersionShrineObject, immersionAct, ensureImmersion, IMMERSION, immersionRings } from "./immersion.ts";
 import { beastCatchUp, DAMAGE_REDUCTION, reductionGuard, THREAT_SIGIL, threatStep, threatMax, ensureThreatSigil, BEAST_THREAT, beastTorment, beastHealthTier, beastThreatReference, statPointTotal } from "./stages.ts";
 export { DAMAGE_REDUCTION, reductionGuard, THREAT_SIGIL, threatStep, threatMax, ensureThreatSigil } from "./stages.ts"; // defence pack: the curve lives beside the beast references (stages.ts)
@@ -5609,8 +5610,8 @@ export class Game {
             ),
           );
     }
-    { const key = `${this.rx},${this.ry}`, first = area === "overworld" && (!this.save.explored[key] || this.save.worldSteward?.lastSection == null); // the steward counts a section's systems on its first visit only (QA soak, 2026-12-11: a reload or launch counted them again); the explored record is the visit record
-      if (area === "overworld") { bloodBusArrive(this, !this.save.explored[key]); /* the Blood Bus: its rare roll on ground entered for the first time (blood-bus-hooks.ts) */ if (!this.save.explored[key]) beastRotationSection(this.save); /* the rotation (world-beasts.ts POOL.rotation) counts new sections */ this.save.explored[key] = true; { const u = bossForgeReached(this.save, this.rx, this.ry); if (u) (this.questNotices ||= []).push(u); } /* the Boss Forge opens past ring 250, its deeper recipes past 500 (boss-forge.ts BOSS_FORGE.tiers) */ } recordSectionVisit(this.save, this.rx, this.ry, this.map, first); }
+    { const key = `${this.rx},${this.ry}`, fresh = firstEntry(this.save, this.rx, this.ry) /* never entered: not explored, and not cut by the Cleaving Rite (cleaving-rite.ts), so a cut section is claimed and counted as before */, first = area === "overworld" && (fresh || this.save.worldSteward?.lastSection == null); // the steward counts a section's systems on its first visit only (QA soak, 2026-12-11: a reload or launch counted them again); the explored record is the visit record
+      if (area === "overworld") { bloodBusArrive(this, fresh); /* the Blood Bus: its rare roll on ground entered for the first time (blood-bus-hooks.ts) */ if (fresh) beastRotationSection(this.save); /* the rotation (world-beasts.ts POOL.rotation) counts new sections */ this.save.explored[key] = true; { const u = bossForgeReached(this.save, this.rx, this.ry); if (u) (this.questNotices ||= []).push(u); } /* the Boss Forge opens past ring 250, its deeper recipes past 500 (boss-forge.ts BOSS_FORGE.tiers) */ } recordSectionVisit(this.save, this.rx, this.ry, this.map, first); }
     this.placeCaches(); // world caches (world.ts WORLD_CACHES): last, over the place as loaded; new ground and new crossings only
     if (area === "overworld" && !this.map.settlement && !this.map.hamlet && !this.map.farDomain) { const v = this.save.atlas?.[`${this.rx},${this.ry}`]?.trioVersion; if (v && addTrioCrystal(this.map, this.save, this.rx, this.ry, v) && !this.message) this.message = TRIO_TEXT.arrive; } // the Infinite Trio (after the caches, so a crystal never moves one): a crystal drifts only on ground pinned with its version
     this.placeHatchRescue(); // the hatchling's rescue site (hatchling.ts): the pen and its guards, over the place as loaded
@@ -10504,11 +10505,20 @@ export class Game {
   }
   // An action at the Shrine of Immersion: open the next depth for Divine Viscera, or set one already open.
   immersionAt(o, action) {
+    if (action === CLEAVING_RITE.action) { if (!(this.area === "overworld" && this.rx === 0 && this.ry === 0)) return { ok: false, message: (this.message = CLEAVING_RITE.text.place) }; this.cleavingRiteRequested = o.id; return { ok: true, cleave: true, message: (this.message = CLEAVING_RITE.text.name) }; } // the Cleaving Rite (cleaving-rite.ts): main.ts opens its map
     const sky = ensureSkylands(this.save), r = immersionAct(this.save, action, { have: () => Math.max(0, Math.floor(Number(sky.viscera) || 0)), spend: (n) => { sky.viscera = Math.max(0, Math.floor(Number(sky.viscera) || 0) - n); } });
     if (!r) { this.interactionRequested = o.id; return { ok: true, message: (this.message = `${o.name} — choose a depth.`) }; }
     o.state = immersionShrineObject(this.rx, this.ry, o, this.save).state; this.message = r.message;
     if (r.changed && watcherReopenDue(this.save)) this.settleWatcherReopen(true); // the Watcher fought again: deeper, its eye settles now, moved (watcher-reopen.ts)
     this.sync(); return r;
+  }
+  // The Cleaving Rite's cut (cleaving-rite.ts cleave), at the Refuge's Shrine of Immersion only: sling-reached ground round landing
+  // `at`, the bands of option `id`. The farthest-reach beasts in this section are rescaled at once (reachBeasts' ring is read again).
+  cleavingRite(at, id) {
+    if (!(this.area === "overworld" && this.rx === 0 && this.ry === 0)) return { ok: false, message: (this.message = CLEAVING_RITE.text.place) };
+    const sky = ensureSkylands(this.save), r = cleave(this.save, at, id, { rx: this.rx, ry: this.ry }, { have: () => Math.max(0, Math.floor(Number(sky.viscera) || 0)), spend: (n) => { sky.viscera = Math.max(0, Math.floor(Number(sky.viscera) || 0) - n); } });
+    this.message = r.message; if (r.ok) { this._reachMap = null; this.reachBeasts(); this.sync(); }
+    return r;
   }
   raiseTownAmenities() {
     const t = townAt(this.save, this.rx, this.ry); if (!t) return;
