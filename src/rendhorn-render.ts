@@ -15,6 +15,12 @@
 // goat legs (a heavy thigh, the knee forward, the reverse-bent hock, a lean cannon, a cloven hoof); bat wings with finger bones and
 // membranes, half-furled at rest; in its right fist a colossal black slab of a greatsword with a cold bevel and a hard edge highlight.
 //
+// Pass 4, house style (Tim, 2027-01-02: it "doesn't really fit the style"): the finish of its peers (the Questing Beast, the Gate Revenant).
+// One thin, even outline in their line colour; each part two or three flat tones (its base, its shadow side, one lit plane) and one warm
+// rim sliver, no highlights or many-step ramps; only the essential interior lines (the chest's split, the brow, the wing's fingers, the
+// knee's cap and the elbow's crease); fewer, bolder locks and muscle shapes; the palette muted toward its peers'. Its effects alike: a
+// bolt two colours (its red edge, one bright core), the rents a void and one lip, the ally's ring one gold line.
+//
 // Drawing only; nothing here feeds back into the game. Colours are REND_INK's (alpha by globalAlpha); the pose's joints are one
 // preallocated table written each draw, projected into another, and the draw order one preallocated list sorted in place; nothing is
 // allocated per frame. Reduced motion or safe mode (`quiet`): nothing moves with the clock (no flap, no flicker), the figure holds its pose.
@@ -433,7 +439,8 @@ function sword(ctx, far) {
 }
 // The air rent beside it: drawn where it hangs relative to the figure (its depth tilted as the figure's), so the reaching fist meets it.
 function airRent(ctx, Rt, t, quiet) { if (!Rt?.on || !(Rt.k > .01)) return; const wy = (Rt.y - B.y), cx = (Rt.x + .5) * S_ + OX, cy = (B.y + .6) * S_ + OY + (wy * L.tilt - 1.45 * B.k) * PU, H = S_ * (.5 + .55 * Rt.k), W = S_ * .1 * Rt.k, ga = ctx.globalAlpha, jit = quiet ? 0 : Math.sin(t * 23) * .12;
-  ctx.globalAlpha = ga; ctx.fillStyle = A.rentVoid; // pass 4: the void and its one lit lip, no glow ctx.beginPath(); ctx.moveTo(cx - W * .3, cy - H); ctx.quadraticCurveTo(cx + W * (1.4 + jit), cy - H * .2, cx + W * .2, cy + H); ctx.quadraticCurveTo(cx - W * (1.4 - jit), cy + H * .1, cx - W * .3, cy - H); ctx.fill();
+  // pass 4: the void and its one lit lip, no glow
+  ctx.globalAlpha = ga; ctx.fillStyle = A.rentVoid; ctx.beginPath(); ctx.moveTo(cx - W * .3, cy - H); ctx.quadraticCurveTo(cx + W * (1.4 + jit), cy - H * .2, cx + W * .2, cy + H); ctx.quadraticCurveTo(cx - W * (1.4 - jit), cy + H * .1, cx - W * .3, cy - H); ctx.fill();
   ctx.strokeStyle = A.rent; ctx.lineWidth = Math.max(1, S_ * .045); ctx.stroke(); }
 
 // ---------------------------------------------------------------- the figure
