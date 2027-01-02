@@ -62,8 +62,8 @@ test('a rite begun before version 5 picks exactly as it did (a verbatim copy of 
 });
 
 test('the list is kept on the rite: a v5 rite saved mid-way keeps bv 5; a rite saved before it (no bv) keeps the v4 list through a reload and calls none of it', () => {
-  const r = fedRite(); assert.equal(r.g.rite.bv, B.version);
-  const back: any = new Game(structuredClone(roundTrip(r.g, r.now)), 5e6); assert.equal(back.rite.bv, B.version, 'kept through a reload');
+  const r = fedRite(); assert.equal(r.g.rite.bv, B.current /* a rite begun now: list version 6 since the Elderthorn (2027-01-01); it reads `not` as v5 did */);
+  const back: any = new Game(structuredClone(roundTrip(r.g, r.now)), 5e6); assert.equal(back.rite.bv, B.current, 'kept through a reload');
   const old = fedRite(null); assert.ok(!(old.g.rite.bv >= B.version), 'a rite begun before carries no bv');
   const kept: any = new Game(structuredClone(roundTrip(old.g, old.now)), 5e6); assert.ok(kept.rite && !(kept.rite.bv >= B.version), 'and a reload never gives it one');
   assert.equal(riteBeastNot(kept.rite), B.notV4);
@@ -92,7 +92,7 @@ test(`every newly allowed beast answers a rite: it comes at the rite's strength,
     assert.ok(own.size > 0, `${id}: it fights (no blow of its own landed)`); assert.ok(g.rite && !e.dead, `${id}: the rite stands while it fights`);
     // a reload mid-fight: the rite, its beast and its wounds
     e.hp = Math.round(e.maxHp * .7); const back: any = new Game(structuredClone(roundTrip(g, now)), now + 50), q = back.enemies.find((x: any) => x.id === R.eid);
-    assert.ok(back.rite?.beast?.id === id && back.rite.bv === B.version && q && !q.dead && q.hp === e.hp && q.maxHp === e.maxHp && q.worldBeast === id, `${id}: kept across a reload`);
+    assert.ok(back.rite?.beast?.id === id && back.rite.bv === B.current /* (2027-01-01) */ && q && !q.dead && q.hp === e.hp && q.maxHp === e.maxHp && q.worldBeast === id, `${id}: kept across a reload`);
     // it falls the game's way: pays once, the rite closes, its pools are swept, no blow lands after, nothing stands
     const slain = s.worldBeasts[id].slain, marks = s.currency; e.hp = 0; e.dead = true; dead = true; g.defeatEnemy(e);
     assert.equal(s.worldBeasts[id].slain, slain + 1, `${id}: counted once`); assert.ok(s.currency > marks, `${id}: its bounty`);

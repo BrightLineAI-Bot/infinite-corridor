@@ -35,7 +35,7 @@ function mockCtx() { const c: any = new Proxy({}, { get(t, k) { if (k in t) retu
 
 // ------------------------------------------------------------------------------------------------ the catalogue
 test('the catalogue: the last world-beast row (id `kaiju`, the Joka), chance 0, ring 8+, Aperture 7, home the ash lands, never passing; a unique pack entry with nine moves; its song, lore, Echo and kin', () => {
-  assert.equal(WORLD_BEAST_IDS.filter((id) => id !== 'rendhorn' /* the Rendhorn (2026-12-31) is listed after it, never a pool member */).at(-1), KAIJU_ID); assert.equal(WORLD_BEASTS.kaiju, KAIJU_PROFILE); assert.equal(KAIJU_PROFILE.name, 'The Joka'); assert.equal(KAIJU_NAME, 'The Joka');
+  assert.equal(WORLD_BEAST_IDS.filter((id) => id !== 'rendhorn' /* the Rendhorn (2026-12-31) is listed after it, never a pool member */ && id !== 'elderthorn' /* the Elderthorn (2027-01-01): POOL version 6, listed last */).at(-1), KAIJU_ID); assert.equal(WORLD_BEASTS.kaiju, KAIJU_PROFILE); assert.equal(KAIJU_PROFILE.name, 'The Joka'); assert.equal(KAIJU_NAME, 'The Joka');
   assert.equal(KAIJU_PROFILE.chance, 0); assert.equal(KAIJU_PROFILE.minDepth, 8); assert.equal(BEAST_APERTURE.kaiju, KAIJU_APERTURE); assert.ok(BEAST_HOMES[KAIJU_PROFILE.home]);
   assert.ok(PASSING.not.includes(KAIJU_ID)); assert.ok(PLACEMENT.bigBeasts.includes(KAIJU_ID));
   const def = MONSTER_PACK.kaiju; assert.ok(def && def.unique && def.prototypeOnly && def.noEcho); assert.deepEqual(def.attacks, [...KAIJU_MOVES]); assert.equal(KAIJU_MOVES.length, 9);
@@ -51,7 +51,7 @@ test('version 4 (pinned) claims exactly as release 1520 did before the Joka join
   assert.deepEqual(goldenSweep(4), { n: 6858, digest: 1444109505 }); assert.deepEqual(goldenSweep(3), { n: 6858, digest: 1323291697 });
 });
 test('version 5: the same sections are claimed as on version 4; the Joka is met, most on its home ground, and never before its `from`', () => {
-  const s: any = freshSave(); s.seed = 'JOKA-POOL'; s.perception.aperture = 1e6; ensureWorldBeasts(s); assert.equal(POOL.version, 5); assert.equal(POOL_JOIN.kaiju.from, 5); assert.equal(POOL_JOIN.kaiju.ground, KAIJU_POOL);
+  const s: any = freshSave(); s.seed = 'JOKA-POOL'; s.perception.aperture = 1e6; ensureWorldBeasts(s); assert.equal(POOL.version, 6 /* POOL version 6: the Elderthorn (2027-01-01) */); assert.equal(POOL_JOIN.kaiju.from, 5); assert.equal(POOL_JOIN.kaiju.ground, KAIJU_POOL);
   let claims = 0, met = 0, home = 0, homeClaims = 0, same = true, v4 = 0;
   for (let i = 0; i < 12000; i++) { const x = 10 + (i % 300), y = -20 + Math.floor(i / 300); const a = poolClaim(s, x, y, () => true, undefined, 5), b = poolClaim(s, x, y, () => true, undefined, 4); if (!!a !== !!b) same = false; if (b === KAIJU_ID) v4++;
     if (!a) continue; claims++; const h = poolJoinGround(s, KAIJU_ID, x, y); if (h) homeClaims++; if (a === KAIJU_ID) { met++; if (h) home++; } else if (!NEW_BEAST_KIN.includes(a)) assert.equal(a, b, 'a section no new kin takes goes to the beast version 4 gave it'); }
@@ -59,8 +59,8 @@ test('version 5: the same sections are claimed as on version 4; the Joka is met,
 });
 test('a journey on version 4 moves to version 5 as it is normalised; its claims and records are kept; a fresh save starts on 5 with a Joka record', () => {
   const s: any = freshSave(); s.seed = 'JOKA-MIGRATE'; ensureWorldBeasts(s); s.beastRotation.v = 4; s.worldBeasts.gnomon.active = { rx: 9, ry: 2, tries: 1 }; s.worldBeasts.gnomon.slain = 2; delete s.worldBeasts.kaiju; s.unknownField = { keep: 1 };
-  const m: any = migrateSave(structuredClone(s)); assert.equal(m.beastRotation.v, 5); assert.deepEqual([m.worldBeasts.gnomon.active.rx, m.worldBeasts.gnomon.active.ry, m.worldBeasts.gnomon.active.tries], [9, 2, 1]); assert.equal(m.worldBeasts.gnomon.slain, 2); assert.deepEqual(m.unknownField, { keep: 1 });
-  assert.deepEqual(Object.keys(m.worldBeasts.kaiju).sort(), ['active', 'cooldown', 'cycle', 'escaped', 'slain']); assert.equal(freshSave().beastRotation.v, 5);
+  const m: any = migrateSave(structuredClone(s)); assert.equal(m.beastRotation.v, 6 /* POOL version 6 (2027-01-01) */); assert.deepEqual([m.worldBeasts.gnomon.active.rx, m.worldBeasts.gnomon.active.ry, m.worldBeasts.gnomon.active.tries], [9, 2, 1]); assert.equal(m.worldBeasts.gnomon.slain, 2); assert.deepEqual(m.unknownField, { keep: 1 });
+  assert.deepEqual(Object.keys(m.worldBeasts.kaiju).sort(), ['active', 'cooldown', 'cycle', 'escaped', 'slain']); assert.equal(freshSave().beastRotation.v, 6 /* POOL version 6 (2027-01-01) */);
 });
 
 // ------------------------------------------------------------------------------------------------ the moves (the pack arena)
