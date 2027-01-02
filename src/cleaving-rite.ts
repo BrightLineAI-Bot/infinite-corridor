@@ -9,7 +9,11 @@
 //
 // SLING-REACHED GROUND: save.explored's sections (four-connected) not joined to the Refuge's own ground ("0,0"), in a piece that
 // holds an anchor: a Crown Sling landing (recorded here by crown-sling.ts looseCrownSling, and backfilled from save.crownSling.log),
-// or a remnant (the piece of a cut island left outside a cleave, which keeps its right to be cleaved). This is the Atlas mural's
+// or a remnant (the piece of a cut island left outside a cleave, which keeps its right to be cleaved), or a Crown Rest: a lit
+// great-tree Crown Rest (save.checkpoints, `crown`, not a keep's) within `restReach` sections of the piece. The last is for landings
+// older than the sling log's last eight (Tim, 2027-01-02: older landings "should be cuttable too... within eight that's fine"): every
+// crown landing takes the Crown Rest there, so a piece of ground cut off from home with a lit Crown Rest beside it is taken as slung
+// to. A walked-to rest is on walked ground, which is never cut. This is the Atlas mural's
 // own reading of a "hop" (atlas-mural.ts: read ground not joined to the Refuge's by walked pages), restricted to the sling: a piece
 // reached any other way (a displacement, a fold, a crossing that came out far away) holds no anchor and is never cut. Walk the gap
 // home and the piece joins the Refuge's ground: it is walked ground then, and is never cut.
@@ -40,6 +44,8 @@
 // until there is something to keep, so a fresh or an unslung journey is unchanged):
 //   save.cleavingRite = { v: 1, cleaves, anchors: [{ rx, ry, kind: "landing" | "remnant" }] (at most `anchors`),
 //                         cut: [{ at: [rx, ry], half, n, mask }] (at most `cuts`; mask: base64 bits of the block, row-major) }.
+//                         bestiaryReach (the farthest reach before the latest cut, if it was more than what is left: bestiary-lore.ts
+//                         bestiaryReach reads it, so a cut never takes lore back; Tim: "no cuts to the Bestiary") }.
 // A cleave is one synchronous change to the save, idempotent: the same cleave again finds nothing to cut and spends nothing.
 import { farthest } from "./quests.ts";
 
@@ -51,6 +57,7 @@ export const CLEAVING_RITE = f({
   bandCost: 20,  // Divine Viscera a band that holds something to cut (Tim, 2027-01-02: "twenty... you really shouldn't be doing that")
   // what she may choose, in bands (0 north, 1 middle, 2 south): the middle, the middle and one side, or the whole block
   options: f([f({ id: "middle", bands: f([1]) }), f({ id: "north", bands: f([0, 1]) }), f({ id: "south", bands: f([1, 2]) }), f({ id: "all", bands: f([0, 1, 2]) })]),
+  restReach: 8,  // sections (either axis): a lit Crown Rest this near a piece cut off from home makes it sling ground
   anchors: 256,  // landings and remnants kept (the oldest go first)
   cuts: 64,      // cut records kept (the oldest go first)
   list: 24,      // landings shown, farthest first
@@ -60,10 +67,10 @@ export const CLEAVING_RITE = f({
     label: "Cleaving Rite · cut sling-reached ground from your map",
     intro: (cost, have) => `The basin can cut ground reached only by the Crown Sling from your map, around one landing at a time: a block a page wide (51 × 51 sections), in three bands of 17 rows, north, middle and south. Cut the middle, the middle and one side, or all three, at ${cost} Divine Viscera a band (a band with nothing to cut is free). Walked ground is never cut. What you found and earned there stays yours; the ground forgets you, your lit Wayglasses there go dark, and your farthest reach falls back to what is left. You hold ${have}.`,
     none: "Nothing on your map was reached by the Crown Sling alone: every step of it joins the Refuge's ground. The Rite has nothing to cut.",
-    landing: (c) => `${c.kind === "remnant" ? "Remnant" : "Landing"} ${c.dir} · ${c.dist} (${c.rx}, ${c.ry}) · farthest ring ${c.far}`,
+    landing: (c) => `${KIND_WORD[c.kind] || "Landing"} ${c.dir} · ${c.dist} (${c.rx}, ${c.ry}) · farthest ring ${c.far}`,
     bands: (n) => `North ${n[0]} · middle ${n[1]} · south ${n[2]} section${n[0] + n[1] + n[2] === 1 ? "" : "s"} reached by sling`,
     option: (o) => `${({ middle: "The middle", north: "Middle and north", south: "Middle and south", all: "The whole block" })[o.id]} · ${o.n} section${o.n === 1 ? "" : "s"} · ${o.cost} Divine Viscera`,
-    confirm: (c, o, from, to, have) => `This cuts ${o.n} section${o.n === 1 ? "" : "s"} reached by sling from your map (${o.id === "all" ? "the whole block" : o.id === "middle" ? "the middle band" : `the middle and ${o.id} bands`}) around the ${c.kind === "remnant" ? "remnant" : "landing"} ${c.dir} · ${c.dist} (${c.rx}, ${c.ry}). Their lit Wayglasses go dark. Your farthest reach falls from ${from} to ${to}. It costs ${o.cost} Divine Viscera (you hold ${have}) and cannot be undone, except by going there again.`,
+    confirm: (c, o, from, to, have) => `This cuts ${o.n} section${o.n === 1 ? "" : "s"} reached by sling from your map (${o.id === "all" ? "the whole block" : o.id === "middle" ? "the middle band" : `the middle and ${o.id} bands`}) around the ${(KIND_WORD[c.kind] || "Landing").toLowerCase()} ${c.dir} · ${c.dist} (${c.rx}, ${c.ry}). Their lit Wayglasses go dark. Your farthest reach falls from ${from} to ${to}. It costs ${o.cost} Divine Viscera (you hold ${have}) and cannot be undone, except by going there again.`,
     go: (cost) => `Cleave · ${cost} Divine Viscera`,
     back: "Back",
     place: "The Cleaving Rite is kept only at the Shrine of Immersion in the Ember Refuge.",
@@ -73,7 +80,7 @@ export const CLEAVING_RITE = f({
     done: (n, from, to, left) => `The water closes over ${n} section${n === 1 ? "" : "s"} of your map. Your farthest reach is ${to} (it was ${from}). ${left} Divine Viscera left.`,
   }),
 });
-const T = CLEAVING_RITE.text;
+const T = CLEAVING_RITE.text, KIND_WORD = f({ landing: "Landing", remnant: "Remnant", rest: "Crown Rest" });
 const plain = (o) => !!o && typeof o === "object" && !Array.isArray(o);
 const KEY = /^-?\d+,-?\d+$/;
 const key = (rx, ry) => `${rx},${ry}`;
@@ -84,7 +91,7 @@ const held = (v) => Math.max(0, Math.floor(Number(v) || 0));
 // ------------------------------------------------------------------------------------------------ save
 function normAnchor(a) {
   if (!plain(a) || !intIn(a.rx) || !intIn(a.ry)) return null;
-  return { ...a, kind: a.kind === "remnant" ? "remnant" : "landing" };
+  return { ...a, kind: a.kind === "remnant" ? "remnant" : a.kind === "rest" ? "rest" : "landing" };
 }
 function normCut(c) {
   if (!plain(c) || !Array.isArray(c.at) || !intIn(c.at[0]) || !intIn(c.at[1]) || typeof c.mask !== "string") return null;
@@ -102,6 +109,7 @@ export function ensureCleavingRite(save, create = false) {
   for (const [rx, ry] of landings) if (!seen.has(key(rx, ry))) { seen.add(key(rx, ry)); anchors.push({ rx, ry, kind: "landing" }); }
   const cut = (Array.isArray(raw.cut) ? raw.cut : []).map(normCut).filter(Boolean);
   save.cleavingRite = { ...raw, v: C.v, cleaves: held(raw.cleaves), anchors: anchors.slice(-C.anchors), cut: cut.slice(-C.cuts) };
+  if ("bestiaryReach" in raw) { const b = Number(raw.bestiaryReach); if (Number.isFinite(b) && b > 0) save.cleavingRite.bestiaryReach = Math.min(1e7, b); else delete save.cleavingRite.bestiaryReach; }
   return save.cleavingRite;
 }
 // A Crown Sling landing (crown-sling.ts looseCrownSling, after the spend): the newest anchor.
@@ -155,6 +163,18 @@ export function slingGround(save) {
   for (const a of Array.isArray(save?.cleavingRite?.anchors) ? save.cleavingRite.anchors : []) {
     const q = normAnchor(a); if (!q) continue; const k = key(q.rx, q.ry); if (seen.has(k) || !has(k) || main.has(k)) continue;
     seen.add(k); if (!sling.has(k)) component(has, k, sling); anchors.push(q);
+  }
+  // lit great-tree Crown Rests: a piece cut off from home within `restReach` of one (older landings than the log's)
+  const cps = plain(save?.checkpoints) ? save.checkpoints : {}, R = CLEAVING_RITE.restReach;
+  for (const k of Object.keys(cps).sort()) {
+    const c = cps[k]; if (!plain(c) || c.crown !== true || c.name === "Keep Rest" || !intIn(c.rx) || !intIn(c.ry) || key(c.rx, c.ry) !== k) continue;
+    let best = null, bd = Infinity;
+    for (let dy = -R; dy <= R; dy++) for (let dx = -R; dx <= R; dx++) { const q = key(c.rx + dx, c.ry + dy); if (!has(q) || main.has(q) || sling.has(q)) continue; const d = Math.hypot(dx, dy); if (d < bd) { bd = d; best = q; } }
+    while (best) { // each unclaimed piece in reach, nearest first, anchored at its section nearest the rest
+      component(has, best, sling); const [x, y] = parse(best); if (!seen.has(best)) { seen.add(best); anchors.push({ rx: x, ry: y, kind: "rest" }); }
+      best = null; bd = Infinity;
+      for (let dy = -R; dy <= R; dy++) for (let dx = -R; dx <= R; dx++) { const q = key(c.rx + dx, c.ry + dy); if (!has(q) || main.has(q) || sling.has(q)) continue; const d = Math.hypot(dx, dy); if (d < bd) { bd = d; best = q; } }
+    }
   }
   return { main, sling, anchors };
 }
@@ -223,6 +243,8 @@ export function cleave(save, at, id, here, viscera) {
   const p = cleavingPreview(save, at, id, here, have); if (!p.ok) return { ok: false, message: p.message };
   const c = p.choice, o = p.option; if (have < o.cost) return { ok: false, message: T.poor(o.cost, have) };
   const cut = new Set(o.cells), before = slingGround(save);
+  // the Bestiary keeps what she had reached (bestiary-lore.ts bestiaryReach); read before anything is cut
+  const lore = Math.max(Number(save.cleavingRite?.bestiaryReach) || 0, farthest(save));
   // the map: explored, lit Wayglasses and Crown Rests, and what points at them
   for (const k of cut) delete save.explored[k];
   if (plain(save.checkpoints)) for (const k of cut) delete save.checkpoints[k];
@@ -235,16 +257,15 @@ export function cleave(save, at, id, here, viscera) {
   if (Array.isArray(save.crownSling?.log)) save.crownSling.log = save.crownSling.log.filter((q) => !(Array.isArray(q?.to) && cut.has(key(q.to[0], q.to[1]))));
   // the record: the spend, the cut's mask, the anchors (those cut go; each piece of sling ground left without one gets a remnant)
   viscera.spend(o.cost);
-  const R = ensureCleavingRite(save, true); R.cleaves++;
+  const R = ensureCleavingRite(save, true); R.cleaves++; R.bestiaryReach = lore;
   R.cut.push({ at: [c.rx, c.ry], half: C.half, n: cut.size, mask: maskOf(cut, c.rx, c.ry, C.half) }); R.cut = R.cut.slice(-C.cuts);
   R.anchors = R.anchors.filter((a) => !cut.has(key(a.rx, a.ry)));
-  const ex = save.explored, left = new Set(), anchorAt = new Set(R.anchors.map((a) => key(a.rx, a.ry))), has = (k) => !!ex[k] && KEY.test(k);
-  for (const k of [...before.sling].sort()) {
-    if (cut.has(k) || left.has(k) || !has(k)) continue;
+  const ex = save.explored, left = new Set(), after = slingGround(save), has = (k) => !!ex[k] && KEY.test(k);
+  for (const k of [...before.sling].sort()) { // a piece of the sling ground left without an anchor (landing, remnant or Crown Rest) gets a remnant
+    if (cut.has(k) || left.has(k) || !has(k) || after.sling.has(k)) continue;
     const piece = component(has, k, new Set()); for (const q of piece) left.add(q);
-    if ([...piece].some((q) => anchorAt.has(q))) continue;
     let best = null, bd = Infinity; for (const q of piece) { const [x, y] = parse(q), d = Math.hypot(x - c.rx, y - c.ry); if (d < bd || (d === bd && q < best)) { bd = d; best = q; } }
-    const [rx, ry] = parse(best); R.anchors.push({ rx, ry, kind: "remnant" }); anchorAt.add(best);
+    const [rx, ry] = parse(best); R.anchors.push({ rx, ry, kind: "remnant" });
   }
   R.anchors = R.anchors.slice(-C.anchors);
   const to = Math.floor(farthest(save)); // (this also refreshes quests.ts's memo on the new count)

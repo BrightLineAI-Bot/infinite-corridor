@@ -195,3 +195,40 @@ test('the cleaving map: tiles at each scale from the explored sections, sling gr
   drawCleaveMap(ctx, 340, 320, d, { cx: 300, cy: 0, scale: 0 }, { here: { rx: 0, ry: 0 }, chosen: '300,0' });
   assert.ok(calls.rect > 0 && calls.rect <= 2 * (340 / 6 + 4) * (320 / 6 + 4), `bounded by the view (${calls.rect} tile rects)`);
 });
+
+test('no cuts to the Bestiary: lore reached stays reached after a cut, while the beasts\' ring falls', async () => {
+  const { bestiaryReach, bestiaryDeep } = await import('../src/bestiary-lore.ts');
+  const s = journey({ land: [1100, 0] }); for (let y = -3; y <= 3; y++) for (let x = 1090; x <= 1110; x++) s.explored[K(x, y)] = true;
+  for (const k of Object.keys(s.explored)) { const x = Number(k.split(',')[0]); if (x >= 290 && x <= 310) delete s.explored[k]; }
+  const before = bestiaryReach(s); assert.ok(before > 1000 && bestiaryDeep(s), 'past the thousandth crossing');
+  s.skylands.viscera = 100; assert.ok(cleave(s, K(1100, 0), 'middle', HOME, wallet(s)).ok);
+  assert.equal(reachRing(s, 0, 0), 30, 'the beasts: back to the walked ground');
+  assert.equal(bestiaryReach(s), before); assert.equal(bestiaryDeep(s), true, 'the deepest lore stays open');
+  const m: any = migrateSave(JSON.parse(JSON.stringify(s))); assert.equal(bestiaryReach(m), before, 'and after a reload');
+  assert.equal(m.cleavingRite.bestiaryReach, s.cleavingRite.bestiaryReach);
+  const fresh = journey(); assert.equal('bestiaryReach' in fresh.cleavingRite, false, 'no mark before a cut');
+});
+
+test('older landings: a piece cut off from home with a lit Crown Rest in it, or within 8 sections, is sling ground; a keep\'s rest or none is not', () => {
+  const s: any = freshSave(); s.seed = 'REST-1'; s.skylands = { viscera: 100 };
+  for (let x = 0; x <= 30; x++) s.explored[K(x, 0)] = true;
+  const isl = (cx, cy) => { for (let y = cy - 2; y <= cy + 2; y++) for (let x = cx - 2; x <= cx + 2; x++) s.explored[K(x, y)] = true; };
+  isl(400, 0); s.checkpoints[K(400, 1)] = { rx: 400, ry: 1, x: 12, y: 12, name: 'Crown Rest', crown: true };     // a landing long gone from the log: its rest inside
+  isl(-300, 200); s.explored[K(-300, 207)] = true; s.checkpoints[K(-300, 207)] = { rx: -300, ry: 207, x: 12, y: 12, name: 'Crown Rest', crown: true }; // its rest 5 away, on a lone section
+  isl(0, -500); s.checkpoints[K(0, -500)] = { rx: 0, ry: -500, x: 12, y: 12, name: 'Keep Rest', crown: true };    // a keep's rest: climbed, never slung to
+  isl(600, 600);                                                                                                   // a displacement: nothing
+  isl(700, -700); s.explored[K(700, -690)] = true; s.checkpoints[K(700, -690)] = { rx: 700, ry: -690, x: 12, y: 12, name: 'Crown Rest', crown: true }; // 8 rows off: within reach
+  isl(-700, -700); s.explored[K(-700, -689)] = true; s.checkpoints[K(-700, -689)] = { rx: -700, ry: -689, x: 12, y: 12, name: 'Crown Rest', crown: true }; // 9 off: the lone rest's own section only
+  const g = slingGround(s), has = (x, y) => g.sling.has(K(x, y));
+  assert.equal(CLEAVING_RITE.restReach, 8);
+  assert.ok(has(400, 0) && has(402, 2), 'the rest\'s own island'); assert.ok(has(-300, 200) && has(-300, 207), 'an island 5 from its rest');
+  assert.ok(!has(0, -500), 'a keep\'s rest'); assert.ok(!has(600, 600), 'no rest, no landing');
+  assert.ok(has(700, -700) && has(700, -690), '8 away'); assert.ok(!has(-700, -700) && has(-700, -689), '9 away: not the island');
+  assert.ok(!has(20, 0), 'walked ground never');
+  const list = cleavingChoices(s, HOME); assert.ok(list.some((c) => c.kind === 'rest' && c.key === K(400, 1)), 'offered at the rest');
+  assert.equal(T_word(list.find((c) => c.key === K(400, 1))), 'Crown Rest');
+  const r = cleave(s, K(400, 1), 'middle', HOME, wallet(s)); assert.ok(r.ok, r.message); assert.equal(r.n, 25);
+  assert.equal(s.checkpoints[K(400, 1)], undefined, 'its rest goes dark'); assert.equal(cleavingChoices(s, HOME).some((c) => c.rx === 400), false, 'nothing left there');
+  assert.deepEqual(s.cleavingRite.anchors.filter((a) => a.kind === 'rest'), [], 'rest anchors are read, never stored');
+});
+const T_word = (c) => CLEAVING_RITE.text.landing(c).split(' ').slice(0, 2).join(' ');
