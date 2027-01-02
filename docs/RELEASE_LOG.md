@@ -15,12 +15,13 @@ merges, publishes or is dropped.** Newest first. Each release number is used exa
 
 ## Next free number
 
-Main is at r1573 (this merge, #1258); production serves `r1573-a97b8b318b36`. The next game release number is assigned from freshly fetched main at merge preparation.
+Main is at r1574 (this merge, #PR); production serves `r1573-a97b8b318b36`. The next game release number is assigned from freshly fetched main at merge preparation.
 
 ## In flight
 
 | Release | Agent | Branch / PR | Scope | State |
 |---|---|---|---|---|
+| 1574 | Claude | claude/elderthorn / #PR | The Elderthorn: a towering walking tree, a new world beast (pool version 6; rare anywhere, far more likely in and beside the woods) | Merged (#PR); preview follows. |
 | 1573 | Claude | claude/atlas-colour-default / #1258 | Atlas: colour by default, sparse landmarks and hunts | Merged (#1258); preview follows. |
 | 1572 | Claude | claude/lore-lines / #1257 | The Rendhorn's last lore page, opened by felling a Questing Beast or Rendhorn that has changed | Merged (#1257); preview follows. |
 | 1571 | Claude | claude/rendhorn-call / #1253 | The Questing Beast and Rendhorn at the strength of the farthest reach; the Shatterstar horn (R→Q→R reward): the Rendhorn answers 45 s–2 min later and fights beside you for a minute | Merged (#1253); preview follows. |
