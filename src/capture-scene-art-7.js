@@ -11,11 +11,11 @@
 // every painting inside PAINT's caps, painted once while play is calm (generators yield between paintings), scenes inside the
 // capture caps (16 layers, 48 colours, 110000 pixels), the whole build inside the calm wait's budget (capture-scene-run.ts
 // CAPTURE_BUILD). Deterministic: constants and value noise only.
-import { paintBody, paintRock, paintBand, gridSprite, gridBody, stampBody, bodyActor, blank, PAINT_WORK } from "./capture-scene-paint.js?v=r1573-a97b8b318b36";
-import { smokeOf, sculptRig, sweptTail } from "./capture-scene-art-3.js?v=r1573-a97b8b318b36";
-import { seqOf, nameCaption } from "./capture-scene-kit.js?v=r1573-a97b8b318b36";
-import { vnoise } from "./pixel-scene.js?v=r1573-a97b8b318b36";
-import { wayfarerSprite } from "./pixel-figures.js?v=r1573-a97b8b318b36";
+import { paintBody, paintRock, paintBand, gridSprite, gridBody, stampBody, bodyActor, blank, PAINT_WORK } from "./capture-scene-paint.js?v=r1576-4ffd8866bdf4";
+import { smokeOf, sculptRig, sweptTail } from "./capture-scene-art-3.js?v=r1576-4ffd8866bdf4";
+import { seqOf, nameCaption } from "./capture-scene-kit.js?v=r1576-4ffd8866bdf4";
+import { vnoise } from "./pixel-scene.js?v=r1576-4ffd8866bdf4";
+import { wayfarerSprite } from "./pixel-figures.js?v=r1576-4ffd8866bdf4";
 
 const f = Object.freeze, W0 = 180, H0 = 320;
 const postWork = (n) => { PAINT_WORK.by.post = (PAINT_WORK.by.post || 0) + n; }; // this module's own per-pixel passes, in the painter's work count

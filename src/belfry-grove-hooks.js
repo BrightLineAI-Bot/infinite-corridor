@@ -6,10 +6,10 @@
 //   belfryGroveCleared(game, e)       a tier cleared (its guardians felled): the way on opens, or the shrine's door
 //   belfryGroveAct(game, o, pin)      Act on a way between tiers, the shrine's door or its altar; null when `o` is not the grove's
 //   belfryGroveScale(c, e, map)       a foe made on a tier: harder by tier (not a lair beast: the-deep.ts lairScale tunes those)
-import { exitsOpen } from "./keeps.js?v=r1573-a97b8b318b36";
-import { dungeonHistory, journalOnce } from "./interactions.js?v=r1573-a97b8b318b36";
-import { ensureSkylands } from "./skylands.js?v=r1573-a97b8b318b36";
-import { BELFRY_GROVE, groveBase, groveHulkId, ensureBelfryGroves, addGrove, grovesAt, groveRecord, takeFadedGroves, placeBelfryHulk, applyBelfryHulk, liftBelfryHulk, groveWayObject } from "./belfry-grove.js?v=r1573-a97b8b318b36";
+import { exitsOpen } from "./keeps.js?v=r1576-4ffd8866bdf4";
+import { dungeonHistory, journalOnce } from "./interactions.js?v=r1576-4ffd8866bdf4";
+import { ensureSkylands } from "./skylands.js?v=r1576-4ffd8866bdf4";
+import { BELFRY_GROVE, groveBase, groveHulkId, ensureBelfryGroves, addGrove, grovesAt, groveRecord, takeFadedGroves, placeBelfryHulk, applyBelfryHulk, liftBelfryHulk, groveWayObject } from "./belfry-grove.js?v=r1576-4ffd8866bdf4";
 
 const T = BELFRY_GROVE.text, say = (game, line) => { game.message = `${game.message ? game.message + " " : ""}${line}`; };
 

@@ -6,7 +6,7 @@
 // dome, spire, stepped hall, great dome, great bishop) is drawn whole at its anchor tile (the form's last tile in row order, so after
 // every tile it stands over or behind) into the static ground cache; a plant at its own tile; the capital's skyline at the Seam Wall's
 // anchors. Nothing is drawn per frame, nothing kept but the cached textures. Heights come from STANDARD (a share of the Close View's).
-import { HOMEWORLD_LOOK as L, MACHINE_HOMEWORLD } from "./machine-homeworld.js?v=r1573-a97b8b318b36";
+import { HOMEWORLD_LOOK as L, MACHINE_HOMEWORLD } from "./machine-homeworld.js?v=r1576-4ffd8866bdf4";
 
 const TAU = Math.PI * 2;
 // Standard View's scale for the forms' heights (tiles of screen per tile of height), the windows, and the skyline by side (a south

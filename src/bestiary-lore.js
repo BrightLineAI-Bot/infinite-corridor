@@ -15,11 +15,12 @@
 // - The save: `save.codex.kills` (kills per kind) and `save.codex.moves` (move ids seen per kind), additive at schema 14, written
 //   only when there is something to keep, normalised and backfilled by story.ts ensureCodexResearch. Nothing here runs per frame:
 //   Game marks creatures seen on a half-second cadence (noteCodexSeen), a kill once (noteCodexKill), a move as it starts.
-import { MONSTER_PACK, ATTACK_MODULES, MOVEMENT_MODES, BRAINS, AEROMANTLE_KIND } from "./monster-pack.js?v=r1573-a97b8b318b36";
-import { SEA_CREATURES } from "./sea-creatures.js?v=r1573-a97b8b318b36";
-import { FAR_REALMS } from "./far-realms.js?v=r1573-a97b8b318b36";
-import { bestiaryFamily, bestiaryKills } from "./atlas-view.js?v=r1573-a97b8b318b36";
-import { REND_LORE } from "./rendhorn.js?v=r1573-a97b8b318b36"; // the Rendhorn (2026-12-31): its three tiers live with its data
+import { MONSTER_PACK, ATTACK_MODULES, MOVEMENT_MODES, BRAINS, AEROMANTLE_KIND } from "./monster-pack.js?v=r1576-4ffd8866bdf4";
+import { SEA_CREATURES } from "./sea-creatures.js?v=r1576-4ffd8866bdf4";
+import { FAR_REALMS } from "./far-realms.js?v=r1576-4ffd8866bdf4";
+import { bestiaryFamily, bestiaryKills } from "./atlas-view.js?v=r1576-4ffd8866bdf4";
+import { ELDER_LORE } from "./elderthorn.js?v=r1576-4ffd8866bdf4"; // the Elderthorn (2027-01-01): its three tiers live with its data
+import { REND_LORE } from "./rendhorn.js?v=r1576-4ffd8866bdf4"; // the Rendhorn (2026-12-31): its three tiers live with its data
 
 export const RESEARCH = Object.freeze({
   // kills for ranks 1..4 (rank 0: seen). `great`: the Calamities, the elites, a unique creature, a sea boss.
@@ -241,6 +242,7 @@ export const BESTIARY_LORE = Object.freeze({
   sidelong: L("Fen-cutters will not work facing the water; they say whatever stands behind you in the reeds is only there while you are not looking.", "Turn and catch it at the edge of your sight: held there it cannot hurt you, and your blows land three times over. Hold it too long and it shrieks and is behind you again. Slip its Grasp, or wait out its Stoop, and its body lies open to you from any side.", null, true),
   lumenLynx: L("Frost-herders say the Questing Beast never runs alone: a white shape runs ahead of it, too fast to see, and the grass is lit with violet where it has passed. They call it Lumenlynx, the white star that runs before the hunt, and they say it hunts beside the Stalker when the two trails cross.", "It never stands still. Watch its freckles: when they light, quills are coming, and they all come to the one place you stood. The afterimage is not the beast; the beast is crouched behind it, open to a blow.", "When it drills into the ground, listen; when it does not come back up, look at the sky.", true),
   kaiju: L("Charcoal burners on the coast say it was the ash lands' first smith: it walked into its own forge to stay warm and came out with the iron still in its shoulders. Its kin are two great beasts, Lumenlynx and Gnashmane, and where one of the three is fought the others are seldom far.", "It is slow to turn and slow to walk: circle it and it must turn after you. Only its shoulder charge and its body slam come quickly. Its furrows and scorches burn for a few seconds; jump them or go round.", null, true),
+  elderthorn: L(ELDER_LORE.met, ELDER_LORE.deeper, ELDER_LORE.deepest, true), // the Elderthorn (Tim, 2027-01-01)
   rendhorn: L(REND_LORE.met, REND_LORE.deeper, REND_LORE.deepest, true), // the Rendhorn (Tim, 2026-12-31: the Questing Beast's capture-scene brute, "a different form" of it)
   unfolder: L("Surveyors say the ground where it has been is the only true square in the world. They say it fondly, and from a long way off.", "Shut, it is only stone. Open, it is mostly light, and the light is where it bleeds.", null, true),
   skyWhale: L("Sailors swear a whale once swallowed a balloon and liked the view so much it never came down. Thunderbelly does not say.", "When its gasbag tears it groans like a ship's timbers, and every gull for miles goes quiet.", null, true),
@@ -282,10 +284,14 @@ export function researchKills(save, kind, slain = false) { const k = bestiaryKil
 export function researchRank(kills, great = false) { const T = RESEARCH.ranks[great ? "great" : "ordinary"]; let r = 0; for (const n of T) if (kills >= n) r++; return r; }
 // "Rank 2 · 4 more for rank 3", or the last rank.
 export function researchNext(kills, great = false) { const T = RESEARCH.ranks[great ? "great" : "ordinary"], r = researchRank(kills, great); return r >= RESEARCH.max ? null : { rank: r + 1, need: T[r] - kills }; }
-// The farthest the Wayfarer has stood from the Refuge, in straight-line sections (save.explored's "rx,ry" keys).
+// The farthest the Wayfarer has stood from the Refuge, in straight-line sections (save.explored's "rx,ry" keys), or the farthest
+// before a Cleaving Rite cut, if that was more.
 export function bestiaryReach(save) {
   let far = 0; const ex = save?.explored;
   if (ex && typeof ex === "object") for (const key in ex) { const c = key.indexOf(","); if (c < 0) continue; const d = Math.hypot(Number(key.slice(0, c)) || 0, Number(key.slice(c + 1)) || 0); if (d > far) far = d; }
+  // The Cleaving Rite (cleaving-rite.ts, Tim 2027-01-02: "no cuts to the Bestiary"): a cut never takes lore back. The reach before
+  // each cut is kept (save.cleavingRite.bestiaryReach) and read here, and only here: the beasts' scaling still falls with a cut.
+  const mark = Number(save?.cleavingRite?.bestiaryReach); if (Number.isFinite(mark) && mark > far) far = mark;
   return far;
 }
 export const bestiaryDeep = (save) => bestiaryReach(save) >= RESEARCH.deep.reach;
@@ -296,11 +302,17 @@ export const bestiaryDeep = (save) => bestiaryReach(save) >= RESEARCH.deep.reach
 export const LORE_GATES = Object.freeze({
   rendhorn: Object.freeze({ deepest: (save) => !!save?.codex?.shiftFelled, hint: "The last page is reserved for hunters who know the beast's true nature." }),
 });
+// Notes a page gains once she has met something (Tim 2027-01-01): the Rendhorn's storm form's line joins its first tier once she has
+// fought it (save.codex.rendStorm, rendhorn-hooks.ts).
+export const LORE_NOTES = Object.freeze({
+  rendhorn: Object.freeze({ met: Object.freeze({ when: (save) => !!save?.codex?.rendStorm, get text() { return REND_LORE.storm; } }) }),
+});
 // `extra.gated`: the save, so a kind's LORE_GATES can shut a tier (menu-journal.ts passes it).
 export function bestiaryLoreTiers(kind, rank, deep, extra = NO_KIND) {
   const q = BESTIARY_LORE[kind] || null, out = [], more = (t) => (Array.isArray(extra?.[t]) ? extra[t].filter(Boolean) : []);
   const join = (t, base) => [base, ...more(t)].filter(Boolean).join(" ");
-  const met = join("met", q?.met); if (met) out.push({ tier: "met", text: met });
+  const N = LORE_NOTES[kind]?.met, note = N && extra && "gated" in extra && N.when(extra.gated) ? N.text : null;
+  const met = [join("met", q?.met), note].filter(Boolean).join(" "); if (met) out.push({ tier: "met", text: met });
   const deeper = join("deeper", q?.deeper);
   if (deeper) out.push(rank >= RESEARCH.lore.deeper ? { tier: "deeper", text: deeper } : { tier: "deeper", hint: RESEARCH.hints.deeper(RESEARCH.lore.deeper) });
   if (q?.deepest) {

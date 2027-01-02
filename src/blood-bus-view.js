@@ -13,10 +13,10 @@
 // two insect wings unfold from its roof and beat (held under Reduced Motion). Its decals: the reddened water and the wake (a
 // blended tint), its path ahead and the eruptions' marks (the red danger mark), and in light the headlights' beams, the foes'
 // blood shields and the bursts. Written into the caller's buffers from fixed scratch: nothing is allocated per frame.
-import { MESH_FLOATS, hypot2 } from "./close-view-mesh.js?v=r1573-a97b8b318b36";
-import { BLOOD_BUS, BLOOD_EMPOWER, SECTION, bloodWaterTile } from "./blood-bus.js?v=r1573-a97b8b318b36";
-import { bloodBusView, bloodWaterShare } from "./blood-bus-hooks.js?v=r1573-a97b8b318b36";
-import { BLOODSTORM, bloodstormView } from "./bloodstorm.js?v=r1573-a97b8b318b36";
+import { MESH_FLOATS, hypot2 } from "./close-view-mesh.js?v=r1576-4ffd8866bdf4";
+import { BLOOD_BUS, BLOOD_EMPOWER, SECTION, bloodWaterTile } from "./blood-bus.js?v=r1576-4ffd8866bdf4";
+import { bloodBusView, bloodWaterShare } from "./blood-bus-hooks.js?v=r1576-4ffd8866bdf4";
+import { BLOODSTORM, bloodstormView } from "./bloodstorm.js?v=r1576-4ffd8866bdf4";
 
 const FLOATS = 10, LIT = 2; // close-view-models.ts MODEL_FLOATS and LIT_ALPHA
 const f = Object.freeze, NST = BLOOD_BUS.body.stations;

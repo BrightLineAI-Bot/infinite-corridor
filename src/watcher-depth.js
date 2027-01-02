@@ -14,10 +14,10 @@
 //
 // Save (additive, schema 14; watcher-arc.ts ensureWatcher): save.watcher.depths [whole levels], only when present, cut to `felled`.
 // Pure rules: no DOM, nothing per frame.
-import { immersionLevel, roman, immersionName } from "./immersion.js?v=r1573-a97b8b318b36";
-import { watcherFellings } from "./stages.js?v=r1573-a97b8b318b36";
-import { watcherReopenedCount } from "./watcher-arc.js?v=r1573-a97b8b318b36";
-import { toolsPassed } from "./watcher-tools.js?v=r1573-a97b8b318b36";
+import { immersionLevel, roman, immersionName } from "./immersion.js?v=r1576-4ffd8866bdf4";
+import { watcherFellings } from "./stages.js?v=r1576-4ffd8866bdf4";
+import { watcherReopenedCount } from "./watcher-arc.js?v=r1576-4ffd8866bdf4";
+import { toolsPassed } from "./watcher-tools.js?v=r1576-4ffd8866bdf4";
 
 export const WATCHER_DEPTH = Object.freeze({
   // What a felling pays (Tim, 2026-12-30: "we shouldn't be able to stack a bunch of boons by repeated kills... turn the boons down"):

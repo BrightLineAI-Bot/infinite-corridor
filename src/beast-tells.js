@@ -47,7 +47,8 @@
 // gold; a status that does no harm (the Errata's Mark) is pale violet; a zone is a dashed edge only (where the blows of a pattern will
 // fall); an ordinary monster's blow (`minor`, tells-minor.ts) is the same pink with a thinner edge and no halo. Reduced motion
 // (`quiet`): nothing moves with the clock (the force waves stand still); the growth toward impact stays, as information, like a timer
-// ring.
+// ring. One exception, by kind: a kind whose row names a `style` (BEAST_TELLS.kindStyle) is drawn in that style's colours instead of the
+// pink, with the same shape, growth and steps (the Rendhorn's storm bolts: Tim, 2027-01-02).
 //
 // Bounded for the phone: each beast holds one pool of BEAST_TELL_KINDS[beast].cap records on its effects record (made once; a saved
 // pool of an older shape or size is made again, empty: a reload resumes no tell anyway); the ordinary monsters' tells are a fixed
@@ -72,10 +73,20 @@ export const BEAST_TELLS = Object.freeze({
   // a projectile's shot lane (beast-tells-draw.ts shotLanePaint): its fill and edge fade from the shooter's end to the tip in `bands`
   // steps (the share of the blow's fill and edge each keeps); past `strongAt` of the wind-up the strong set; every one the minor pink
   shotBands: Object.freeze([1, .55, .22]),
+  // A kind's own style (BEAST_TELL_KINDS[beast].kinds[kind].style; beast-tells-draw.ts drawStyledTell), in place of the pink. Only the
+  // colours are its own: the shape, the growth from the root and the `strongAt` / `hotAt` steps are the contract's. `storm` (Tim,
+  // 2027-01-02, the Unreal design's section 3: the Rendhorn's storm form's bolts): a near-black outer ring `ringW` tiles wide just outside
+  // the edge, the red line on the edge (hot past `hotAt`), `cracks` black cracks out from the centre to `crackR` of the radius, and a red
+  // fill (`fill`, `strong` past `strongAt`) growing from the centre as the strike nears (`root`). By calculation on flat sample colours
+  // the black ring stands out at 6:1 on grass, 13:1 on sand, 18:1 on snow (the pink edge 1.3, 1.4, 1.8); on dark ash the red line carries it.
+  kindStyle: Object.freeze({
+    storm: Object.freeze({ ring: "#0c0206", ringW: .1, line: "#ff3c46", hot: "#ffb4b8", crack: "#0c0206", crackW: .035, cracks: 5, crackR: .82,
+      fill: "rgba(226,16,44,.12)", strong: "rgba(226,16,44,.22)", root: "rgba(226,16,44,.38)" }),
+  }),
 });
 export const TELL_SHAPES = Object.freeze(["circle", "ring", "band", "lane", "capsule", "sector", "cells"]);
 export const TELL_SEV = Object.freeze(["blow", "heavy", "force", "safe", "status", "zone", "minor"]);
-const T_ = (shape, sev, out = false) => Object.freeze({ shape, sev, out }); // out: a push (its force waves run outward), not a pull
+const T_ = (shape, sev, out = false, style = "") => Object.freeze({ shape, sev, out, style }); // out: a push (its force waves run outward), not a pull; style: a kind drawn in its own style (BEAST_TELLS.kindStyle), "" the contract's
 // Every kind of tell the stage-1 beasts lay: its shape and severity (the geometry is given when it is laid, from the beast's data).
 // `cap`: its pool; `life`: a stray tell's longest stay (s); `oy`: where a tile's ground point sits (its centre +.5 across, +oy down;
 // the Joka's and the Sidelong's body art stands at +.5); `steal`: a full pool reuses its oldest tell (else the new one is not laid).
@@ -104,10 +115,25 @@ export const BEAST_TELL_KINDS = Object.freeze({
   // The Rendhorn (2026-12-31; rendhorn.ts): its fists' arcs and circles, the wave's reach, its sword's cuts, its lanes (the charge, the
   // flight, the Rend's rush), the slam's spot and fissure, the rent under her (the Rend's grab) and the burning fist's target; and the ring
   // round a shifting beast (it or the Questing Beast becoming the other: rendhorn-hooks.ts), laid in the shift's own pool (e.rhShiftFx).
-  rendhorn: Object.freeze({ cap: 14, life: 10, oy: .6, steal: true, kinds: Object.freeze({
+  // Its storm form's bolts (rendhorn.ts REND_STORM, 2027-01-02): `bolt` each Skyfall triple's, Storm Slash's and Black Rain's circle,
+  // `skyBolt` the Skyfall's one great bolt; both in the storm style (BEAST_TELLS.kindStyle.storm). At most 14 are marked at once (a Storm
+  // Slash's four rows), so the pool is 20 (it reuses its oldest when full: a full one would silently lose a bolt).
+  // Dormant (rendhorn.ts REND_TEMPERED_MOVES: potential moves for a tempered Rendhorn, in no kit): the volley's circles, the Red Storm's
+  // ground (a zone) and its bolts, the Thunder Cleave's cut and its bands (the Red Bolt's circle is `bolt`).
+  rendhorn: Object.freeze({ cap: 20, life: 10, oy: .6, steal: true, kinds: Object.freeze({
     arc: T_("sector", "blow"), circle: T_("circle", "blow"), wave: T_("circle", "zone"), cleave: T_("sector", "heavy"), lane: T_("capsule", "heavy"),
     slam: T_("circle", "heavy"), fissure: T_("lane", "blow"), rent: T_("circle", "heavy"), fist: T_("circle", "heavy"),
-    shift: T_("circle", "heavy") /* the shift between it and the Questing Beast (rendhorn.ts BEAST_SHIFT): the ring that heaves as the new form stands */ }) }),
+    shift: T_("circle", "heavy") /* the shift between it and the Questing Beast (rendhorn.ts BEAST_SHIFT): the ring that heaves as the new form stands */,
+    bolt: T_("circle", "blow", false, "storm"), skyBolt: T_("circle", "heavy", false, "storm"),
+    volley: T_("circle", "blow"), storm: T_("circle", "zone"), sbolt: T_("circle", "blow"), tcut: T_("sector", "heavy"), twave: T_("sector", "blow") }) }),
+  // The Elderthorn (2027-01-01; elderthorn.ts): Root Passage's rising ring, the brambles' lanes, the grove's bursts and fruit landings,
+  // each bomblet's pop circle (riding with it), the swarm's cloud, the whip's sweep and lash, each tangle's head (riding with it), each
+  // detonation blast, the cage's closing wall and its tendrils, autumn's gusts (a push), winter's frost (a harmless slow) and spring's
+  // eruptions.
+  elderthorn: Object.freeze({ cap: 32, life: 12, oy: .5, steal: true, kinds: Object.freeze({
+    emerge: T_("circle", "heavy"), bramble: T_("lane", "blow"), tree: T_("circle", "blow"), fruit: T_("circle", "blow"), seed: T_("circle", "blow"),
+    swarm: T_("circle", "blow"), sweep: T_("sector", "blow"), lash: T_("capsule", "heavy"), tangle: T_("circle", "blow"), blast: T_("circle", "blow"),
+    cage: T_("ring", "blow"), tendril: T_("capsule", "blow"), gust: T_("lane", "force", true), frost: T_("circle", "status"), bloom: T_("circle", "blow") }) }),
   // Stage 2 (2027-01-01). The Aeromantle (octopus-moves.ts): its moves' own warnings are its pack telegraph (`pack.tele`, drawn as tells
   // by tells-minor.ts with the shape hints it gives); this pool holds the rest: each Rising Arm's and ink drop's circle (their hazards'
   // warning), the Maelstrom's stinging eye, the hatch drop's landing.

@@ -6,9 +6,9 @@
 //   kaijuEngaged(game)                  for the soundtrack director and tests: whether one is fighting her now, and how.
 // Its fall needs no hook of its own: the bounty, Sigil and its Echo are the pool's.
 // Runtime only: game._titanTread (the Echo's walk clock, Momentum and its rings: a fixed pool). Nothing allocated per frame.
-import { TITAN_TREAD, TITAN_TREAD_ECHO_ID, isKaiju } from "./kaiju.js?v=r1573-a97b8b318b36";
-import { hasEcho } from "./echoes.js?v=r1573-a97b8b318b36";
-import { DODGE_GUARD, dodgeGuarded } from "./combat.js?v=r1573-a97b8b318b36";
+import { TITAN_TREAD, TITAN_TREAD_ECHO_ID, isKaiju } from "./kaiju.js?v=r1576-4ffd8866bdf4";
+import { hasEcho } from "./echoes.js?v=r1576-4ffd8866bdf4";
+import { DODGE_GUARD, dodgeGuarded } from "./combat.js?v=r1576-4ffd8866bdf4";
 
 const hyp = (x, y) => Math.sqrt(x * x + y * y);
 export const liveKaiju = (game) => { for (const e of game?.enemies || []) if (isKaiju(e) && !e.dead && e.hp > 0 && !e.kinJoinOf) return e; return null; };

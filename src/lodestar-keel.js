@@ -27,7 +27,7 @@
 // tags), world-beast row (KEEL_PROFILE), pool joining (KEEL_POOL), its flyers' pack row (KEEL_FLYER_PACK), its material (boss-skins.ts
 // BOSS_MATERIALS.lodeIron) and its Echo, Lodestone (LODESTONE, LODESTONE_ECHO). The runtime is lodestar-keel-moves.ts, the game hooks
 // lodestar-keel-hooks.ts, the art lodestar-keel-render.ts and close-view-beast-keel.ts.
-import { BEAST_TELL_KINDS } from "./beast-tells.js?v=r1573-a97b8b318b36";
+import { BEAST_TELL_KINDS } from "./beast-tells.js?v=r1576-4ffd8866bdf4";
 
 export const KEEL_KIND = "lodestarKeel";
 export const KEEL_ID = "lodestarKeel"; // its world-beast id (WORLD_BEASTS key) and its Echo's id

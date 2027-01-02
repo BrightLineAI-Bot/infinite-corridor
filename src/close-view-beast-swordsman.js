@@ -11,8 +11,8 @@
 // leading, the corkscrew, all fours, the knee and the roundhouse, the hover and the leap): every bone is set at its joint and aimed at the
 // next, so both views show one animation. Nothing here changes timing, damage, reach or targeting. Bounded: one mesh per skin and tier,
 // built once; at most `ghosts` after-image bodies; nothing allocated a frame.
-import { defineSkeleton, createPose, resetPose, setEuler, resolveBone, aimWorld, setWorldAxes, writeSkin, meshBuilder, TIER_DETAIL } from "./close-view-beast-rig.js?v=r1573-a97b8b318b36";
-import { swordJoints, swordPoseNow, SWORD_SKINS, swordCvSeen } from "./watcher-sword-render.js?v=r1573-a97b8b318b36";
+import { defineSkeleton, createPose, resetPose, setEuler, resolveBone, aimWorld, setWorldAxes, writeSkin, meshBuilder, TIER_DETAIL } from "./close-view-beast-rig.js?v=r1576-4ffd8866bdf4";
+import { swordJoints, swordPoseNow, SWORD_SKINS, swordCvSeen } from "./watcher-sword-render.js?v=r1576-4ffd8866bdf4";
 
 export const SWORDSMAN_CV = Object.freeze({
   // Off (Tim, 2026-12-31: "he's the same in standard and close view... you can't fully comprehend him"): Close View shows the Swordsman

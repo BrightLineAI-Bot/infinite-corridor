@@ -26,7 +26,7 @@
 // Its material, the Hailheart Shard, is boss-skins.ts BOSS_MATERIALS's (the first kill and every kill after). The runtime is
 // stormwheel-moves.ts, the game hooks stormwheel-hooks.ts, the shared pose stormwheel-rig.ts, the art stormwheel-render.ts and
 // close-view-beast-stormwheel.ts.
-import { BEAST_TELL_KINDS } from "./beast-tells.js?v=r1573-a97b8b318b36";
+import { BEAST_TELL_KINDS } from "./beast-tells.js?v=r1576-4ffd8866bdf4";
 
 export const STORMWHEEL_KIND = "stormwheel";
 export const STORMWHEEL_ID = "stormwheel"; // its world-beast id (WORLD_BEASTS key), its pack kind and its Echo's id

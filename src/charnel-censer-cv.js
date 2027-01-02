@@ -11,9 +11,9 @@
 // domed lid of eight facets in two rings, its upper ring perforated (the holes lit from within) under a brass finial; a three-strap
 // cradle from the bowl's rim to the ring the chain meets; a small foot. Two models share one place: the body (unlit) and its glow (the
 // holes and the coals, lit), so the holes burn while the brass takes the light.
-import { CHARNEL_CENSER as C } from './charnel-censer.js?v=r1573-a97b8b318b36';
-import { registerRemainsForm, remainsCvPut, remainsCvBegin } from './remains-cv.js?v=r1573-a97b8b318b36';
-import { censerEnd, CENSER_RIG } from './charnel-censer-rig.js?v=r1573-a97b8b318b36';
+import { CHARNEL_CENSER as C } from './charnel-censer.js?v=r1576-4ffd8866bdf4';
+import { registerRemainsForm, remainsCvPut, remainsCvBegin } from './remains-cv.js?v=r1576-4ffd8866bdf4';
+import { censerEnd, CENSER_RIG } from './charnel-censer-rig.js?v=r1576-4ffd8866bdf4';
 
 const f = Object.freeze;
 const hex = (h) => parseInt(h.slice(1), 16), rgb = (h) => { const n = hex(h); return [(n >> 16 & 255) / 255, (n >> 8 & 255) / 255, (n & 255) / 255]; };

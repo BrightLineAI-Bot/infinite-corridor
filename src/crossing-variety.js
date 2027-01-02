@@ -17,8 +17,8 @@
 // hold the Hitchcrown with its hosts (`kin` "hitchcrown"), from ring HITCH.ring. Its slice of the same roll comes after the Bailiffs' and
 // the Augerjaw's, so their draws are version 2's exactly; a version 2 crossing never rolls it (nor does a version 1).
 // Everything here is pure and keyed by seed and id; balance and colours are data.
-import { hashSeed } from "./random.js?v=r1573-a97b8b318b36";
-import { HITCH, HITCH_KIN, hitchKinGroup, hitchPlaceKinds } from "./hitchcrown.js?v=r1573-a97b8b318b36";
+import { hashSeed } from "./random.js?v=r1576-4ffd8866bdf4";
+import { HITCH, HITCH_KIN, hitchKinGroup, hitchPlaceKinds } from "./hitchcrown.js?v=r1576-4ffd8866bdf4";
 
 const f = (o) => { for (const v of Object.values(o)) if (v && typeof v === "object" && !Object.isFrozen(v)) f(v); return Object.freeze(o); };
 

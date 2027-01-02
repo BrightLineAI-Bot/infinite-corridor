@@ -1,14 +1,15 @@
 // Beast tells, drawn (2027-01-01, stage 2: split out of beast-tells.ts). The one drawing path for every warning of where a blow will land:
 // a world beast's pool of tells (drawBeastTells), one tell on its own (drawTell: the ordinary monsters' and the pack bosses' warnings,
 // tells-minor.ts), and the paint of a projectile's shot lane (shotLanePaint: the renderer's lanes ahead of a legacy shooter's volley, in
-// the same palette and by the same progress rule). THE LOOK is beast-tells.js?v=r1573-a97b8b318b36's (its header): a damage tell is the game's one warning
+// the same palette and by the same progress rule). THE LOOK is beast-tells.js?v=r1576-4ffd8866bdf4's (its header): a damage tell is the game's one warning
 // pink, its fill strengthens at `strongAt` of its lead and its edge goes hot at `hotAt`, a second fill grows from its root to its whole
 // shape as it lands; a heavy blow's edge is wider and doubled; a minor one (an ordinary monster's) a little thinner; a pull or push is
-// pale waves; a zone a dashed edge only. Reduced motion (`quiet`): nothing moves with the clock; the growth toward impact stays.
+// pale waves; a zone a dashed edge only. Reduced motion (`quiet`): nothing moves with the clock; the growth toward impact stays. A kind
+// whose row names a `style` is drawn in that style's colours (drawStyledTell: the Rendhorn's storm bolts, red and black).
 //
 // Also drawWarnAt: one warning circle given in pixels (the hazards of owners that draw in pixels).
 // Imports only the contract (beast-tells.ts). Nothing here allocates per frame: the shot lane paints are made once, at load.
-import { BEAST_TELLS, BEAST_TELL_KINDS, tellProgress, freshTell } from "./beast-tells.js?v=r1573-a97b8b318b36";
+import { BEAST_TELLS, BEAST_TELL_KINDS, tellProgress, freshTell } from "./beast-tells.js?v=r1576-4ffd8866bdf4";
 
 const TAU = Math.PI * 2;
 const evenodd = (q) => q.shape === "ring" || q.shape === "band" || (q.shape === "sector" && q.r0 > 0) ? "evenodd" : "nonzero";
@@ -24,6 +25,7 @@ export function drawBeastTells(ctx, pool, beast, s, now = 0, quiet = false, capt
 // Draw the one tell `q` (live or not: the caller decides), its ground point offset by `beast`'s row (BEAST_TELL_KINDS[beast].oy).
 export function drawTell(ctx, q, beast, s, now = 0, quiet = false, capture = false) {
   const B = BEAST_TELL_KINDS[beast], oy = B ? B.oy : .6, T = BEAST_TELLS, t = quiet ? 0 : now / 1000;
+  const KS = B?.kinds[q.kind]?.style; if (KS && T.kindStyle[KS]) return drawStyledTell(ctx, q, oy, s, T.kindStyle[KS], capture);
   const S = T.style[q.sev] || T.style.blow, k = tellProgress(q), heavy = q.sev === "heavy", outline = q.sev === "zone", force = q.sev === "force";
   const lw = Math.max(T.lineMin, s * T.line) * (capture ? T.captureLine : 1) * (q.sev === "minor" ? T.minorLine : 1);
   ctx.save(); ctx.translate((q.x + .5) * s, (q.y + oy) * s); if (q.a) ctx.rotate(q.a);
@@ -38,6 +40,27 @@ export function drawTell(ctx, q, beast, s, now = 0, quiet = false, capture = fal
   if (force) { const W = T.waves, out = !!B?.kinds[q.kind]?.out; ctx.strokeStyle = S.edge; ctx.lineWidth = lw; ctx.globalAlpha = ga * (.3 + .5 * k); // pale waves running in toward its root (a pull), or out from it (a push)
     for (let i = 0; i < W.count; i++) { const ph = (t * W.rate + i / W.count) % 1, f = quiet ? (i + 1) / (W.count + 1) : out ? ph : 1 - ph; shapePath(ctx, q, s, Math.max(.05, f)); ctx.stroke(); } ctx.globalAlpha = ga; }
   else if (!outline && k > 0) { shapePath(ctx, q, s, Math.max(.02, k)); ctx.fillStyle = S.fill; ctx.fill(evenodd(q)); } // the root fill growing to impact
+  ctx.restore();
+}
+// A kind drawn in its own style (BEAST_TELLS.kindStyle; the Rendhorn's storm bolts): the shape, the growth from its root and the
+// `strongAt` / `hotAt` steps are the contract's, only the colours differ. Bottom to top: the whole shape's fill (strong past `strongAt`, or
+// on the Close View floor), the fill growing from the root, the black cracks (a circle's: fixed angles hashed from where it lies, so
+// nothing moves with the clock), the near-black outer ring just outside the edge, and the red line on it (hot past `hotAt`; a heavy blow's
+// wider). Nothing allocated.
+const crackH = (v) => { const x = Math.sin(v) * 43758.5453; return x - Math.floor(x); };
+function drawStyledTell(ctx, q, oy, s, S, capture) {
+  const T = BEAST_TELLS, k = tellProgress(q), heavy = q.sev === "heavy", lw = Math.max(T.lineMin, s * T.line) * (capture ? T.captureLine : 1), circle = q.shape === "circle";
+  ctx.save(); ctx.translate((q.x + .5) * s, (q.y + oy) * s); if (q.a) ctx.rotate(q.a);
+  shapePath(ctx, q, s, 1); ctx.fillStyle = k > T.strongAt || capture ? S.strong : S.fill; ctx.fill(evenodd(q));
+  if (k > 0) { shapePath(ctx, q, s, Math.max(.02, k)); ctx.fillStyle = S.root; ctx.fill(evenodd(q)); }
+  if (circle && S.cracks > 0) { const R = q.r * s, seed = q.x * 12.9898 + q.y * 78.233; ctx.strokeStyle = S.crack; ctx.lineWidth = Math.max(T.lineMin, s * S.crackW) * (capture ? T.captureLine : 1); ctx.beginPath();
+    for (let i = 0; i < S.cracks; i++) { const a = (i / S.cracks) * Math.PI * 2 + (crackH(seed + i * 3.7) - .5) * .9, L = R * S.crackR * (.55 + .45 * crackH(seed + i * 9.1)); let x = R * .12 * Math.cos(a), y = R * .12 * Math.sin(a); ctx.moveTo(x, y);
+      for (let j = 1; j <= 3; j++) { const aj = a + (crackH(seed + i * 5.3 + j * 1.7) - .5) * .8, d = L * j / 3; x = Math.cos(aj) * d; y = Math.sin(aj) * d; ctx.lineTo(x, y); } }
+    ctx.stroke(); }
+  const ring = S.ringW * s;
+  if (circle) { ctx.beginPath(); ctx.arc(0, 0, Math.max(.5, q.r * s + ring / 2), 0, TAU); } else shapePath(ctx, q, s, 1);
+  ctx.strokeStyle = S.ring; ctx.lineWidth = Math.max(T.lineMin, ring) * (capture ? T.captureLine : 1); ctx.stroke();
+  shapePath(ctx, q, s, 1); ctx.strokeStyle = k > T.hotAt ? S.hot : S.line; ctx.lineWidth = lw * (heavy ? T.heavyLine : 1); ctx.stroke();
   ctx.restore();
 }
 // The path of tell `q` in its own frame (origin at its x / y, +x along its heading), grown from its root to `k` of itself.

@@ -5,10 +5,10 @@
 //
 // Bounded like the rest: every painting at most PAINT.maxArea pixels, a creature at most PAINT.maxFrames frames, each
 // painted once while play is calm (a generator, yielding between paintings). Deterministic: constants and value noise.
-import { paintBody, bodyActor, backlight, paintRock, paintBand, gridSprite, blank, stampBody, gridBody, paintPlanks } from "./capture-scene-paint.js?v=r1573-a97b8b318b36";
-import { nameCaption, seqOf } from "./capture-scene-kit.js?v=r1573-a97b8b318b36";
-import { sculptRig, sweptTail, rig, edit, upgrade, autoScene, vecKeys, layerOf, smokeOf, littleKeelStrider, CAPTURE_UPGRADES as UPGRADES_3 } from "./capture-scene-art-3.js?v=r1573-a97b8b318b36";
-import { vnoise } from "./pixel-scene.js?v=r1573-a97b8b318b36";
+import { paintBody, bodyActor, backlight, paintRock, paintBand, gridSprite, blank, stampBody, gridBody, paintPlanks } from "./capture-scene-paint.js?v=r1576-4ffd8866bdf4";
+import { nameCaption, seqOf } from "./capture-scene-kit.js?v=r1576-4ffd8866bdf4";
+import { sculptRig, sweptTail, rig, edit, upgrade, autoScene, vecKeys, layerOf, smokeOf, littleKeelStrider, CAPTURE_UPGRADES as UPGRADES_3 } from "./capture-scene-art-3.js?v=r1576-4ffd8866bdf4";
+import { vnoise } from "./pixel-scene.js?v=r1576-4ffd8866bdf4";
 
 const f = Object.freeze;
 const TAU = Math.PI * 2;

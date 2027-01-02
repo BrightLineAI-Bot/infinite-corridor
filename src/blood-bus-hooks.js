@@ -10,9 +10,9 @@
 // Runtime only, on game._bloodBus (rebuilt from the save after a load: the bus's place, heading, plan and pause are the save's, so
 // a reload or exact resume puts it where it was). Everything is preallocated: nothing is allocated per frame.
 import { BLOOD_BUS, BLOOD_EMPOWER, SECTION, ensureBloodBus, bloodBusRoll, bloodBusStep, bloodBusEnd, bloodBusFar, sectionOf, underCab, bloodGemDrops,
-  bloodWaterTile, bloodChasmTile, bloodObstacleTile, bloodTileAt, bloodBusSideName } from "./blood-bus.js?v=r1573-a97b8b318b36";
-import { applyBleed, BLEED } from "./bleed.js?v=r1573-a97b8b318b36";
-import { hypot2 } from "./close-view-mesh.js?v=r1573-a97b8b318b36";
+  bloodWaterTile, bloodChasmTile, bloodObstacleTile, bloodTileAt, bloodBusSideName } from "./blood-bus.js?v=r1576-4ffd8866bdf4";
+import { applyBleed, BLEED } from "./bleed.js?v=r1576-4ffd8866bdf4";
+import { hypot2 } from "./close-view-mesh.js?v=r1576-4ffd8866bdf4";
 
 const TR = BLOOD_BUS.body.trail, NST = BLOOD_BUS.body.stations;
 function runtime(game) {

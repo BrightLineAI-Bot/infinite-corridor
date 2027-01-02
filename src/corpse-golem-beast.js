@@ -23,9 +23,9 @@
 // a heavy gait (the pelvis rolls onto the planted leg, the torso counter-turns, the feet stay flat and lift through the swing); blows
 // with anticipation, a torso twist into the drive and a settling follow-through; the slow dissolve of his fall (dissolveGiant: he
 // slumps and sinks into the floor as he fades).
-import { CORPSE_GOLEM as G0 } from './corpse-golem.js?v=r1573-a97b8b318b36';
-import { golemPose, golemFalling } from './corpse-golem-view.js?v=r1573-a97b8b318b36';
-import { defineSkeleton, createPose, resetPose, resolveBone, writeSkin, meshBuilder, clamp01, TIER_DETAIL } from './close-view-beast-rig.js?v=r1573-a97b8b318b36';
+import { CORPSE_GOLEM as G0 } from './corpse-golem.js?v=r1576-4ffd8866bdf4';
+import { golemPose, golemFalling } from './corpse-golem-view.js?v=r1576-4ffd8866bdf4';
+import { defineSkeleton, createPose, resetPose, resolveBone, writeSkin, meshBuilder, clamp01, TIER_DETAIL } from './close-view-beast-rig.js?v=r1576-4ffd8866bdf4';
 
 const L = G0.look, hex = (s) => parseInt(String(s).slice(1), 16), UP = G0.view.upper;
 const COL = Object.freeze({ skinA: hex(L.skinA), skinB: hex(L.skinB), skinC: hex(L.skinC), lit: hex(L.skinLit), pallid: hex(L.pallid), raw: hex(L.raw), meat: hex(L.meat), meatDark: hex(L.meatDark), organ: hex(L.organ), gut: hex(L.gut), stitch: hex(L.stitch),

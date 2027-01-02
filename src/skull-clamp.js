@@ -36,13 +36,13 @@
 // tide's drag live in WeakMaps keyed by the foe (never on the foe, never saved). Nothing allocates per frame. Runtime game.clamp;
 // saved for exact resume at playerRuntime.skullClamp (savedClamp / restoreClamp), clamped on restore. A hold, a beam and the
 // flashes end on a reload or a new area; death ends all.
-import { unharmablePerson } from './townsfolk.js?v=r1573-a97b8b318b36';
-import { CLAMP_ITEM, isSkullClamp, isAscetic, ensureRampartStaff } from './items.js?v=r1573-a97b8b318b36';
-import { rampartKit, CLAMP_TAKEN, CLAMP_BALLAST, faultAction, chargeFull } from './rampart-staff.js?v=r1573-a97b8b318b36';
-import { latticePassives } from './transit-lattice.js?v=r1573-a97b8b318b36';
-import { ladderPerfect, windowOf, perfectMessage, PERFECT_BONUS } from './charge-ring.js?v=r1573-a97b8b318b36';
-import { soakFoe, shockFoe, soaked } from './cloudfront.js?v=r1573-a97b8b318b36';
-import { relicStatusDamage, relicStatusDuration } from './relic-armor.js?v=r1573-a97b8b318b36'; // the Timemaster's Garb: the ember burn, the tide, Soaked and Shocked
+import { unharmablePerson } from './townsfolk.js?v=r1576-4ffd8866bdf4';
+import { CLAMP_ITEM, isSkullClamp, isAscetic, ensureRampartStaff } from './items.js?v=r1576-4ffd8866bdf4';
+import { rampartKit, CLAMP_TAKEN, CLAMP_BALLAST, faultAction, chargeFull } from './rampart-staff.js?v=r1576-4ffd8866bdf4';
+import { latticePassives } from './transit-lattice.js?v=r1576-4ffd8866bdf4';
+import { ladderPerfect, windowOf, perfectMessage, PERFECT_BONUS } from './charge-ring.js?v=r1576-4ffd8866bdf4';
+import { soakFoe, shockFoe, soaked } from './cloudfront.js?v=r1576-4ffd8866bdf4';
+import { relicStatusDamage, relicStatusDuration } from './relic-armor.js?v=r1576-4ffd8866bdf4'; // the Timemaster's Garb: the ember burn, the tide, Soaked and Shocked
 
 const f = Object.freeze;
 const tier3 = (a, b, c) => f([a, b, c]);

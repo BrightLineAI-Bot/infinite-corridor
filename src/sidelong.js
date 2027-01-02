@@ -31,7 +31,7 @@
 // after). The runtime is sidelong-moves.ts, the game hooks sidelong-hooks.ts, the shared pose sidelong-rig.ts, the Standard View art
 // sidelong-render.ts and the Close View body close-view-beast-sidelong.ts (the roster's beast slot); its screen-edge arrows, its Lights
 // Out and Corner of the Eye's markers are drawn over the view in both (sidelong-render.ts drawSidelongView).
-import { BEAST_TELL_KINDS } from "./beast-tells.js?v=r1573-a97b8b318b36";
+import { BEAST_TELL_KINDS } from "./beast-tells.js?v=r1576-4ffd8866bdf4";
 
 export const SIDELONG_KIND = "sidelong";
 export const SIDELONG_ID = "sidelong"; // its world-beast id (WORLD_BEASTS key), its pack kind and its Echo's id
@@ -170,7 +170,7 @@ export const SIDELONG_VIEW = Object.freeze({ lift: .8, height: 4, fold: .55, arm
 // Given by its first fall (echoes.ts echoDrop: certain from a world beast's first kill), or on load for a Sidelong slain before
 // (grantSlainEchoes). Foes behind her (outside a half-angle whose cosine is `behind`, within `reach` tiles; at most `markers`) are drawn
 // with a marker at the screen's edge, and her first blow on a foe that has not noticed her yet deals `bonus` more (sidelong-hooks.ts
-// sidelongTick: every blow it takes while it is unaware: the taken share hit-cast-passives.ts vulnScale and game.js?v=r1573-a97b8b318b36's melee path read).
+// sidelongTick: every blow it takes while it is unaware: the taken share hit-cast-passives.ts vulnScale and game.js?v=r1576-4ffd8866bdf4's melee path read).
 export const CORNER_EYE_ECHO_ID = SIDELONG_ID;
 export const CORNER_EYE = Object.freeze({ bonus: .25, behind: -.2, reach: 14, markers: 8, color: "#d8e4ff" });
 export const CORNER_EYE_TEXT = `Foes behind you are marked at the edge of your view, and your first blow on a foe that has not noticed you deals ${Math.round(CORNER_EYE.bonus * 100)}% more.`;

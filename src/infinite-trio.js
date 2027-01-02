@@ -13,10 +13,10 @@
 // Save (additive at schema 14): save.infiniteTrio = { v: 1, heard: { library, flatland, pascal }, complete?, granted? },
 // written only once a passage is heard; ensureInfiniteTrio (types.ts freshSave and migrateSave) cleans it, unknown fields
 // kept. No DOM here; drawTrioCrystal draws on a canvas context it is given.
-import { hashSeed } from "./random.js?v=r1573-a97b8b318b36";
-import { TRIO_WORKS } from "./trio-texts.js?v=r1573-a97b8b318b36";
-import { noteCompletionOf } from "./lore.js?v=r1573-a97b8b318b36";
-import { queueOrWaitScene, sceneDefinition } from "./scenes.js?v=r1573-a97b8b318b36";
+import { hashSeed } from "./random.js?v=r1576-4ffd8866bdf4";
+import { TRIO_WORKS } from "./trio-texts.js?v=r1576-4ffd8866bdf4";
+import { noteCompletionOf } from "./lore.js?v=r1576-4ffd8866bdf4";
+import { queueOrWaitScene, sceneDefinition } from "./scenes.js?v=r1576-4ffd8866bdf4";
 
 export { TRIO_WORKS };
 export const TRIO_KIND = "trioCrystal";

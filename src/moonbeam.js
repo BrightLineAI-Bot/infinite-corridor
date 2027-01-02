@@ -2,8 +2,8 @@
 // damage and presentation hooks. All time below is elapsed simulation seconds; pause never advances it.
 // save.moonbeam is the durable resource record (normalised in items/types). Runtime owns finite pools,
 // accepted power/form snapshots, per-phase hit ledgers and the paid-use ledger; secondary attacks never generate resources.
-import { ladderPerfect, perfectMul, perfectMessage } from './charge-ring.js?v=r1573-a97b8b318b36'; // the shared perfect window (a leaf; 2026-12-16)
-import { MOONFALL, moonfallHud, moonlitHit, moonfallRelease, tickMoonfall, clearMoonfall, savedMoonfall, restoreMoonfall } from './moonfall.js?v=r1573-a97b8b318b36'; // Moonfall (2026-12-28): moonlit stacks, the pull and the falling moon (a leaf)
+import { ladderPerfect, perfectMul, perfectMessage } from './charge-ring.js?v=r1576-4ffd8866bdf4'; // the shared perfect window (a leaf; 2026-12-16)
+import { MOONFALL, moonfallHud, moonlitHit, moonfallRelease, tickMoonfall, clearMoonfall, savedMoonfall, restoreMoonfall } from './moonfall.js?v=r1576-4ffd8866bdf4'; // Moonfall (2026-12-28): moonlit stacks, the pull and the falling moon (a leaf)
 export const MOONBEAM = Object.freeze({
   key: 'primary-moonbeam', name: 'Moon Phase', damageType: 'magic', passive: 'rephrase', version: 1,
   gauge: Object.freeze({ max: 100, tap: 5, light: 9, medium: 13, full: 18 }), uses: 10,

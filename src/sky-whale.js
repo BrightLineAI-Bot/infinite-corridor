@@ -25,8 +25,8 @@
 // the pairings with the octopus (SKY_SEA_PAIRING, one table for both, rolled once a hunt; wired in sky-whale-hooks.ts) and its salvage. The runtime is
 // sky-whale-moves.ts, the game hooks sky-whale-hooks.ts, the shared pose sky-whale-rig.ts, the art sky-whale-render.ts and
 // close-view-beast-sky-whale.ts.
-import { hashSeed } from "./random.js?v=r1573-a97b8b318b36";
-import { BEAST_TELL_KINDS } from "./beast-tells.js?v=r1573-a97b8b318b36"; // its tell pool's size (beast tells stage 2)
+import { hashSeed } from "./random.js?v=r1576-4ffd8866bdf4";
+import { BEAST_TELL_KINDS } from "./beast-tells.js?v=r1576-4ffd8866bdf4"; // its tell pool's size (beast tells stage 2)
 
 export const SKY_WHALE_KIND = "skyWhale";
 export const SKY_WHALE_ID = "skyWhale"; // its world-beast id (WORLD_BEASTS key)
@@ -52,7 +52,7 @@ export const SKY_WHALE_POWER = Object.freeze({
 
 // ---------------------------------------------------------------- its world-beast row (world-beasts.ts WORLD_BEASTS.skyWhale)
 // `chance` 0: it adds nothing to a section's claim total (encounter pacing's bound untouched) and is picked as often as any other free
-// beast where it is eligible (the pool). `health` / `damage` name game.js?v=r1573-a97b8b318b36's rules (setBeastHealth): the Stalker's shares above, so the
+// beast where it is eligible (the pool). `health` / `damage` name game.js?v=r1576-4ffd8866bdf4's rules (setBeastHealth): the Stalker's shares above, so the
 // row's hitsToKill / hpPerLevel / damageShare are only the pool's bookkeeping. It flies home over everything to the open sea.
 export const SKY_WHALE_PROFILE = Object.freeze({
   kind: SKY_WHALE_KIND, name: SKY_WHALE_NAME, chance: 0, minDepth: 6, cooldownSlain: 28, cooldownEscaped: 30,
@@ -163,7 +163,7 @@ export const SKY_WHALE_CAPS = Object.freeze({ marks: BEAST_TELL_KINDS.skyWhale.c
 //   rivals:   on either's hunt, the other comes and the two fight each other, over the sea or the land.
 // One table for both (great-octopus.ts OCTO_PAIRING, read here as SKY_SEA_PAIRING): rolled once a hunt from the seed, the side and the
 // hunt's spawn id (skySeaPairing). The wiring is sky-whale-hooks.ts skySeaTick; its numbers are SKY_SEA below.
-export { OCTO_PAIRING as SKY_SEA_PAIRING, octoPairingFor as skySeaPairing } from "./great-octopus.js?v=r1573-a97b8b318b36";
+export { OCTO_PAIRING as SKY_SEA_PAIRING, octoPairingFor as skySeaPairing } from "./great-octopus.js?v=r1576-4ffd8866bdf4";
 // The pairings' numbers: the hatch opens `releaseAfter` s into the fight; a rival arrives `rivalAfter` s in, `rivalFar` tiles off; a
 // rival octopus lashes the whale every `every` s while it is in reach (its rival kit), drifting toward it at `approach` tiles a second to
 // `keep` tiles off; once she hurts one of them, that one turns on her (`provoked`: more than `slack` health lost that no rival dealt).

@@ -17,7 +17,7 @@
 //   (landscape.ts growRiteTree; its platforms climb out of the earth over `rise` s, rubble falling), the same each time you come
 //   back, with a Divine Viscera bloom on its crown (`viscera`, once) and its door to the sky (`skyway`): a skyway to another tree.
 // Save: additive at schema 14 (`save.ascendancy`: { ["rx,ry"]: { tries, done, risen, bloom, tree? } }).
-import { hashSeed } from "./random.js?v=r1573-a97b8b318b36";
+import { hashSeed } from "./random.js?v=r1576-4ffd8866bdf4";
 
 export const ASCENDANCY = {
   version: 1,
@@ -363,6 +363,9 @@ export const RITE_ASCENT = Object.freeze({
     // keeps `not` (Tim, 2026-12-29: "All those creatures can be summoned in the Rites of Ascendancy... The only beast that can't be summoned
     // probably is the Questing Beast", which is no world beast and never in the pick; then: "We can leave out the Gnomon, the Crimson Tyrant,
     // the Doom Chaser, the Psychic Crystal and the Void Walker"); one begun before (no `bv`) keeps `notV4`, the list it was begun under.
+    // `joins`: beasts that joined later, each called only by a rite begun from the list version given (`R.bv`), so a rite begun before
+    // picks exactly as it did (the Elderthorn, 2027-01-01: rites from bv 6). `current`: the list version a rite begun now carries.
+    joins: Object.freeze({ elderthorn: 6 }), current: 6,
     version: 5,
     not: Object.freeze(["gnomon", "crimsonTyrant", "doomChaser", "psychicCrystal", "voidWalker"]),
     notV4: Object.freeze(["wildStego", "spinoRex", "earthApato", "pachy", "ankylo", "machineQueen", "kingCobra", "sunTitan", "mimicEye", "skyWhale", "greatOctopus", "unfolder", "belfry", "gnomon", "lodestarKeel", "errata", "stormwheel", "astralWorm", "voidWalker", "crimsonTyrant", "gnashmane"]) }),
@@ -406,6 +409,8 @@ export function riteAscentFoe(s, ref, world, rank = null, eased = false, mult = 
 // The world beast's factors at strength `s`.
 export function riteBeastScale(s) { const B = RITE_ASCENT.beast, k = Math.max(0, (Math.max(0, Number(s) || 0) / RITE_ASCENT.target) - 1); return { hp: 1 + k * B.hp, damage: 1 + k * B.damage }; }
 // The beasts rite `R` never calls: `not` for one begun from RITE_ASCENT.beast.version on (`R.bv`), else `notV4`.
+// Whether rite `R` may call beast `id` by its list version (`joins`: a beast that joined after the rite began is never its).
+export const riteBeastJoined = (R, id) => (Number(R?.bv) || 0) >= (RITE_ASCENT.beast.joins[id] || 0);
 export const riteBeastNot = (R) => (Number(R?.bv) >= RITE_ASCENT.beast.version ? RITE_ASCENT.beast.not : RITE_ASCENT.beast.notV4);
 // The beast the rite at `key` calls on attempt `n`: from the first of `tiers` (lists of beast ids, best first) with any in it, never one of
 // `not` (riteBeastNot; the current list if none is given). Pure. The hash is the same for either list.

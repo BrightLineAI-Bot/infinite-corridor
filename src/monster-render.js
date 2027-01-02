@@ -1,39 +1,39 @@
 // High-fidelity drawing for the Dungeon Monster Pack: layered gradients, rim light, animated
 // limbs and emissive details, plus every pack telegraph and ground effect. Pure canvas calls;
 // no images, so it scales cleanly with the device pixel ratio.
-import { drawTitheWagon, drawLevigator, drawMouldKeeper, drawClayCopy, drawLinesman, drawFinisher, drawHalfThrall, drawTollwarden, drawAssayer, drawSinterKestrel } from "./calcine-render.js?v=r1573-a97b8b318b36"; // the Calcine's Tithe-Wagon (calcine.ts) and Levigator (calcine-slip.ts)
-import { drawBreaker, drawHookwing, drawDistributor, drawWallGate } from "./crown-render.js?v=r1573-a97b8b318b36";
-import { drawGlazier, drawConcord, drawLigature, drawLigatureAnchor } from "./mitre-render.js?v=r1573-a97b8b318b36"; // the White Mitre's generals (phase 4a) // the Crown's Breakers, Hookwings, distributors and wall gates // the Calcine's Tithe-Wagon (calcine.ts) and Levigator (calcine-slip.ts)
-import { SEED_REALM_BODIES } from "./seed-realm-render.js?v=r1573-a97b8b318b36"; // seed realms
-import { ADVENTURE_BODIES, ADVENTURE_EFFECT_KINDS, drawAdventureEffect, drawSinkmawDimple, attackLimbs } from "./adventure-creature-render.js?v=r1573-a97b8b318b36"; // adventure creatures
-import { ANGEL_BODIES, ANGEL_TELE, drawAngelTele, drawAngelEffect, noteAngelQuiet } from "./sky-angel-render.js?v=r1573-a97b8b318b36"; import { ANGEL_EFFECT_KINDS } from "./sky-angels.js?v=r1573-a97b8b318b36"; // the Skylands' angels
-import { DUELIST_BODIES } from "./duelist-render.js?v=r1573-a97b8b318b36"; // the Gaunt (duelists.ts)
-import { MONSTER_PACK, ATTACK_MODULES, isPackKind, BLOB, WORM, CRYSTAL, VOID, TURTLE, DANGER, FORCE_CUE, effectFootprint, bodyHitFootprint } from "./monster-pack.js?v=r1573-a97b8b318b36";
-import { MINOR_TELE_TYPES, teleTells, minorTell } from "./tells-minor.js?v=r1573-a97b8b318b36"; import { drawTell, drawWarnAt } from "./beast-tells-draw.js?v=r1573-a97b8b318b36"; // beast tells stage 2: the pack's ground warnings drawn by the one path
-import { MORPH_FORM, beamAngle, morphClock, emitterAngle, emitterAt } from "./listener-morph.js?v=r1573-a97b8b318b36";
-import { MIRROR_FORM, MIRROR_BUILDS, mirrorClock } from "./listener-mirror.js?v=r1573-a97b8b318b36";
-import { drawWatcherBody } from "./watcher-fight-render.js?v=r1573-a97b8b318b36"; // the Watcher's arc, step 7: the Watcher, drawn as an eye
+import { drawTitheWagon, drawLevigator, drawMouldKeeper, drawClayCopy, drawLinesman, drawFinisher, drawHalfThrall, drawTollwarden, drawAssayer, drawSinterKestrel } from "./calcine-render.js?v=r1576-4ffd8866bdf4"; // the Calcine's Tithe-Wagon (calcine.ts) and Levigator (calcine-slip.ts)
+import { drawBreaker, drawHookwing, drawDistributor, drawWallGate } from "./crown-render.js?v=r1576-4ffd8866bdf4";
+import { drawGlazier, drawConcord, drawLigature, drawLigatureAnchor } from "./mitre-render.js?v=r1576-4ffd8866bdf4"; // the White Mitre's generals (phase 4a) // the Crown's Breakers, Hookwings, distributors and wall gates // the Calcine's Tithe-Wagon (calcine.ts) and Levigator (calcine-slip.ts)
+import { SEED_REALM_BODIES } from "./seed-realm-render.js?v=r1576-4ffd8866bdf4"; // seed realms
+import { ADVENTURE_BODIES, ADVENTURE_EFFECT_KINDS, drawAdventureEffect, drawSinkmawDimple, attackLimbs } from "./adventure-creature-render.js?v=r1576-4ffd8866bdf4"; // adventure creatures
+import { ANGEL_BODIES, ANGEL_TELE, drawAngelTele, drawAngelEffect, noteAngelQuiet } from "./sky-angel-render.js?v=r1576-4ffd8866bdf4"; import { ANGEL_EFFECT_KINDS } from "./sky-angels.js?v=r1576-4ffd8866bdf4"; // the Skylands' angels
+import { DUELIST_BODIES } from "./duelist-render.js?v=r1576-4ffd8866bdf4"; // the Gaunt (duelists.ts)
+import { MONSTER_PACK, ATTACK_MODULES, isPackKind, BLOB, WORM, CRYSTAL, VOID, TURTLE, DANGER, FORCE_CUE, effectFootprint, bodyHitFootprint } from "./monster-pack.js?v=r1576-4ffd8866bdf4";
+import { MINOR_TELE_TYPES, teleTells, minorTell } from "./tells-minor.js?v=r1576-4ffd8866bdf4"; import { drawTell, drawWarnAt } from "./beast-tells-draw.js?v=r1576-4ffd8866bdf4"; // beast tells stage 2: the pack's ground warnings drawn by the one path
+import { MORPH_FORM, beamAngle, morphClock, emitterAngle, emitterAt } from "./listener-morph.js?v=r1576-4ffd8866bdf4";
+import { MIRROR_FORM, MIRROR_BUILDS, mirrorClock } from "./listener-mirror.js?v=r1576-4ffd8866bdf4";
+import { drawWatcherBody } from "./watcher-fight-render.js?v=r1576-4ffd8866bdf4"; // the Watcher's arc, step 7: the Watcher, drawn as an eye
 
-import { drawVoidWormEffect } from "./void-worms.js?v=r1573-a97b8b318b36"; // the Ink Wastes' kin: their balls and rings
-import { drawAstralWorm } from "./astral-worm-render.js?v=r1573-a97b8b318b36"; // release 719: the Ink Wastes' kin
-import { drawAstralMorph, drawAstralHazards, drawAstralSaddle, drawAstralInkBlobs, drawAstralBeam, drawAstralBoarding, astralBoardingRiderAlpha } from "./astral-worm-render.js?v=r1573-a97b8b318b36";
+import { drawVoidWormEffect } from "./void-worms.js?v=r1576-4ffd8866bdf4"; // the Ink Wastes' kin: their balls and rings
+import { drawAstralWorm } from "./astral-worm-render.js?v=r1576-4ffd8866bdf4"; // release 719: the Ink Wastes' kin
+import { drawAstralMorph, drawAstralHazards, drawAstralSaddle, drawAstralInkBlobs, drawAstralBeam, drawAstralBoarding, astralBoardingRiderAlpha } from "./astral-worm-render.js?v=r1576-4ffd8866bdf4";
 
-import { astralMountPresentation } from "./astral-worm-mount.js?v=r1573-a97b8b318b36";
-import { drawLightningGiant, drawGiantCloud, drawGiantEffect, GIANT_EFFECT_KINDS } from "./lightning-giant-render.js?v=r1573-a97b8b318b36";
-import { drawBriarStag, drawStagEffect, STAG_EFFECT_KINDS } from "./briar-stag-render.js?v=r1573-a97b8b318b36";
-import { drawWildStego } from "./wild-stego-render.js?v=r1573-a97b8b318b36"; // the Wild Stegosaurus (Tim, 2026-11-12)
-import { drawEarthApato, drawApatoClone, drawApatoGround, drawApatoMarks, drawApatoCoilOver } from "./apato-render.js?v=r1573-a97b8b318b36"; // the Earth Apatosaurus (Tim, 2026-11-18)
-import { drawPachy, drawPachyGround } from "./pachy-render.js?v=r1573-a97b8b318b36"; // the Pachycephalosaurus (Tim, 2026-11-27)
-import { drawTriceratopsBody } from "./triceratops-render.js?v=r1573-a97b8b318b36"; // the Triceratops (2026-11-18)
-import { drawSpino, drawSpinoMarks } from "./spino-render.js?v=r1573-a97b8b318b36";
-import { drawAshenMoth, drawMothEffect, MOTH_EFFECT_KINDS, drawMothChrysalis } from "./ashen-moth-render.js?v=r1573-a97b8b318b36";
-import { drawCrimsonTyrant, drawDragonEffect, DRAGON_EFFECT_KINDS } from "./crimson-dragon-render.js?v=r1573-a97b8b318b36";
-import { drawDoomChaser, drawDoomEffect, DOOM_EFFECT_KINDS } from "./doom-chaser-render.js?v=r1573-a97b8b318b36";
-import { ASTRAL, astralBeamAnchors } from "./astral-worm.js?v=r1573-a97b8b318b36";
+import { astralMountPresentation } from "./astral-worm-mount.js?v=r1576-4ffd8866bdf4";
+import { drawLightningGiant, drawGiantCloud, drawGiantEffect, GIANT_EFFECT_KINDS } from "./lightning-giant-render.js?v=r1576-4ffd8866bdf4";
+import { drawBriarStag, drawStagEffect, STAG_EFFECT_KINDS } from "./briar-stag-render.js?v=r1576-4ffd8866bdf4";
+import { drawWildStego } from "./wild-stego-render.js?v=r1576-4ffd8866bdf4"; // the Wild Stegosaurus (Tim, 2026-11-12)
+import { drawEarthApato, drawApatoClone, drawApatoGround, drawApatoMarks, drawApatoCoilOver } from "./apato-render.js?v=r1576-4ffd8866bdf4"; // the Earth Apatosaurus (Tim, 2026-11-18)
+import { drawPachy, drawPachyGround } from "./pachy-render.js?v=r1576-4ffd8866bdf4"; // the Pachycephalosaurus (Tim, 2026-11-27)
+import { drawTriceratopsBody } from "./triceratops-render.js?v=r1576-4ffd8866bdf4"; // the Triceratops (2026-11-18)
+import { drawSpino, drawSpinoMarks } from "./spino-render.js?v=r1576-4ffd8866bdf4";
+import { drawAshenMoth, drawMothEffect, MOTH_EFFECT_KINDS, drawMothChrysalis } from "./ashen-moth-render.js?v=r1576-4ffd8866bdf4";
+import { drawCrimsonTyrant, drawDragonEffect, DRAGON_EFFECT_KINDS } from "./crimson-dragon-render.js?v=r1576-4ffd8866bdf4";
+import { drawDoomChaser, drawDoomEffect, DOOM_EFFECT_KINDS } from "./doom-chaser-render.js?v=r1576-4ffd8866bdf4";
+import { ASTRAL, astralBeamAnchors } from "./astral-worm.js?v=r1576-4ffd8866bdf4";
 
-import { liftAt, LIFT_PER_LEVEL } from "./landscape.js?v=r1573-a97b8b318b36";
-import { drawLemurBody } from "./lemur-render.js?v=r1573-a97b8b318b36"; // the lemurs (2026-12-16): their pack portrait and generic body
-import { ACTION_MOTION } from "./action-motion.js?v=r1573-a97b8b318b36"; // the ordinary strike's length, for the core bestiary's Standard View motion
+import { liftAt, LIFT_PER_LEVEL } from "./landscape.js?v=r1576-4ffd8866bdf4";
+import { drawLemurBody } from "./lemur-render.js?v=r1576-4ffd8866bdf4"; // the lemurs (2026-12-16): their pack portrait and generic body
+import { ACTION_MOTION } from "./action-motion.js?v=r1576-4ffd8866bdf4"; // the ordinary strike's length, for the core bestiary's Standard View motion
 
 const TAU = Math.PI * 2;
 

@@ -12,9 +12,9 @@
 // its one blank place, and the shots it holds frozen. Screen space (drawWatcherScreen): the white fade as the page comes (none under
 // reduced motion: a cut), and its boss bar with its three lives (I, II, III). Flat strokes and fills only: no gradients, nothing
 // cached, nothing allocated but the paths; still under reduced motion. No Math.hypot.
-import { DANGER } from "./monster-pack.js?v=r1573-a97b8b318b36";
-import { WATCHER_FIGHT } from "./watcher-fight.js?v=r1573-a97b8b318b36";
-import { drawSwordsman, drawSwordMarks } from "./watcher-sword-render.js?v=r1573-a97b8b318b36";
+import { DANGER } from "./monster-pack.js?v=r1576-4ffd8866bdf4";
+import { WATCHER_FIGHT } from "./watcher-fight.js?v=r1576-4ffd8866bdf4";
+import { drawSwordsman, drawSwordMarks } from "./watcher-sword-render.js?v=r1576-4ffd8866bdf4";
 
 const TAU = Math.PI * 2;
 const INK = { lid: "#1c1530", lidEdge: "#8d7bd1", white: "#e9e2ff", iris: "#7a52c9", pupil: "#07040f", stroke: "#f3eaff", tool: "#b9a6e6", glow: "rgba(201,166,255,", ink: "#1b1530", reader: "#5e46a8", page: "rgba(255,250,236,", crack: "#5b3f9e" };

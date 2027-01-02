@@ -61,16 +61,16 @@
 // Save (additive, schema 14; ensureWatcher): watcher.seen, .felled (the eyes ended, either way), .at, .depths, .offer, .offers (offers
 // waiting behind .offer, 2026-12-16), .boons, .woke, .ending ("lid" | "gate", the last), .ascended (true once through the gate),
 // .gates (how many of the endings were the gate). Pure rules: no DOM.
-import { hashSeed } from "./random.js?v=r1573-a97b8b318b36";
-import { inlaySigil } from "./watcher.js?v=r1573-a97b8b318b36";
-import { MIRROR_FORM } from "./listener-mirror.js?v=r1573-a97b8b318b36";
-import { watcherFellings } from "./stages.js?v=r1573-a97b8b318b36";
-import { ensureWatcher, watcherBeat, WATCHER_ARC, watcherEyeTarget, watcherBoonOffer } from "./watcher-arc.js?v=r1573-a97b8b318b36";
-import { reopenScale } from "./watcher-reopen.js?v=r1573-a97b8b318b36";
-import { watcherGateAsked } from "./watcher-hidden.js?v=r1573-a97b8b318b36";
-import { watcherEyeStands, watcherDepthShut, watcherDepthNow } from "./watcher-depth.js?v=r1573-a97b8b318b36";
-import { floorBase, brokenFloor, sunderKeeps, pageFloor } from "./watcher-floor.js?v=r1573-a97b8b318b36";
-import { swordState, swordTick, swordClear } from "./watcher-sword.js?v=r1573-a97b8b318b36";
+import { hashSeed } from "./random.js?v=r1576-4ffd8866bdf4";
+import { inlaySigil } from "./watcher.js?v=r1576-4ffd8866bdf4";
+import { MIRROR_FORM } from "./listener-mirror.js?v=r1576-4ffd8866bdf4";
+import { watcherFellings } from "./stages.js?v=r1576-4ffd8866bdf4";
+import { ensureWatcher, watcherBeat, WATCHER_ARC, watcherEyeTarget, watcherBoonOffer } from "./watcher-arc.js?v=r1576-4ffd8866bdf4";
+import { reopenScale } from "./watcher-reopen.js?v=r1576-4ffd8866bdf4";
+import { watcherGateAsked } from "./watcher-hidden.js?v=r1576-4ffd8866bdf4";
+import { watcherEyeStands, watcherDepthShut, watcherDepthNow } from "./watcher-depth.js?v=r1576-4ffd8866bdf4";
+import { floorBase, brokenFloor, sunderKeeps, pageFloor } from "./watcher-floor.js?v=r1576-4ffd8866bdf4";
+import { swordState, swordTick, swordClear } from "./watcher-sword.js?v=r1576-4ffd8866bdf4";
 
 const f = Object.freeze;
 export const WATCHER_FIGHT = f({

@@ -2,9 +2,9 @@
 // capture-scene-paint.ts and faithful to its Standard View model; the near world is painted faceted rock; the soft
 // volumes (ash, smoke, mist, cloud) drift and wisp on the engine's `smoke` layers. These builders replace the flat
 // ones of the same id in capture-scene-art.ts and capture-scene-art-2.ts.
-import { paintBody, paintRock, paintBand, gridSprite, bodyActor, blank, paintMasses, backlight } from "./capture-scene-paint.js?v=r1573-a97b8b318b36";
-import { nameCaption, seqOf, plane } from "./capture-scene-kit.js?v=r1573-a97b8b318b36";
-import { vnoise } from "./pixel-scene.js?v=r1573-a97b8b318b36";
+import { paintBody, paintRock, paintBand, gridSprite, bodyActor, blank, paintMasses, backlight } from "./capture-scene-paint.js?v=r1576-4ffd8866bdf4";
+import { nameCaption, seqOf, plane } from "./capture-scene-kit.js?v=r1576-4ffd8866bdf4";
+import { vnoise } from "./pixel-scene.js?v=r1576-4ffd8866bdf4";
 
 const f = Object.freeze;
 const lerp = (a, b, k) => a + (b - a) * k;

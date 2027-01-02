@@ -45,12 +45,12 @@
 // are saved for exact resume (savedMageMaster, in the area they stand), orbs, rings, pending Echo copies and flashes in flight are not (a reload ends
 // them; nothing else does: a dodge, Drift Field's or any, leaves every shot in flight to land, Tim 2026-12-30). A pause stops it all (update time). A new area clears it. Reduced motion and safe mode hold the mages still; the low
 // quality tier drops the motes and trails.
-import { unharmablePerson } from "./townsfolk.js?v=r1573-a97b8b318b36";
-import { weaponKey } from "./items.js?v=r1573-a97b8b318b36";
-import { latticePassives } from "./transit-lattice.js?v=r1573-a97b8b318b36";
-import { hypot2 } from "./close-view-mesh.js?v=r1573-a97b8b318b36";
-import { WEAPON_ARTS, placeSeal, artAnchored, sealRadius } from "./weapon-arts.js?v=r1573-a97b8b318b36";
-import { ladderPerfect, windowOf, perfectMessage, chargeRingSpec, ringFromBands, drawChargeRing, CHARGE_RING_PASS } from "./charge-ring.js?v=r1573-a97b8b318b36"; // the shared charge ring and perfect window (2026-12-16)
+import { unharmablePerson } from "./townsfolk.js?v=r1576-4ffd8866bdf4";
+import { weaponKey } from "./items.js?v=r1576-4ffd8866bdf4";
+import { latticePassives } from "./transit-lattice.js?v=r1576-4ffd8866bdf4";
+import { hypot2 } from "./close-view-mesh.js?v=r1576-4ffd8866bdf4";
+import { WEAPON_ARTS, placeSeal, artAnchored, sealRadius } from "./weapon-arts.js?v=r1576-4ffd8866bdf4";
+import { ladderPerfect, windowOf, perfectMessage, chargeRingSpec, ringFromBands, drawChargeRing, CHARGE_RING_PASS } from "./charge-ring.js?v=r1576-4ffd8866bdf4"; // the shared charge ring and perfect window (2026-12-16)
 
 const f = Object.freeze;
 export const MAGE_MASTER = f({

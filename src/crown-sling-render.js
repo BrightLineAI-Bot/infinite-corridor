@@ -8,7 +8,7 @@
 // into cloud, a band of cloud scrolling past with the heading ("NE · 300"), down through leaves onto the crown (or the ground). Reduced
 // motion or safe mode: a white fade of `fadeMs`. Particles are placed from their index each frame: nothing is allocated per frame.
 // Presentation only: nothing here reads or writes the game.
-import { CROWN_SLING } from "./crown-sling.js?v=r1573-a97b8b318b36";
+import { CROWN_SLING } from "./crown-sling.js?v=r1576-4ffd8866bdf4";
 
 const f = Object.freeze;
 export const CROWN_SLING_DRAW = f({

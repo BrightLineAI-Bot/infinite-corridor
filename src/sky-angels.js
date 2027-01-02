@@ -23,7 +23,7 @@
 // Bounded: lances a creature may have in the air at once (`caps.lances`), rings (`caps.rings`), all inside the shared pack effect
 // budget (monster-pack.ts PACK_EFFECT_CAP). Nothing here allocates per frame beyond the shared effect records; no Math.random.
 // A reload never resumes a move mid-way (monster-pack.ts resetPackRuntime): resetAngelRuntime clears what the art reads.
-import { hashSeed } from "./random.js?v=r1573-a97b8b318b36";
+import { hashSeed } from "./random.js?v=r1576-4ffd8866bdf4";
 
 const TAU = Math.PI * 2;
 export const ANGEL_KINDS = Object.freeze(["sixfoldHerald", "fourfacedWarden", "vigilWheel"]);

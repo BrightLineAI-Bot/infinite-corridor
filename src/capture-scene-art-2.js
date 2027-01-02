@@ -2,8 +2,8 @@
 // capture) and every other world beast (its fifth felling; capture-scenes.ts CAPTURE_SCENE.fellCount), the Void Walker included (Tim's
 // pod). Same engine, same kit (capture-scene-kit.ts), same rules as capture-scene-art.ts: full and calm sequences, a strong last shot
 // and the name, no flash in the calm version, nothing random, each creature drawn as this game draws it.
-import { ell, almond, rock, keys, band, shift, wing, wingShapes, vol, plane, nameCaption, seqOf, bobY, showAt, showBetween, triShapes } from "./capture-scene-kit.js?v=r1573-a97b8b318b36";
-import { wayfarerSprite } from "./pixel-figures.js?v=r1573-a97b8b318b36";
+import { ell, almond, rock, keys, band, shift, wing, wingShapes, vol, plane, nameCaption, seqOf, bobY, showAt, showBetween, triShapes } from "./capture-scene-kit.js?v=r1576-4ffd8866bdf4";
+import { wayfarerSprite } from "./pixel-figures.js?v=r1576-4ffd8866bdf4";
 
 const f = Object.freeze;
 // A chain of rings along a moving curve (a worm, a serpent, a ribbon of stars): `at(t, k)` gives the point a fraction k down its

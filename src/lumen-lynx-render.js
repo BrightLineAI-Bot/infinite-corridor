@@ -7,9 +7,9 @@
 // On the ground (drawLynxGround): its tells (beast-tells-draw.ts drawBeastTells: its lanes, rings, arcs, beams and each meteor's spot), the quills' trails curving in to
 // their ring, Starfall's meteors falling onto their marks, its bursts and its streak; and Starquill's quills (drawStarquill).
 // Drawing only; nothing here feeds back into the game. Colour strings are precomputed; nothing is allocated per frame.
-import { LYNX, LYNX_VIEW, isLynx } from "./lumen-lynx.js?v=r1573-a97b8b318b36";
-import { quillAt } from "./lumen-lynx-moves.js?v=r1573-a97b8b318b36";
-import { drawBeastTells } from "./beast-tells-draw.js?v=r1573-a97b8b318b36";
+import { LYNX, LYNX_VIEW, isLynx } from "./lumen-lynx.js?v=r1576-4ffd8866bdf4";
+import { quillAt } from "./lumen-lynx-moves.js?v=r1576-4ffd8866bdf4";
+import { drawBeastTells } from "./beast-tells-draw.js?v=r1576-4ffd8866bdf4";
 
 const TAU = Math.PI * 2, V = LYNX_VIEW;
 // An original palette: a white body with cool grey shading and pearl scale, violet fur, a pale violet glow.

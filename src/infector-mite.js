@@ -23,9 +23,9 @@
 // Save (additive at schema 14, normalised by ensureInfectorMite in freshSave and migrateSave): save.infectorMite =
 //   { v: 1, unlocked: bool (the recipe), find: null | { v, i, rx, ry, state: "waiting" | "opened", x?, y? } },
 // and save.consumables.infectorMite (a whole number, absent until the first one).
-import { homePass, registerFindObject } from "./relic-hunter.js?v=r1573-a97b8b318b36"; // re-homing's pass-on (2026-12-21)
-import { hashSeed } from "./random.js?v=r1573-a97b8b318b36";
-import { CRIPPLE, crippleStrength } from "./cripple.js?v=r1573-a97b8b318b36";
+import { homePass, registerFindObject } from "./relic-hunter.js?v=r1576-4ffd8866bdf4"; // re-homing's pass-on (2026-12-21)
+import { hashSeed } from "./random.js?v=r1576-4ffd8866bdf4";
+import { CRIPPLE, crippleStrength } from "./cripple.js?v=r1576-4ffd8866bdf4";
 
 export const MITE = Object.freeze({
   item: "infectorMite", name: "Infector Mite",

@@ -9,10 +9,10 @@
 // A tap skips to the white. The heading ("NE · 300") is laid over the painting as one line of text. Reduced motion or safe mode do
 // not play it: main.ts keeps the 0.35 s white fade (crown-sling-render.ts). Deterministic data, built once (one sequence object, so
 // the engine's caches hold one entry); no randomness and nothing per launch but the caption's text.
-import { timePalette } from "./pixel-compose.js?v=r1573-a97b8b318b36";
-import { createScenePlayer, sequenceStats, renderSequence } from "./pixel-scene.js?v=r1573-a97b8b318b36";
-import { fitCanvas } from "./pixel-story.js?v=r1573-a97b8b318b36";
-import { wayfarerSprite } from "./pixel-figures.js?v=r1573-a97b8b318b36";
+import { timePalette } from "./pixel-compose.js?v=r1576-4ffd8866bdf4";
+import { createScenePlayer, sequenceStats, renderSequence } from "./pixel-scene.js?v=r1576-4ffd8866bdf4";
+import { fitCanvas } from "./pixel-story.js?v=r1576-4ffd8866bdf4";
+import { wayfarerSprite } from "./pixel-figures.js?v=r1576-4ffd8866bdf4";
 
 const f = Object.freeze;
 export const SLING_SCENE = f({ w: 180, h: 320, looseMs: 1400, beyondMs: 1800, whiteMs: 320, skipAfterMs: 300, period: 4, palette: "day" });
