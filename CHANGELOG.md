@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Unreleased: The Cleaving Rite. At the Ember Refuge's Shrine of Immersion, cut ground reached only by the Canopy Sling from your map: a page-wide block around a sling landing in three bands, 20 Divine Viscera a band (the middle, the middle and one side, or all three; a band with nothing to cut is free), chosen on a black-and-white ink map with the sling ground hatched. It brings your farthest reach, and with it the Questing Beast, Rendhorn, Listener and Watcher, back down. Walked ground is never cut; what you found and earned there stays yours; your lit Wayglasses there go dark.
 - **Release 1574: the Elderthorn,** a towering walking tree and a new world beast (pool version 6). It is rare anywhere and far more likely in and beside the woods.
   - **Its moves:**
     - **Root Passage:** it leaves a withering husk and rises at your side.
