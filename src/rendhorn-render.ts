@@ -25,15 +25,20 @@
 // preallocated table written each draw, projected into another, and the draw order one preallocated list sorted in place; nothing is
 // allocated per frame. Reduced motion or safe mode (`quiet`): nothing moves with the clock (no flap, no flicker), the figure holds its pose.
 //
-// The empowered form (rendhorn.ts REND_EMPOWERED; e.rendEmpowered): the same figure in the Questing Beast's skin (REND_INK_EMPOWERED: its
-// ash-violet hide, its dark membrane, its dark horn tipped with pale bone, its ember eyes) with its markings: the ember veins that burn
-// through the Questing Beast's hide, here over the chest, the back and the forearms. Its fist raised to the sky (e.rhCall) and its blade
-// (e.rhCharge) crackle with red and black lightning. On the ground (drawRendhornGround): each bolt a jagged forked line down from the sky in
-// red and black (a bright core, a red body, dark edges), a short wash of light where it lands (one flash a bolt, inside FLASH_LIMITS), then
-// a scorch that cools; reduced motion: no flash, the bolt held still (its shape fixed) and shown a little longer. Close View captures the
+// The storm form (rendhorn.ts REND_STORM; e.rhStorm; the Unreal design's sections 5 and 6, Tim 2027-01-02): the same figure in the
+// Questing Beast's scales (REND_INK_STORM: its ash-violet hide, its dark membrane, its dark horn tipped with pale bone, its ember eyes, its
+// ember veins over the chest, the back and the forearms); horns, blade, wings and eyes stay his; small red and black arcs run along the
+// blade and the horns. Its poses: the sky call (e.rhSky: the blade straight up, chest open, head back; then driven into the ground), the
+// free fist raised and torn down for each later bolt (e.rhCall), Storm Slash's rising rip to point down the fan (e.rhRip), Black Rain's
+// arch on open wings (e.rhArch, a pulse through the spine per volley: e.rhPulse). On the ground (drawRendhornGround): each bolt black
+// outside, red inside, a thin pale core, lit REND_STORM_FX.look.lit s, then a scorch and a few sparks; never a whole-screen flash: one wash
+// a row or a volley (`light`), at most REND_STORM_FX.look.maxLit bolts lit, lights and sparks within the phone's (or, opts.pc, the PC's)
+// limits, side branches on a PC only. Reduced motion: marks as they are; a bolt a still straight line, no wash. Close View captures the
 // ground into its floor (opts.capture): there a bolt is its discharge on the ground (a forked star and its scorch), not the column.
+// The change (drawBeastShift, a normal Rendhorn becoming its storm form): inside the shift's own 1.4 s rise, the red skin splits along its
+// glowing cracks and falls away in plates; the scales are underneath.
 import { drawBeastTells } from "./beast-tells-draw.ts";
-import { REND, REND_VIEW, REND_ART, BEAST_SHIFT, REND_EMPOWERED, isRendhorn } from "./rendhorn.ts";
+import { REND, REND_VIEW, REND_ART, BEAST_SHIFT, REND_STORM_FX, isRendhorn } from "./rendhorn.ts";
 import { drawPackMonster } from "./monster-render.ts"; // the Questing Beast's own drawing, for the shift between the two (drawBeastShift)
 
 const TAU = Math.PI * 2, U = REND, V = REND_VIEW, A = REND_ART;
@@ -94,10 +99,10 @@ export const REND_INK = f_({ // pass 4 (house style): harmonised toward its peer
   iron: f_({ deep: "#09090c", base: "#1b1c21", lit: "#2f3138", sheen: "#2f3138", bevel: "#5f6470", edge: "#c9ced8", rim: "#c4532e", grip: "#3a2416", wrap: "#3a2416" }),
   hoof: "#17110f", hoofLit: "#17110f", eye: "#ffb347", eyeCore: "#fff1c4", eyeGlow: "rgba(255,140,40,.3)", tooth: "#ddd0b4", mouth: "#0a0304",
 });
-// The empowered form's skin: the Questing Beast's (monster-render.ts BODY.questingBeast's palette ["#4a4650", "#141218", "#ff4a3a",
+// The storm form's skin: the Questing Beast's (monster-render.ts BODY.questingBeast's palette ["#4a4650", "#141218", "#ff4a3a",
 // "#f2ece0"], close-view-beast-questing.ts's lifted ramp): an ash-violet hide for its fur and its bare chest, the dark membrane edged in
 // oxblood, its dark horn with pale bone tips, ember eyes, the blade's rim and its veins in its ember red.
-export const REND_INK_EMPOWERED = f_({ // pass 4 (house style): the Questing Beast's own two hide tones (#4a4650 over #141218) and its ember
+export const REND_INK_STORM = f_({ // pass 4 (house style): the Questing Beast's own two hide tones (#4a4650 over #141218) and its ember
   ink: "#0b0a0d",
   fur: f_({ deep: "#0f0d13", shade: "#1e1b24", base: "#38343f", lit: "#524d5a", hi: "#524d5a", rim: "#b8333a" }),
   skin: f_({ deep: "#141218", shade: "#28242d", base: "#3e3a45", lit: "#5a5562", hi: "#5a5562", rim: "#c23a3a" }),
@@ -107,13 +112,15 @@ export const REND_INK_EMPOWERED = f_({ // pass 4 (house style): the Questing Bea
   hoof: "#0e0c10", hoofLit: "#0e0c10", eye: "#ff4a3a", eyeCore: "#fff1d8", eyeGlow: "rgba(255,52,48,.35)", tooth: "#f2ece0", mouth: "#07040a",
   vein: "#e0443a", veinCore: "#e0443a", veinGlow: "rgba(255,58,48,0)",
 });
-// Its lightning (both views). Pass 4 (house style): a clean fork in two colours, its red edge and its one bright core (`body`), no glow; the
-// wash where it lands (one flat ellipse), the scorch (one flat ellipse, two embers).
+// Its lightning (both views; the design's section 5): a bolt black outside (`black`), red inside (`red`), a thin pale core (`core`); the
+// wash where it lands (one flat ellipse, at most washPeak for washMs: inside pixel-scene.ts FLASH_LIMITS); the scorch (one flat ellipse)
+// and its sparks (`spark`, flung out and fading). The skin's arcs along the blade and horns: the same black and red, small.
 export const REND_BOLT_LOOK = f_({
-  edge: "#c8102e", body: "#ffe4e8", wash: "rgba(255,70,80,1)", scorch: "rgba(16,6,10,.6)", ember: "#ff3a3a",
-  sky: 8.5 /* tiles up: where a bolt comes from */, segs: 7, jag: .42, fork: .55, edgeW: .13, bodyW: .045, washR: 2.2, washPeak: .28, washMs: 110, scorchR: .72, embers: 2, flicker: 16,
+  black: "#0c0206", red: "#ff3c46", core: "#ffe4e8", edge: "#e2102c", body: "#ffe4e8", wash: "rgba(255,60,70,1)", scorch: "rgba(16,6,10,.6)", ember: "#ff3c46", spark: "#ff6a70",
+  sky: 8.5 /* tiles up: where a bolt comes from */, segs: 7, jag: .42, fork: .55, blackW: .2, redW: .1, coreW: .03, washR: 2.2, washPeak: .28, washMs: 110, scorchR: .72, sparkR: .9, flicker: 16,
+  arcs: f_({ blade: 3, horn: 2, alpha: .85, len: .16 }),
 });
-let IK = REND_INK; // the ink this draw (the empowered form's: REND_INK_EMPOWERED)
+let IK = REND_INK; // the ink this draw (the storm form's: REND_INK_STORM)
 
 // ---------------------------------------------------------------- the pose: joints in its own space (preallocated, written each draw)
 // Each joint is [f, r, z]; the side's are written for its left (-1) and right (+1) as indexed below. PX, PY, PD: each joint projected.
@@ -139,10 +146,12 @@ function swordPose(e, crouch, t, quiet) {
   const sway = quiet ? 0 : Math.sin((Number(e.rhGait) || 0) * Math.PI) * .05 * walk;
   // rest: carried low at its side, the point trailing on the ground behind it
   SW.hf = .24 + sway; SW.hr = .62; SW.hz = .86 - crouch * .2; SW.df = lerp(.28, -.6, walk); SW.dr = lerp(.42, .2, walk); SW.dz = lerp(-.62, -.62, walk);
-  const cutting = e.rhMove === "rhCleave" || e.rhMove === "rhThunder" || (e.rhMove === "rhRend" && e.rhPhase === "windup" && Math.abs(swing) < 1.2);
+  const cutting = e.rhMove === "rhCleave" || e.rhMove === "rhStormSlash" || e.rhMove === "rhThunder" || (e.rhMove === "rhRend" && e.rhPhase === "windup" && Math.abs(swing) < 1.2);
   const ph = swing * 1.65, wS = cutting ? 1 : Math.min(1, Math.abs(swing) * 2.2); // a cut: the blade level, swept round an arc from its right (-1) to its left (+1)
   blend(.22 + .34 * Math.cos(ph), .08 - .58 * Math.sin(ph), 1.36 - crouch * .2, Math.cos(ph), -Math.sin(ph), -.06, wS);
   blend(.02, .14, 2.22 - crouch * .3, -.35, .05, .94, raise); // overhead: the blade up and back over its shoulder
+  blend(.08, .18, 2.58 - crouch * .2, .03, .02, 1, clamp01(Number(e.rhSky) || 0)); // the storm form's sky call: the blade held straight up at the sky
+  blend(.62, .22, 1.08 - crouch * .2, .9, .06, -.42, clamp01(Number(e.rhRip) || 0)); // Storm Slash's rip: risen, the blade pointing down the fan
   blend(.72, .08, .8 - crouch * .2, .72, .02, -.7, chop); // driven into the ground ahead
   blend(-.02, .72, .76, -.88, .3, -.36, drag); // dragged beside and behind it
   const m = Math.sqrt(SW.df * SW.df + SW.dr * SW.dr + SW.dz * SW.dz) || 1; SW.df /= m; SW.dr /= m; SW.dz /= m;
@@ -152,9 +161,10 @@ function pose(e, t, quiet) {
   const walk = clamp01(Number(e.rhWalk) || 0), crouch = clamp01(Number(e.rhCrouch) || 0) * .32 + clamp01(Number(e.rhStagger) || 0) * .12, gait = (Number(e.rhGait) || 0) * Math.PI;
   const punch = Number(e.rhPunch) || 0, side = Number(e.rhPunchSide) < 0 ? -1 : 1, hammer = clamp01(Number(e.rhHammer) || 0), reach = clamp01(Number(e.rhReach) || 0), air = Math.max(0, Number(e.rhAir) || 0), call = clamp01(Number(e.rhCall) || 0);
   const breathe = quiet ? 0 : Math.sin(t * 1.7) * .012; CR = crouch;
+  const sky = clamp01(Number(e.rhSky) || 0), arch = clamp01(Number(e.rhArch) || 0), pulse = clamp01(Number(e.rhPulse) || 0), back = sky * .5 + arch * .5; // the storm form: chest open, head back; Black Rain's arch, its spine's pulse
   swordPose(e, crouch, t, quiet);
   // the trunk: the pelvis over the hips, the shoulders' line hunched forward with a crouch
-  setJ(PEL, L.pelvis.f, 0, L.pelvis.z - crouch); setJ(TOP, L.top.f + crouch * .3, 0, L.top.z - crouch + breathe);
+  setJ(PEL, L.pelvis.f + arch * .06, 0, L.pelvis.z - crouch); setJ(TOP, L.top.f + crouch * .3 - back * .14 - pulse * .05, 0, L.top.z - crouch + breathe + pulse * .04);
   // legs: the hip over each hoof; walking, the hooves step (a lifted swing, a planted push); aloft they tuck
   for (let sd = -1; sd <= 1; sd += 2) { const i = sd < 0 ? 0 : 1, ph = gait + (sd < 0 ? 0 : Math.PI), sw = Math.sin(ph) * .3 * walk, lift = Math.max(0, Math.cos(ph)) * .16 * walk, tuck = clamp01(air / .6) * .35;
     setJ(HIP[i], L.hip.f, sd * L.hip.r, L.hip.z - crouch);
@@ -164,8 +174,8 @@ function pose(e, t, quiet) {
     // pass 3 (Tim: "the reverse bend must read from the front too"): the knee splays out and the hock tucks in under it, so the leg zigzags
     // seen from the front as well as from the side
     twoBone(HIP[i], jf(FET[i]) - .1, hr - sd * L.leg.tuck, jz(FET[i]) + L.leg.cannon * .94, L.leg.thigh, L.leg.shin, 1, sd * L.leg.splay, 0, KNEE[i], HOCK[i]); }
-  for (let sd = -1; sd <= 1; sd += 2) { const i = sd < 0 ? 0 : 1; setJ(SHO[i], L.shoulder.f + crouch * .3, sd * L.shoulder.r, L.shoulder.z - crouch + breathe); }
-  setJ(NECK, L.neck.f + crouch * .32, 0, L.neck.z - crouch); setJ(HEAD, L.head.f + crouch * .38, 0, L.head.z - crouch * 1.08 + breathe);
+  for (let sd = -1; sd <= 1; sd += 2) { const i = sd < 0 ? 0 : 1; setJ(SHO[i], L.shoulder.f + crouch * .3 - back * .14 - pulse * .05, sd * (L.shoulder.r + back * .04), L.shoulder.z - crouch + breathe + pulse * .04); }
+  setJ(NECK, L.neck.f + crouch * .32 - back * .16, 0, L.neck.z - crouch + back * .02); setJ(HEAD, L.head.f + crouch * .38 - back * .24, 0, L.head.z - crouch * 1.08 + breathe + back * .1);
   for (let sd = -1; sd <= 1; sd += 2) { const i = sd < 0 ? 0 : 1, swordArm = sd > 0, gs = quiet ? 0 : Math.sin(gait + (sd < 0 ? Math.PI : 0)) * .1 * walk;
     // the target for this fist: the sword hand follows the blade's grip; the free hand hangs, punches, reaches into the rent, hammers
     let tf, tr, tz;
@@ -303,7 +313,8 @@ function arm(ctx, i, far, blood, t, quiet) { armChain(i); if (SIL) return sil(ct
   if (blood > .02 && i === 0) bloodFlame(ctx, FIST[i], blood, t, quiet);
   if (i === 0 && CALL > .05) crackle(ctx, PX[FIST[0]], PY[FIST[0]], PU * (.28 + .2 * CALL), CALL, t, quiet, 0); // its fist calling the lightning
 }
-let CALL = 0, CHARGE = 0;
+let CALL = 0, CHARGE = 0, STORM = false, TQ = false, TT = 0; // this draw: the storm form's fist and blade; reduced motion and the clock (for the arcs)
+const quietOf = (pres) => !!(pres?.reduceMotion || pres?.safeMode);
 // The empowered form's veins: segments gathered (a preallocated list), then drawn in three passes (glow, vein, core), held still (no pulse).
 const VEIN = { n: 0, p: new Float64Array(64) };
 function veinAdd(x0, y0, x1, y1) { const v = VEIN; if (v.n * 4 + 4 > v.p.length) return; const P = v.p, k = v.n * 4; P[k] = x0; P[k + 1] = y0; P[k + 2] = x1; P[k + 3] = y1; v.n++; }
@@ -315,11 +326,17 @@ function veins(ctx, w = 1) { const v = VEIN, P = v.p; // pass 4 (house style): o
 // few times a second (quiet: held still), a dark edge under a red body and a bright core.
 const fr1 = (v) => v - Math.floor(v), hash1 = (a) => fr1(Math.sin(a) * 43758.5453);
 function crackle(ctx, x, y, R, k, t, quiet, seed, x1 = NaN, y1 = NaN) { const Bl = REND_BOLT_LOOK, ph = quiet ? 0 : Math.floor(t * Bl.flicker), ga = ctx.globalAlpha, line = Number.isFinite(x1), n = 5;
-  for (let pass = 0; pass < 2; pass++) { ctx.strokeStyle = pass === 0 ? Bl.edge : Bl.body; ctx.globalAlpha = ga * k; ctx.lineWidth = Math.max(pass ? .6 : 1.2, R * (pass === 0 ? .1 : .035)); ctx.beginPath(); // pass 4: a red edge and one bright core, no glow
+  for (let pass = 0; pass < 2; pass++) { ctx.strokeStyle = pass === 0 ? Bl.black : Bl.red; ctx.globalAlpha = ga * k; ctx.lineWidth = Math.max(pass ? .7 : 1.4, R * (pass === 0 ? .12 : .045)); ctx.beginPath(); // black under red, as the bolts
     for (let j = 0; j < n; j++) { const u = hash1(seed * 12.9898 + ph * 78.233 + j * 37.719), v = hash1(seed * 4.1 + ph * 9.7 + j * 11.3);
       let px = line ? lerp(x, x1, (j + u) / n) : x, py = line ? lerp(y, y1, (j + u) / n) : y, a = line ? Math.atan2(y1 - y, x1 - x) + (v < .5 ? -1.6 : 1.6) + (u - .5) : -Math.PI / 2 + (j - (n - 1) / 2) * .9 + (u - .5) * .6;
       ctx.moveTo(px, py); for (let q = 1; q <= 3; q++) { const aq = a + (hash1(seed + j * 3.1 + q * 7.7 + ph) - .5) * 1.4, L = R * (line ? .28 : .34) * (1.1 - q * .15); px += Math.cos(aq) * L; py += Math.sin(aq) * L; ctx.lineTo(px, py); } }
     ctx.stroke(); }
+  ctx.globalAlpha = ga; }
+// A small arc of the storm form's skin from (x0, y0) toward (x1, y1): a three-step jag, black under red, stepped a few times a second
+// (reduced motion: held still). Nothing allocated.
+function skinArc(ctx, x0, y0, x1, y1, seed) { const Bl = REND_BOLT_LOOK, ph = TQ ? 0 : Math.floor(TT * Bl.flicker * .5), ga = ctx.globalAlpha, dx = x1 - x0, dy = y1 - y0, m = hyp(dx, dy) || 1, nx = -dy / m, ny = dx / m, J = PU * Bl.arcs.len * .35;
+  for (let pass = 0; pass < 2; pass++) { ctx.globalAlpha = ga * Bl.arcs.alpha; ctx.strokeStyle = pass ? Bl.red : Bl.black; ctx.lineWidth = Math.max(pass ? .7 : 1.2, PU * (pass ? .014 : .03)); ctx.beginPath(); ctx.moveTo(x0, y0);
+    for (let q = 1; q <= 3; q++) { const f = q / 3, o = q === 3 ? 0 : (hash1(seed * 7.13 + ph * 3.7 + q * 1.91) - .5) * 2 * J; ctx.lineTo(x0 + dx * f + nx * o, y0 + dy * f + ny * o); } ctx.stroke(); }
   ctx.globalAlpha = ga; }
 function bloodFlame(ctx, ix, k, t, quiet) { const cx = PX[ix], cy = PY[ix], R = PU * (.2 + .12 * k), ga = ctx.globalAlpha;
   // pass 4 (house style): the flames and their core, no glow disc
@@ -407,6 +424,7 @@ function horn(ctx, sd) { hornGeom(sd); if (SIL) return sil(ctx, hornPath);
   ctx.strokeStyle = C.shade; ctx.lineWidth = Math.max(.8, PU * .014); ctx.beginPath(); for (let k = 1; k <= 3; k++) { const xl = HXL[k], yl = HYL[k], xr = HXR[k], yr = HYR[k]; ctx.moveTo(xl, yl); ctx.quadraticCurveTo((xl + xr) / 2 + (HCX[k + 1] - HCX[k]) * .12, (yl + yr) / 2 + (HCY[k + 1] - HCY[k]) * .12, xr, yr); } ctx.stroke(); // its ridges
   ctx.strokeStyle = C.tip; ctx.lineWidth = Math.max(1, L.horn[4][3] * PU * 1.6); ctx.beginPath(); ctx.moveTo(HCX[HN - 3], HCY[HN - 3]); ctx.lineTo(HCX[HN - 2], HCY[HN - 2]); ctx.lineWidth = Math.max(1, L.horn[5][3] * PU * 1.6); ctx.lineTo(HCX[HN - 1], HCY[HN - 1]); ctx.stroke(); // the tip
   ctx.restore();
+  if (STORM) { const n = REND_BOLT_LOOK.arcs.horn; for (let j = 0; j < n; j++) { const k = 1 + Math.round((j + .5) / n * (HN - 3)); skinArc(ctx, HCX[k], HCY[k], HCX[k + 1], HCY[k + 1], 7 + sd * 3 + j); } } // the storm form's small arcs along the horn
 }
 // The greatsword (our own design): a colossal slab of black iron, near-parallel edges, a clipped point, a stepped ricasso, a heavy bar of a
 // guard, a long grip and a ring pommel. Pass 4 (house style): the flat in two tones (its spine's side in shade), a cold bevel down its
@@ -449,7 +467,7 @@ function order(n) { for (let i = 1; i < n; i++) { const a = ORDER[i]; let j = i 
 function put(n, id, d) { ORDER[n].id = id; ORDER[n].d = d; return n + 1; }
 export function drawRendhorn(ctx, e, s, now, ox = 0, oy = 0, pres = null) {
   if (!isRendhorn(e)) return false;
-  IK = e.rendEmpowered && !e.rendAlly ? REND_INK_EMPOWERED : REND_INK; CALL = IK === REND_INK ? 0 : clamp01(Number(e.rhCall) || 0); CHARGE = IK === REND_INK ? 0 : clamp01(Number(e.rhCharge) || 0);
+  IK = e.rhStorm && !e.rendAlly ? REND_INK_STORM : REND_INK; STORM = IK !== REND_INK; CALL = STORM ? clamp01(Number(e.rhCall) || 0) : 0; CHARGE = STORM ? clamp01(Number(e.rhCharge) || 0) : 0; TQ = quietOf(pres); TT = TQ ? 0 : now / 1000;
   const quiet = !!(pres?.reduceMotion || pres?.safeMode), t = quiet ? 0 : now / 1000, portrait = !("rhWalk" in e);
   S_ = s; OX = ox; OY = oy; const yaw = Number.isFinite(e.rhYaw) ? e.rhYaw : portrait ? Math.PI * .32 : (e.facingX < 0 ? Math.PI : 0);
   B.x = Number(e.x) || 0; B.y = Number(e.y) || 0; B.cf = Math.cos(yaw); B.sf = Math.sin(yaw); B.k = V.scale * (portrait ? .75 : 1); PU = S_ * B.k;
@@ -488,7 +506,8 @@ export function drawRendhorn(ctx, e, s, now, ox = 0, oy = 0, pres = null) {
   SIL = false;
   if (!swordDone) sword(ctx, near < 0);
   if (Rt?.on && !rentDone) airRent(ctx, Rt, t, quiet);
-  if (CHARGE > .05) crackle(ctx, lerp(PX[HAND], PX[TIP], .25), lerp(PY[HAND], PY[TIP], .25), PU * .3 * (.6 + .4 * CHARGE), CHARGE, t, quiet, 3, PX[TIP], PY[TIP]); // the blade charged
+  if (CHARGE > .05) crackle(ctx, lerp(PX[HAND], PX[TIP], .25), lerp(PY[HAND], PY[TIP], .25), PU * .3 * (.6 + .4 * CHARGE), CHARGE, t, quiet, 3, PX[TIP], PY[TIP]); // the blade charged (the dormant Thunder Cleave)
+  if (STORM) { const n = REND_BOLT_LOOK.arcs.blade; for (let j = 0; j < n; j++) { const a = .3 + j * .22, b = a + .12; skinArc(ctx, lerp(PX[HAND], PX[TIP], a), lerp(PY[HAND], PY[TIP], a), lerp(PX[HAND], PX[TIP], b), lerp(PY[HAND], PY[TIP], b), 20 + j); } } // the storm form's small arcs along the blade
   if (e.hitFlash > 0) { trunkGeom(); ctx.beginPath(); trunkPath(ctx, 0, 0); ctx.globalAlpha = Math.min(.45, e.hitFlash * 2); ctx.fillStyle = "#fff"; ctx.fill(); }
   ctx.restore(); OY = oy; IK = REND_INK; return true;
 }
@@ -505,7 +524,7 @@ export function drawRendhornGround(ctx, e, s, now, opts = null) {
     ctx.globalAlpha = ga * fade * fl; ctx.fillStyle = A.lava; ctx.beginPath(); ctx.ellipse(cx + R * .12 * (h - .5), cy, R * (.35 + .35 * life) * sx * .8, R * (.22 + .18 * life) * sy * 1.2, rot * .3, 0, TAU); ctx.fill();
     ctx.globalAlpha = ga * fade * fl * .9; ctx.fillStyle = A.lavaCore; ctx.beginPath(); ctx.ellipse(cx, cy, R * .22 * life + 1, R * .12 * life + 1, rot * .3, 0, TAU); ctx.fill(); }
   ctx.globalAlpha = ga;
-  if (Array.isArray(Fx.bolts)) for (const q of Fx.bolts) if (q.on) scorch(ctx, q, s, quiet); // the empowered form's scorches, under its marks
+  const pc = !!opts?.pc; if (Array.isArray(Fx.bolts)) for (const q of Fx.bolts) if (q.on) scorch(ctx, q, s, quiet, pc); // the storm form's scorches and sparks, under its marks
   if (!opts?.ally) drawBeastTells(ctx, Fx.marks, "rendhorn", s, now, quiet, !!opts?.capture); // every warning before a blow (beast-tells.ts, the one drawing path); the called Rendhorn's blows are not hers to dodge, so none are marked (rendhorn-call.ts)
   // the wave: a band of torn earth running out
   const v = Fx.wave; if (v.on) { const c = scr(v.x, v.y, 0); ctx.strokeStyle = "#c9a070"; ctx.lineWidth = Math.max(2, U.wave.band * s * .9); ctx.globalAlpha = ga * .75; ctx.beginPath(); ctx.ellipse(c.x, c.y, v.r * s, v.r * s, 0, 0, TAU); ctx.stroke();
@@ -529,36 +548,46 @@ export function drawRendhornGround(ctx, e, s, now, opts = null) {
     else { ctx.strokeStyle = q.kind === 3 ? A.edge : "#b08a60"; ctx.lineWidth = Math.max(1.5, s * .1); ctx.beginPath(); ctx.ellipse(cx, cy, q.r * s * (.3 + .7 * k), q.r * s * (.3 + .7 * k) * .7, 0, 0, TAU); ctx.stroke();
       if (q.kind !== 3) { ctx.fillStyle = "#6a5a44"; for (let i = 0; i < 5; i++) { const a = i * 1.257 + q.x, d = q.r * s * (.4 + .6 * k); ctx.beginPath(); ctx.arc(cx + Math.cos(a) * d, cy + Math.sin(a) * d * .6 - k * s * .4, s * (.1 + .08 * (1 - k)), 0, TAU); ctx.fill(); } } } }
   ctx.globalAlpha = ga;
-  if (Array.isArray(Fx.bolts)) for (const q of Fx.bolts) if (q.on) drawBolt(ctx, q, s, t, quiet, !!opts?.capture); // the empowered form's lightning, over everything on the ground
+  if (Array.isArray(Fx.bolts)) drawBolts(ctx, Fx.bolts, s, quiet, !!opts?.capture, pc); // the storm form's lightning, over everything on the ground
   ctx.restore(); return true;
 }
-// ---------------------------------------------------------------- the empowered form's lightning (rendhorn.ts REND_EMPOWERED; REND_BOLT_LOOK)
-// A bolt: bright for REND_EMPOWERED.look.life s (reduced motion: quietLife, its shape held), a short wash of light where it lands (never
-// under reduced motion; at most washPeak for washMs: inside pixel-scene.ts FLASH_LIMITS), its scorch cooling over look.scorch s. Its shape
-// is hashed from its seed (and, in motion, the clock's flicker step): no randomness, no allocation (BP holds its points).
-const BP = new Float64Array(2 * 12);
-function scorch(ctx, q, s, quiet) { const Bl = REND_BOLT_LOOK, k = clamp01(q.t / (q.life || 1)), c = scr(q.x, q.y, 0), cx = c.x, cy = c.y, R = Bl.scorchR * s * (q.kind === 1 ? .8 : 1), ga = ctx.globalAlpha;
+// ---------------------------------------------------------------- the storm form's lightning (rendhorn.ts REND_STORM_FX; REND_BOLT_LOOK)
+// A bolt: lit for REND_STORM_FX.look.lit s (reduced motion: quietLit, a still straight line, no wash), then its scorch cools over
+// look.scorch s with its sparks flung out and fading. Limits (the design's section 5): at most look.maxLit bolts lit at once (the
+// newest), one wash (phone) or four (PC) at once, each only a row's or a volley's one `light` bolt (so a slash is one light travelling
+// outward with its rows, a rain one flash a volley); side branches on a PC only; sparks look.sparks a scorch (phone 20 × 3 = 60, PC
+// 20 × 15 = 300). Shapes hashed from each bolt's seed (and, in motion, a flicker step): no randomness, no allocation (BP holds its points).
+const BP = new Float64Array(2 * 12), LIT = new Int32Array(REND_STORM_FX.caps.bolts), BOLT_W = f_([REND_BOLT_LOOK.blackW, REND_BOLT_LOOK.redW, REND_BOLT_LOOK.coreW]), BOLT_C = f_([REND_BOLT_LOOK.black, REND_BOLT_LOOK.red, REND_BOLT_LOOK.core]);
+const hq = (seed, ph, i) => fr(Math.sin(seed * 12.9898 + ph * 4.1 + i * 78.233) * 43758.5453) - .5; // a bolt's shape, hashed
+function scorch(ctx, q, s, quiet, pc) { const Bl = REND_BOLT_LOOK, F = REND_STORM_FX.look, k = clamp01(q.t / (q.life || 1)), c = scr(q.x, q.y, 0), cx = c.x, cy = c.y, R = Bl.scorchR * s * (q.kind === 1 ? .8 : 1), ga = ctx.globalAlpha;
   ctx.globalAlpha = ga * (1 - k); ctx.fillStyle = Bl.scorch; ctx.beginPath(); ctx.ellipse(cx, cy, R, R * .5, ((q.seed % 7) - 3) * .04, 0, TAU); ctx.fill();
-  ctx.fillStyle = Bl.ember; ctx.globalAlpha = ga * (1 - k) * (1 - k) * .9; for (let i = 0; i < Bl.embers; i++) { const a = q.seed * .37 + i * 1.7, d = R * (.35 + .4 * fr(q.seed * .11 + i * .29)); ctx.beginPath(); ctx.arc(cx + Math.cos(a) * d, cy + Math.sin(a) * d * .5, Math.max(.8, s * .035), 0, TAU); ctx.fill(); }
-  ctx.globalAlpha = ga; }
-function drawBolt(ctx, q, s, t, quiet, capture) {
-  const Bl = REND_BOLT_LOOK, L_ = REND_EMPOWERED.look, life = quiet ? L_.quietLife : L_.life; if (!(q.t < life)) return;
-  const k = quiet ? .85 : 1 - (q.t / life) * (q.t / life), ph = quiet ? 0 : Math.floor(q.t * Bl.flicker), g = scr(q.x, q.y, 0), gx = g.x, gy = g.y, ga = ctx.globalAlpha, h = (i) => fr(Math.sin(q.seed * 12.9898 + ph * 4.1 + i * 78.233) * 43758.5453) - .5;
-  if (!quiet && q.t * 1000 < Bl.washMs) { const w = Bl.washPeak * (1 - q.t * 1000 / Bl.washMs), R = Bl.washR * s; ctx.fillStyle = Bl.wash; ctx.globalAlpha = ga * w * .6; ctx.beginPath(); ctx.ellipse(gx, gy, R * .8, R * .44, 0, 0, TAU); ctx.fill(); } // one flat wash // the sky's flash, where it lands
-  let n;
+  const n = pc ? F.sparks.pc : F.sparks.phone, sk = clamp01(q.t / (F.scorch * .5)); if (!(sk < 1)) { ctx.globalAlpha = ga; return; }
+  ctx.fillStyle = Bl.spark; ctx.globalAlpha = ga * (1 - sk) * .95; ctx.beginPath(); // sparks flung out from the strike (reduced motion: at rest on the scorch)
+  for (let i = 0; i < n; i++) { const a = q.seed * .37 + i * 2.39996, d = R * (.25 + Bl.sparkR * fr(q.seed * .11 + i * .29) * (quiet ? .6 : sk)), lift = quiet ? 0 : Math.sin(sk * Math.PI) * s * .25 * fr(i * .53 + q.seed * .07), rr = Math.max(.8, s * .03); const x = cx + Math.cos(a) * d, y = cy + Math.sin(a) * d * .5 - lift; ctx.moveTo(x + rr, y); ctx.arc(x, y, rr, 0, TAU); }
+  ctx.fill(); ctx.globalAlpha = ga; }
+function drawBolts(ctx, list, s, quiet, capture, pc) { const F = REND_STORM_FX.look, life = quiet ? F.quietLit : F.lit; let n = 0;
+  for (let i = 0; i < list.length; i++) { const q = list[i]; if (q.on && q.t < life) LIT[n++] = i; }
+  for (let i = 1; i < n; i++) { const v = LIT[i]; let j = i - 1; while (j >= 0 && list[LIT[j]].t > list[v].t) { LIT[j + 1] = LIT[j]; j--; } LIT[j + 1] = v; } // newest first
+  const shown = Math.min(n, F.maxLit); let lights = pc ? F.lights.pc : F.lights.phone;
+  for (let i = 0; i < shown; i++) { const q = list[LIT[i]], wash = !quiet && q.light && lights > 0; if (wash) lights--; drawBolt(ctx, q, s, quiet, capture, pc, wash, life); } }
+function drawBolt(ctx, q, s, quiet, capture, pc, wash, life) {
+  const Bl = REND_BOLT_LOOK, k = quiet ? .9 : 1 - (q.t / life) * (q.t / life), ph = quiet ? 0 : Math.floor(q.t * Bl.flicker), g = scr(q.x, q.y, 0), gx = g.x, gy = g.y, ga = ctx.globalAlpha, sd = q.seed;
+  if (wash && q.t * 1000 < Bl.washMs) { const w = Bl.washPeak * (1 - q.t * 1000 / Bl.washMs), R = Bl.washR * s; ctx.fillStyle = Bl.wash; ctx.globalAlpha = ga * w; ctx.beginPath(); ctx.ellipse(gx, gy, R * .8, R * .44, 0, 0, TAU); ctx.fill(); } // its row's or volley's one wash
+  const W = BOLT_W, C = BOLT_C; let n;
   if (capture) { // Close View's floor: the bolt's discharge on the ground, a forked star
-    n = 0; for (let j = 0; j < 5; j++) { const a = (j / 5) * TAU + h(j) * .8; BP[n++] = a; BP[n++] = (.55 + .35 * (h(j + 9) + .5)) * s; }
-    for (let pass = 0; pass < 2; pass++) { ctx.strokeStyle = pass === 0 ? Bl.edge : Bl.body; ctx.globalAlpha = ga * k; ctx.lineWidth = Math.max(pass ? .8 : 1.2, s * (pass === 0 ? Bl.edgeW * .7 : Bl.bodyW)); ctx.beginPath();
+    n = 0; for (let j = 0; j < 5; j++) { const a = (j / 5) * TAU + hq(sd, ph, j) * .8; BP[n++] = a; BP[n++] = (.55 + .35 * (hq(sd, ph, j + 9) + .5)) * s; }
+    for (let pass = 0; pass < 3; pass++) { ctx.strokeStyle = C[pass]; ctx.globalAlpha = ga * k; ctx.lineWidth = Math.max(pass === 2 ? .6 : 1, s * W[pass] * .7); ctx.beginPath();
       for (let j = 0; j < 5; j++) { const a = BP[j * 2], R = BP[j * 2 + 1]; ctx.moveTo(gx, gy); ctx.lineTo(gx + Math.cos(a + .35) * R * .5, gy + Math.sin(a + .35) * R * .25); ctx.lineTo(gx + Math.cos(a - .2) * R, gy + Math.sin(a - .2) * R * .5); } ctx.stroke(); }
     ctx.globalAlpha = ga; return; }
-  // the column: from high over it down to the ground, jagged, with two forks
+  // the column: from high over it down to the ground, jagged (reduced motion: a still straight line), forked on a PC only
   const top = scr(q.x, q.y, q.kind === 1 ? Bl.sky * .6 : Bl.sky), tx = top.x, ty = top.y, N = Bl.segs; n = 0;
-  for (let i = 0; i <= N; i++) { const f = i / N, j = i === 0 || i === N ? 0 : h(i) * 2 * Bl.jag * s * (1.1 - f * .5); BP[n++] = lerp(tx, gx, f) + j; BP[n++] = lerp(ty, gy, f); }
-  for (let pass = 0; pass < 2; pass++) { ctx.strokeStyle = pass === 0 ? Bl.edge : Bl.body; ctx.globalAlpha = ga * k; ctx.lineWidth = Math.max(pass ? .8 : 1.2, s * (pass === 0 ? Bl.edgeW : Bl.bodyW)); ctx.beginPath(); // pass 4: its red edge, its one bright core
+  for (let i = 0; i <= N; i++) { const f = i / N, j = quiet || i === 0 || i === N ? 0 : hq(sd, ph, i) * 2 * Bl.jag * s * (1.1 - f * .5); BP[n++] = lerp(tx, gx, f) + j; BP[n++] = lerp(ty, gy, f); }
+  const fork = pc && !quiet;
+  for (let pass = 0; pass < 3; pass++) { ctx.strokeStyle = C[pass]; ctx.globalAlpha = ga * k; ctx.lineWidth = Math.max(pass === 2 ? .6 : pass ? 1 : 1.6, s * W[pass]); ctx.beginPath(); // black outside, red inside, a thin pale core
     ctx.moveTo(BP[0], BP[1]); for (let i = 1; i <= N; i++) ctx.lineTo(BP[i * 2], BP[i * 2 + 1]);
-    for (let f = 0; f < 2; f++) { const i = 3 + f * 2, sx = BP[i * 2], sy = BP[i * 2 + 1], side = h(i + 20) < 0 ? -1 : 1, len = (gy - ty) / N * Bl.fork * 3; ctx.moveTo(sx, sy); ctx.lineTo(sx + side * s * .5, sy + len * .4); ctx.lineTo(sx + side * s * (.7 + h(i + 30) * .3), sy + len * .75); }
+    if (fork) for (let f = 0; f < 2; f++) { const i = 3 + f * 2, sx = BP[i * 2], sy = BP[i * 2 + 1], side = hq(sd, ph, i + 20) < 0 ? -1 : 1, len = (gy - ty) / N * Bl.fork * 3; ctx.moveTo(sx, sy); ctx.lineTo(sx + side * s * .5, sy + len * .4); ctx.lineTo(sx + side * s * (.7 + hq(sd, ph, i + 30) * .3), sy + len * .75); }
     ctx.stroke(); }
-  ctx.fillStyle = Bl.body; ctx.globalAlpha = ga * k * .8; ctx.beginPath(); ctx.ellipse(gx, gy, s * .32, s * .14, 0, 0, TAU); ctx.fill(); // where it strikes
+  ctx.fillStyle = Bl.red; ctx.globalAlpha = ga * k * .8; ctx.beginPath(); ctx.ellipse(gx, gy, s * .32, s * .14, 0, 0, TAU); ctx.fill(); ctx.fillStyle = Bl.core; ctx.beginPath(); ctx.ellipse(gx, gy, s * .14, s * .06, 0, 0, TAU); ctx.fill(); // where it strikes
   ctx.globalAlpha = ga; }
 
 
@@ -576,11 +605,16 @@ export const SHIFT_LOOK = f_({
   // the fire that splits it: the colours of the form it is becoming (to the Rendhorn: lava and blood-flame; to the Questing Beast: its
   // furnace red and pale bone)
   fire: f_({ rendhorn: f_({ glow: "rgba(255,106,30,.42)", core: "#ffd27a", hot: "#ff6a1e", shard: "#2a1b1b" }), questingBeast: f_({ glow: "rgba(255,74,58,.4)", core: "#f2ece0", hot: "#ff4a3a", shard: "#4a4650" }),
-    // to the empowered Rendhorn (its rise, or the Questing Beast's change into it): its cracks glowing red as the plain hide falls in
-    // plates of red-cracked iron and the dark one stands up
-    empowered: f_({ glow: "rgba(214,16,44,.42)", core: "#ffe8ec", hot: "#ff2a3a", shard: "#2a1b1b" }) }),
+    // to the storm form (a normal Rendhorn's change, or the Questing Beast's into it): its cracks glowing red; the red skin falls in
+    // plates (`shard` the skin's own red, `hot` its lit crack) and the dark scales stand up underneath
+    storm: f_({ glow: "rgba(214,16,44,.42)", core: "#ffe8ec", hot: "#ff3c46", shard: "#562e28" }) }),
+  // a normal Rendhorn's change into its storm form (the design's section 5): the red skin splits along its cracks and falls away. The
+  // scales show through from `peelFrom` of the crack on, fully by the burst's end; the plates drop (`fall` of the body's height) rather
+  // than fly.
+  peel: f_({ from: .45, fall: .9, spread: .35 }),
 });
-const shiftFire = (e) => e.kind === "questingBeast" ? "questingBeast" : e.rendEmpowered ? "empowered" : "rendhorn";
+const shiftFire = (e) => e.kind === "questingBeast" ? "questingBeast" : e.rhStorm ? "storm" : "rendhorn";
+const peeling = (e) => !!e?.rhStorm && isRendhorn(e.shiftGhost) && !e.shiftGhost.rhStorm; // a normal Rendhorn becoming its storm form
 const SL = SHIFT_LOOK, crackA = (i) => i * 2.39996 + .4 * Math.sin(i * 7.31), fr = (v) => v - Math.floor(v);
 // Seams across the body (not out of one point): each starts at its own place in the body's ellipse and runs three jagged steps its own way,
 // grown to `k` of its length; drawn source-atop on the form's own scratch, so they lie on the body only (their glow the colour of the new form).
@@ -608,7 +642,10 @@ export function drawBeastShift(ctx, e, s, now, ox = 0, oy = 0, pres = null, faci
   const B_ = BEAST_SHIFT, quiet = !!(pres?.reduceMotion || pres?.safeMode), t = quiet ? 0 : now / 1000, k = Math.min(1, (Number(S.t) || 0) / B_.time);
   const F = SL.fire[shiftFire(e)], H = SL.height * s, gx = (e.x + .5) * s + ox, gy = (e.y + .6) * s + oy, old = e.shiftGhost, ga = ctx.globalAlpha;
   const kc = Math.min(1, k / B_.crack), kb = k < B_.crack ? 0 : Math.min(1, (k - B_.crack) / (B_.burst - B_.crack)), kr = k < B_.burst ? 0 : (k - B_.burst) / (1 - B_.burst);
+  const peel = peeling(e), P = SL.peel;
   ctx.save();
+  // the storm form's change: the scales under the red skin, showing through as it splits (quiet: as the rise's own fade)
+  if (peel && old && k < B_.burst) { const show = quiet ? Math.min(1, k / B_.burst) : clamp01((kc - P.from) / (1 - P.from)) * .6 + kb * .4; if (show > .01) formLayer(ctx, e, s, now, ox, oy, pres, facing, gx, gy, H, show, 1, 1, 0, F, quiet, t, 1); }
   // (the glow welling up under it is the ground's (drawBeastShiftGround): Close View draws a creature on a card of its own size, and a glow
   // past the card's edge would show the card's square)
   // the old form: shuddering as the seams split it, then breaking up in the burst (quiet: it fades)
@@ -617,11 +654,11 @@ export function drawBeastShift(ctx, e, s, now, ox = 0, oy = 0, pres = null, faci
   // the burst: one short flash and the shards of its hide flying out over the body (never under reduced motion)
   if (!quiet && kb > 0 && kb < 1) { const fl = SL.flash * Math.sin(kb * Math.PI), cy = gy - H * .5; const g = ctx.createRadialGradient(gx, cy, 0, gx, cy, H * .6); g.addColorStop(0, F.core); g.addColorStop(.3, F.hot); g.addColorStop(1, "rgba(0,0,0,0)"); ctx.globalAlpha = ga * fl; ctx.fillStyle = g; ctx.fillRect(gx - H * .6, cy - H * .6, H * 1.2, H * 1.2); ctx.globalAlpha = ga; }
   if (!quiet && k > B_.crack && k < 1) { const kk = Math.min(1, (k - B_.crack) / (1 - B_.crack)), cy = gy - H * .5;
-    for (let i = 0; i < SL.shards; i++) { const u = fr(i * .618034 + .2) * 2 - 1, v = fr(i * .381966 + .7) * 2 - 1, a = Math.atan2(v, u) + .3 * Math.sin(i * 3.1), sp = .5 + .6 * fr(i * .7548), ox_ = gx + u * H * .4, oy_ = cy + v * H * .3, d = kk * H * sp, x = ox_ + Math.cos(a) * d, y = oy_ + Math.sin(a) * d * .6 + kk * kk * H * .8, r = SL.shardR * s * (1.3 - kk * .6) * (.7 + .6 * fr(i * .33)), rot = a + kk * 5 * (i % 2 ? 1 : -1);
+    for (let i = 0; i < SL.shards; i++) { const u = fr(i * .618034 + .2) * 2 - 1, v = fr(i * .381966 + .7) * 2 - 1, a = Math.atan2(v, u) + .3 * Math.sin(i * 3.1), sp = (.5 + .6 * fr(i * .7548)) * (peel ? P.spread : 1), ox_ = gx + u * H * .4, oy_ = cy + v * H * .3, d = kk * H * sp, x = ox_ + Math.cos(a) * d, y = oy_ + Math.sin(a) * d * .6 + kk * kk * H * (peel ? P.fall : .8), r = SL.shardR * s * (1.3 - kk * .6) * (.7 + .6 * fr(i * .33)), rot = a + kk * 5 * (i % 2 ? 1 : -1);
       ctx.globalAlpha = ga * (1 - kk * kk); ctx.fillStyle = F.shard; ctx.beginPath(); ctx.moveTo(x + Math.cos(rot) * r * 1.4, y + Math.sin(rot) * r * 1.4); ctx.lineTo(x + Math.cos(rot + 2.3) * r, y + Math.sin(rot + 2.3) * r); ctx.lineTo(x + Math.cos(rot + 4) * r * .8, y + Math.sin(rot + 4) * r * .8); ctx.closePath(); ctx.fill(); ctx.strokeStyle = F.hot; ctx.lineWidth = Math.max(.8, r * .3); ctx.stroke(); }
     ctx.globalAlpha = ga; }
   // the new form rising out of it, its own seams closing as it stands (quiet: it fades in, standing)
-  if (k >= B_.burst || !old) { const rise = old ? kr : k, sy = quiet ? 1 : lerp(SL.rise0, 1, 1 - (1 - rise) * (1 - rise)), a = quiet ? Math.max(.15, rise) : Math.min(1, .35 + rise * 1.3);
+  if (k >= B_.burst || !old) { const rise = old ? kr : k, sy = quiet || peel ? 1 : lerp(SL.rise0, 1, 1 - (1 - rise) * (1 - rise)), a = peel ? 1 : quiet ? Math.max(.15, rise) : Math.min(1, .35 + rise * 1.3); // the storm form: already standing under its old skin
     formLayer(ctx, e, s, now, ox, oy, pres, facing, gx, gy, H, a, 1 + (1 - sy) * .2, sy, 1 - rise, F, quiet, t, 1.4 - rise * .6); }
   ctx.restore(); return true;
 }

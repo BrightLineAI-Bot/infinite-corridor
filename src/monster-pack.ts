@@ -52,7 +52,7 @@ import { LYNX_ATTACKS, LYNX_MOVES, LYNX_KIND } from "./lumen-lynx.ts"; // Lumenl
 import { lynxFrame, installLynxKit, resetLynxRuntime, lynxPoseDefaults } from "./lumen-lynx-moves.ts"; // its runtime: its own frame, never the shared brain
 import { KAIJU_ATTACKS, KAIJU_MOVES, KAIJU_KIND } from "./kaiju.ts"; // the Joka (2026-12-29)
 import { kaijuFrame, installKaijuKit, resetKaijuRuntime, kaijuPoseDefaults } from "./kaiju-moves.ts"; // its runtime: its own frame, never the shared brain
-import { REND_ATTACKS, REND_MOVES, REND_KIND, REND_NAME, REND_EPITHET } from "./rendhorn.ts"; // the Rendhorn (2026-12-31)
+import { REND_ATTACKS, REND_STORM_ATTACKS, REND_TEMPERED_MOVES, REND_MOVES, REND_KIND, REND_NAME, REND_EPITHET } from "./rendhorn.ts"; // the Rendhorn (2026-12-31)
 import { rendhornFrame, installRendhornKit, resetRendhornRuntime, rendhornPoseDefaults } from "./rendhorn-moves.ts"; // its runtime: its own frame, never the shared brain
 import { OCTO_ATTACKS, OCTO_MOVES, OCTO_NAME } from "./great-octopus.ts"; // the Aeromantle, a great octopus (Tim, 2026-12-18)
 export { OCTO_KIND as AEROMANTLE_KIND } from "./great-octopus.ts"; // its kind, for modules that name it by this word (bestiary-lore.ts)
@@ -440,6 +440,7 @@ export const ATTACK_MODULES = {
   ...LYNX_ATTACKS, // Lumenlynx (lumen-lynx.ts; its own frame runs them: lumen-lynx-moves.ts)
   ...KAIJU_ATTACKS, // the Joka (kaiju.ts; its own frame runs them: kaiju-moves.ts)
   ...REND_ATTACKS, // the Rendhorn (rendhorn.ts; its own frame runs them: rendhorn-moves.ts)
+  ...REND_STORM_ATTACKS, ...REND_TEMPERED_MOVES, // its storm form's three, and the dormant four (in no kit)
   ...OCTO_ATTACKS, // the Aeromantle (great-octopus.ts; every other number is in OCTO)
   ...LEMUR_ATTACKS, // the lemurs (lemurs.ts; every other number is in LEMUR)
   ...ANGEL_ATTACKS, // the Skylands' angels (sky-angels.ts; every other number is in SKY_ANGELS)

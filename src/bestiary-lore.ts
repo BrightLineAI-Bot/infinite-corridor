@@ -296,10 +296,10 @@ export const bestiaryDeep = (save) => bestiaryReach(save) >= RESEARCH.deep.reach
 export const LORE_GATES = Object.freeze({
   rendhorn: Object.freeze({ deepest: (save) => !!save?.codex?.shiftFelled, hint: "The last page is reserved for hunters who know the beast's true nature." }),
 });
-// Notes a page gains once she has met something (Tim 2027-01-01): the empowered Rendhorn's line joins its first tier once she has fought
-// it (save.codex.rendEmpowered, rendhorn-hooks.ts).
+// Notes a page gains once she has met something (Tim 2027-01-01): the Rendhorn's storm form's line joins its first tier once she has
+// fought it (save.codex.rendStorm, rendhorn-hooks.ts).
 export const LORE_NOTES = Object.freeze({
-  rendhorn: Object.freeze({ met: Object.freeze({ when: (save) => !!save?.codex?.rendEmpowered, get text() { return REND_LORE.empowered; } }) }),
+  rendhorn: Object.freeze({ met: Object.freeze({ when: (save) => !!save?.codex?.rendStorm, get text() { return REND_LORE.storm; } }) }),
 });
 // `extra.gated`: the save, so a kind's LORE_GATES can shut a tier (menu-journal.ts passes it).
 export function bestiaryLoreTiers(kind, rank, deep, extra = NO_KIND) {

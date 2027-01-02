@@ -1012,6 +1012,7 @@ export function ensureWorldBeasts(save, normalizeScarHistory = true) {
     if (a && q.active.engagedAt != null && Number.isFinite(Number(q.active.engagedAt))) a.engagedAt = Number(q.active.engagedAt); else if (a) delete a.engagedAt; // 2026-11-18: when its engagement window began (BEAST_ENGAGEMENT), in save.playSeconds
     if (a && !(Number(a.wounds) > 0 && Number(a.wounds) < 1)) delete a.wounds; else if (a) a.wounds = Number(a.wounds); // release 353: the share of health a hurt beast has left
     if (a) { const chase = Math.max(0, Math.floor(Number(q.active.chase) || 0)); if (chase) a.chase = chase; else delete a.chase; } // release 259: sections it has followed this encounter
+    if (a && "storm" in a) { if (a.storm === true) a.storm = true; else delete a.storm; } // the Rendhorn's storm form (rendhorn.ts REND_STORM, 2027-01-02): a boolean, absent when normal
     if (a && foughtUnengaged(a)) a.engagedAt = Math.max(0, Number(save.playSeconds) || 0); // unstuck (2026-12-26): a hunt fought before its window began starts it now
     all[id] = { ...q, cycle: Math.max(0, Math.floor(Number(q.cycle) || 0)), cooldown: Math.max(0, Math.floor(Number(q.cooldown) || 0)), active: a, slain: Math.max(0, Math.floor(Number(q.slain) || 0)), escaped: Math.max(0, Math.floor(Number(q.escaped) || 0)), ...(q.spoils === true ? { spoils: true } : {}) }; // spoils (release 263): its first-kill Sigil and Echo were given
     if (all[id].spoils !== true) delete all[id].spoils; // release 736 (review S7): the entry keeps fields from a newer release
@@ -1096,7 +1097,7 @@ export function worldBeastFor(save, map, rx, ry) {
     const regions = new Map(), ground = (id) => { const k = groundKey(id); if (!regions.has(k)) regions.set(k, (id !== "greatOctopus" || octoGroundHere(map, save.seed, save.worldBeasts[id].cycle || 0, rx, ry)) && hasGround(map, id)); return regions.get(k); }; // the Aeromantle: coastal or sea ground, inland only on its rare roll (great-octopus.ts OCTO_GROUND)
     const id = poolClaim(save, rx, ry, (k) => freeNow.has(k), ground, undefined, !save.explored?.[`${rx},${ry}`]); // POOL_FRESH: a first entry (game.ts records it after this)
     if (id) { save.worldBeasts[id].active = { rx, ry, tries: 0 }; here = id; encounterMet(save); claimed = true; }
-    else if (freeNow.has(REND_ID) && rendhornClaim(save, map, rx, ry)) { save.worldBeasts[REND_ID].active = rendhornHunt(save.seed, Math.max(0, Math.floor(Number(save.worldBeasts[REND_ID].cycle) || 0)), rx, ry); /* its empowered form on its own roll (rendhorn.ts REND_EMPOWERED.spawn) */ here = REND_ID; encounterMet(save); claimed = true; } // the Rendhorn: only where no pool beast claimed (every pool claim is as it was)
+    else if (freeNow.has(REND_ID) && rendhornClaim(save, map, rx, ry)) { save.worldBeasts[REND_ID].active = rendhornHunt(save.seed, Math.max(0, Math.floor(Number(save.worldBeasts[REND_ID].cycle) || 0)), rx, ry); /* its storm form on its own roll (rendhorn.ts REND_STORM.arrives) */ here = REND_ID; encounterMet(save); claimed = true; } // the Rendhorn: only where no pool beast claimed (every pool claim is as it was)
   }
   if (!here) return null;
   const q = save.worldBeasts[here];
