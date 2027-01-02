@@ -28,6 +28,7 @@ import { siteSections } from "./watcher-gate.ts";
 import { ridingMount } from "./beast-mounts.ts";
 import { aboard } from "./boats.ts";
 import { striderRiding } from "./strider-rig.ts";
+import { noteSlingLanding } from "./cleaving-rite.ts";
 import { rendCallMoved } from "./rendhorn-call.ts"; // the Shatterstar's Rendhorn is slung with her (Tim, 2027-01-01)
 
 const f = Object.freeze;
@@ -341,6 +342,7 @@ export function looseCrownSling(g, req) {
   save.skylands.viscera = visceraHeld(save) - plan.cost;
   const S = ensureCrownSling(save); S.launches++;
   S.log.push({ from: [back.rx, back.ry], to: [g.rx, g.ry], aim: plan.dir, steps: plan.sections, cost: plan.cost, tree: plan.tree, ...(plan.region ? { region: plan.region } : {}), ...(!plan.tree && plan.mark ? { crown: [plan.mark.rx, plan.mark.ry] } : {}) }); S.log = S.log.slice(-CROWN_SLING.log);
+  noteSlingLanding(save, g.rx, g.ry); // the Cleaving Rite (cleaving-rite.ts): every landing kept, so ground reached by sling alone can be cut later
   let cue = "";
   if (!plan.tree) {
     if (plan.mark) cue = T.blown(plan.mark.d, plan.mark.dir); // Tim (2026-12-30): never his waypoint, compass or quest; the crown goes in the log (an Atlas marker waits for the Atlas pages)

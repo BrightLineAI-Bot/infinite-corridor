@@ -284,10 +284,14 @@ export function researchKills(save, kind, slain = false) { const k = bestiaryKil
 export function researchRank(kills, great = false) { const T = RESEARCH.ranks[great ? "great" : "ordinary"]; let r = 0; for (const n of T) if (kills >= n) r++; return r; }
 // "Rank 2 · 4 more for rank 3", or the last rank.
 export function researchNext(kills, great = false) { const T = RESEARCH.ranks[great ? "great" : "ordinary"], r = researchRank(kills, great); return r >= RESEARCH.max ? null : { rank: r + 1, need: T[r] - kills }; }
-// The farthest the Wayfarer has stood from the Refuge, in straight-line sections (save.explored's "rx,ry" keys).
+// The farthest the Wayfarer has stood from the Refuge, in straight-line sections (save.explored's "rx,ry" keys), or the farthest
+// before a Cleaving Rite cut, if that was more.
 export function bestiaryReach(save) {
   let far = 0; const ex = save?.explored;
   if (ex && typeof ex === "object") for (const key in ex) { const c = key.indexOf(","); if (c < 0) continue; const d = Math.hypot(Number(key.slice(0, c)) || 0, Number(key.slice(c + 1)) || 0); if (d > far) far = d; }
+  // The Cleaving Rite (cleaving-rite.ts, Tim 2027-01-02: "no cuts to the Bestiary"): a cut never takes lore back. The reach before
+  // each cut is kept (save.cleavingRite.bestiaryReach) and read here, and only here: the beasts' scaling still falls with a cut.
+  const mark = Number(save?.cleavingRite?.bestiaryReach); if (Number.isFinite(mark) && mark > far) far = mark;
   return far;
 }
 export const bestiaryDeep = (save) => bestiaryReach(save) >= RESEARCH.deep.reach;

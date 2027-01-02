@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Release 1576: The Cleaving Rite, in the Cleaving Manual. At the Ember Refuge's Shrine of Immersion, cut ground reached only by the Canopy Sling from your map: a page-wide block around a sling landing in three bands, 20 Divine Viscera a band (the middle, the middle and one side, or all three; a band with nothing to cut is free), chosen in the Cleaving Manual, a full-screen book whose map is the Atlas tattoo (black ink on white, pages to volumes, with square section tiles when zoomed in), sling ground hatched, with a free "Nearest sling" finder. The Atlas itself always draws the colour mosaic now: the Options toggle for its tattoo style is gone. It brings your farthest reach, and with it the Questing Beast, Rendhorn, Listener and Watcher, back down. Walked ground is never cut; what you found and earned there stays yours; your lit Wayglasses there go dark. Older landings count too: ground cut off from home with a lit Crown Rest in it or within 8 sections. The Bestiary keeps what you had reached: a cut never takes lore back.
 - **Release 1575: the Rendhorn's storm form,** built to the Unreal design.
   - **The storm form** wears the Questing Beast's scales and brings down red and black lightning in place of the Slam, the Cleave and the Wake of Embers, with the same timing and damage:
     - **Skyfall:** one great bolt, or three.
