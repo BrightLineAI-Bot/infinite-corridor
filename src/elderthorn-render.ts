@@ -4,16 +4,16 @@
 // back (the heartwood hidden, the bark's spiral ridges running on round it) in turn, each drawn, never a flat card flipped. From its pose
 // contract only (elderthorn-moves.ts; never timing).
 //
-// Pass 2 (Tim, 2027-01-01: "green balls on sticks, flat vertical planks, black sticks, a flat cut-out"; the bar is the Rendhorn's finish):
+// House style (Tim, 2027-01-02): the finish of the game's beasts (the Questing Beast, Gate Revenant, Briar Stag): flat tones, a lit
+// edge, bold strokes, no speckle; the capture scene keeps the painterly bar. Pass 2 (Tim, 2027-01-01: "green balls on sticks, flat vertical planks, black sticks, a flat cut-out"; the bar is the Rendhorn's finish):
 // one sculpted body, never parts. The trunk is ONE lofted shape (flared over the root-legs, a narrower waist, the massive chest and
-// shoulders, hunched forward into the brow), its bark twisting in ridges that spiral round it (each ridge a groove and a lit lip, bunching
-// at the edges as the form turns away), knots and burls on it. The root-legs are tapering chains that splay at the foot into gripping
+// shoulders, hunched forward into the brow), its bark twisting in ridges that spiral round it (a few bold strokes), a few knots and burls on it. The root-legs are tapering chains that splay at the foot into gripping
 // root-toes sunk in the ground; the long arms are knotted chains ending in root-fingers that drag. One silhouette outline behind every part
-// (ink, shifted away from the light, so no line runs between parts); each part shaded as one from the bark's ramp (the lit side, the shadow
-// side stepped back from the light, a cool moss rim on the shadow edge, a lit band down its length). The crown: living and dead limbs
-// interwoven, each one tapering 3D chain that forks, so it turns with the body; the living carry ragged leaf masses painted as clumped
-// foliage (a shadowed mass, lit clumps toward the key, leaf flecks on the lit edge, gaps of dark), the dead hang with moss. A face is only
-// suggested: two hollow eye-knots under a heavy brow, glowing faintly, a split of a mouth; and the heartwood's sap-light spills from the
+// (ink, an even line, so no line runs between parts); each part shaded as one in two flat tones (the shadow side a band stepped back from
+// the light) and a lit band down its length. The crown: living and dead limbs
+// interwoven, each one tapering 3D chain that forks, so it turns with the body; the living carry leaf masses of a few round lobes (a shade
+// tone, the lit tone toward the key, one highlight), as the game's trees; the dead hang with moss. A face is only
+// suggested: two slanted eye-knots under a heavy brow, sap-lit, a split of a mouth; and the heartwood's sap-light spills from the
 // split in its chest over the bark. Its husk (Root Passage) is the same silhouette in ash-grey, cracking, its crown crumbling, pieces
 // falling, sinking; it grows out of the ground (etRise: rising through the soil line, never squashed) with soil bursting round it.
 //
