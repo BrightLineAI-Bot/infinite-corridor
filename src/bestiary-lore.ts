@@ -302,11 +302,17 @@ export const bestiaryDeep = (save) => bestiaryReach(save) >= RESEARCH.deep.reach
 export const LORE_GATES = Object.freeze({
   rendhorn: Object.freeze({ deepest: (save) => !!save?.codex?.shiftFelled, hint: "The last page is reserved for hunters who know the beast's true nature." }),
 });
+// Notes a page gains once she has met something (Tim 2027-01-01): the Rendhorn's storm form's line joins its first tier once she has
+// fought it (save.codex.rendStorm, rendhorn-hooks.ts).
+export const LORE_NOTES = Object.freeze({
+  rendhorn: Object.freeze({ met: Object.freeze({ when: (save) => !!save?.codex?.rendStorm, get text() { return REND_LORE.storm; } }) }),
+});
 // `extra.gated`: the save, so a kind's LORE_GATES can shut a tier (menu-journal.ts passes it).
 export function bestiaryLoreTiers(kind, rank, deep, extra = NO_KIND) {
   const q = BESTIARY_LORE[kind] || null, out = [], more = (t) => (Array.isArray(extra?.[t]) ? extra[t].filter(Boolean) : []);
   const join = (t, base) => [base, ...more(t)].filter(Boolean).join(" ");
-  const met = join("met", q?.met); if (met) out.push({ tier: "met", text: met });
+  const N = LORE_NOTES[kind]?.met, note = N && extra && "gated" in extra && N.when(extra.gated) ? N.text : null;
+  const met = [join("met", q?.met), note].filter(Boolean).join(" "); if (met) out.push({ tier: "met", text: met });
   const deeper = join("deeper", q?.deeper);
   if (deeper) out.push(rank >= RESEARCH.lore.deeper ? { tier: "deeper", text: deeper } : { tier: "deeper", hint: RESEARCH.hints.deeper(RESEARCH.lore.deeper) });
   if (q?.deepest) {

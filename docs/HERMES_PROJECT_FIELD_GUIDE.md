@@ -15,6 +15,33 @@ Tim (2027-01-02): flinging far with the Canopy Sling can push farthest reach (an
 **CODE:** `src/cleaving-rite.ts`: `CLEAVING_RITE` (`half` 25, `bands` 3, `bandCost` 20, options middle / north / south / all, caps `anchors` 256, `cuts` 64, `list` 24, text); `slingGround` (explored pieces not 4-connected to "0,0" that hold an anchor: a landing from `noteSlingLanding` or the `crownSling.log` backfill, a cut island's remnant, or a lit great-tree Crown Rest checkpoint (`crown`, not a Keep Rest) within `restReach` 8 sections, for landings older than the log's last eight; rest anchors are read, never stored); `cleavingChoices`, `cleavingPreview`, `cleave` (removes `explored`, `checkpoints`, and the respawn, waystone-out, manual waypoint, marks, tower-sight and sling-log entries for the cut sections; protects the Refuge, home, towns and havens; refuses the area she stands in); `cleavedSection` / `firstEntry` (a mask per cut, so first-entry readers count a cut section as already entered). `src/menu-cleaving-rite.ts`: the Cleaving Manual, the shrine's panel opened full screen as a book (`dialog#panel.cleaving-manual`, styles.css), the one place the tattoo lives. `CLEAVE_MAP` (scales 1 / 51 / 153 / 459, px, tiers, marks); at the section scale the reusable boxy ink tiles (`cleaveMapData` / `drawCleaveMap`: double-line rim, the block fitted across the map), at the page scales `drawManualTattoo`: atlas-mural.ts `drawAtlasMural` with `tattoo` over the Atlas's own page models and cells at tiers 0, 1 and 2 (main.ts passes `atlasPages`, so the froth's cached growth is shared; one cached `pageOverviewImage` a scale), with the sling hatch clipped to the octagons holding sling ground and the ink marks (landings, the block with its dashed bands, the Refuge, where she stands). "Nearest sling" (`cleaving-rite.ts nearestSling`: lit great-tree Crown Rests, where the slings stand, and crowns marked after a landing blown off course; free) pans there and rings it. The Options row "Atlas tattoo style" is gone: main.ts `atlasTattoo` is always false, so the Atlas draws the colour mosaic; `settings.atlasTattoo` is still normalised and ignored. `game.ts` `Game.cleavingRite(at, id)` (Refuge shrine only; clears `_reachMap`, then `reachBeasts()`); `crown-sling.ts` records landings; `world-beasts.ts` POOL_FRESH and `loadArea` use `firstEntry`; `main.ts` adds the cleave count to the Atlas page-model cache key. Test: `tests/cleaving-rite.test.ts`.
 
 **BOUNDARY:** `save.cleavingRite {v, cleaves, anchors, cut, bestiaryReach?}`, additive at schema 14, absent until a landing, normalised in `freshSave` / `migrateSave` after `ensureCrownSling`. No generator change: `save.atlas` pins and `session.areas` are kept, so a cut section regenerates identically and no reward is earned twice. Atomic and idempotent. Farthest reach is read live from `save.explored`, so every reader falls at once, except the Bestiary: each cut stores the reach before it (`bestiaryReach`), and `bestiary-lore.ts bestiaryReach` reads the larger, so lore and the hunt board's deep gate never close again (Tim: "no cuts to the Bestiary"). The map draws only what is in view, cached per scale per opening. Not checked on a device.
+## Release 1575 — The Rendhorn's storm form
+
+**CODE:**
+- **The storm form's data** (`rendhorn.ts`, design `docs/unreal-empowered-rendhorn.md`):
+  - `REND_STORM_ATTACKS`, `REND_STORM_MOVES` and `REND_STORM_WEIGHTS` add three rows that copy rhOverhead, rhCleave and rhFlight.
+  - `REND_STORM` holds the design's numbers; `REND_STORM_FX` holds the caps and look.
+  - Meetings: `rendStormMeetKey` / `rendhornHunt`, 20%.
+  - Shift history: `beastShiftForms` / `beastShiftStorms` with `formsStorm`. A Rendhorn may follow a Rendhorn only when the later hunt is storm.
+- **`rendhorn-hooks.ts`:**
+  - `beastShiftTarget` applies the 1-in-3 second hash; a storm Rendhorn always becomes the Questing Beast.
+  - Also here: the same-kind shift and `syncRendStorm`.
+- **`rendhorn-moves.ts`:**
+  - `stormRendhorn`.
+  - The strike pool: each bolt is marked for its real lead and lands within r + PAD.
+  - `rainTick`.
+  - `dropStrikes` on early endings.
+- **Marks:** `beast-tells.ts` kinds `bolt` and `skyBolt` (cap 20) and `kindStyle.storm`, drawn by `beast-tells-draw.ts` `drawStyledTell` as the red and black marks.
+- **Dormant moves:** `REND_TEMPERED_MOVES` holds Red Bolt, Bolt Volley, Red Storm and Thunder Cleave, for a future tempered Rendhorn. No form uses them.
+- **Look:** `rendhorn-render.ts` has the house-style finish (flat tones, thin even outline).
+
+**BOUNDARY:**
+- **Balance:** a different fight, not a harder one. Health, damage per blow, warnings, cooldowns and pauses are the same as the normal form's.
+- **Saves:** additive at schema 14 (hunt `storm`, `formsStorm`, `codex.rendStorm`).
+- **Spawns:** claims and pool picks are unchanged (golden digests hold).
+- **The ally** stays normal.
+- **The Shatterstar** needs Rendhorn, Questing Beast, Rendhorn, with storm counting as a Rendhorn in either place.
+- **Pools** are bounded, and nothing is allocated per frame.
 
 ## Release 1574 — The Elderthorn
 

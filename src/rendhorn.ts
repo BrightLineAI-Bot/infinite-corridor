@@ -26,7 +26,8 @@
 // game's hooks rendhorn-hooks.ts, the Standard View art rendhorn-render.ts (Close View shows the same drawing on its card, as the
 // Watcher's Swordsman does) and its capture scene capture-scene-rendhorn.ts.
 import { BEAST_TELL_KINDS } from "./beast-tells.ts";
-import { QUESTING_BEAST, QB_SEA } from "./questing-tables.ts"; // a leaf module (questing-beast.ts imports world-beasts.ts, which imports this one)
+import { QUESTING_BEAST, QB_SEA } from "./questing-tables.ts";
+import { hashSeed } from "./random.ts"; // the storm form's rolls (REND_STORM) (questing-tables.ts is a leaf module: questing-beast.ts imports world-beasts.ts, which imports this one)
 
 export const REND_ID = "rendhorn"; // its world-beast id (WORLD_BEASTS key) and its pack kind: stable forever (saves hold it)
 export const REND_KIND = REND_ID;
@@ -148,6 +149,106 @@ export const REND_MOVES = Object.freeze(Object.keys(REND_ATTACKS));
 // How often each is chosen among those ready (a weighted, hashed pick: no Math.random). Its sword most.
 export const REND_WEIGHTS = Object.freeze({ rhRake: 3, rhFlurry: 3, rhPounce: 2, rhSpiral: 2, rhWave: 2, rhBarrage: 2, rhCleave: 4, rhFlight: 2, rhOverhead: 3, rhRend: 3 });
 
+// ---------------------------------------------------------------- the storm form (Tim, 2027-01-02: "rebuild it to the Unreal design")
+// The design is the Unreal session's "the Rendhorn's storm form" (docs/unreal-empowered-rendhorn.md on its branch), built as written: the
+// same creature (kind `rendhorn`, the same world-beast row, vitals, bounty, codex kill, lore and Shatterstar), in the Questing Beast's
+// scales (rendhorn-render.ts REND_INK_STORM), three of its sword moves bringing down red and black lightning instead. A different fight,
+// not a harder one: every storm row copies the warning, recovery, cooldown, range, weight and damage of the move it replaces.
+// Its flag: `e.rhStorm` on the creature, `storm: true` on its hunt (save.worldBeasts.rendhorn.active; additive at schema 14, normalised to
+// a boolean by world-beasts.ts ensureWorldBeasts; absent means the normal form). How it appears (REND_STORM.arrives / fromQuesting /
+// fromRendhorn; rendhorn-hooks.ts): 20% of meetings are already the storm form (its own hash after rendhornClaim: claims and pool picks do
+// not move); the Questing Beast's 30% shift becomes the storm form 1 in 3; a normal Rendhorn's 30% shift becomes the storm form 1 in 3
+// (else the Questing Beast); a storm Rendhorn's shift always becomes the Questing Beast. The Shatterstar's Rendhorn is always the normal one.
+export const REND_STORM_ATTACKS = Object.freeze({
+  rhSkyfall: { id: "rhSkyfall", name: "Skyfall", storm: true, range: [0, 4.2], cooldown: 6, windup: .85, minWindup: .62, recover: .7, damage: 1.2, big: true, tags: ["melee", "ground", "lightning", "sword"], text: "It raises the greatsword straight to the sky and drives it into the ground: red and black lightning comes down on the marked circle. Sometimes one great bolt; sometimes three, each marked as the one before lands. Roll out of each." },
+  rhStormSlash: { id: "rhStormSlash", name: "Storm Slash", storm: true, range: [0, 3.8], cooldown: 3.6, windup: .7, minWindup: .62, recover: .45, damage: 1.15, big: true, tags: ["melee", "sword", "lightning"], text: "The Great Cleave's cut, then the blade rips upward and the lightning goes on without it: four rows of bolts open out in a fan toward you, each marked. One roll through clears it." },
+  rhBlackRain: { id: "rhBlackRain", name: "Black Rain", storm: true, range: [2, 12], cooldown: 9, windup: .8, minWindup: .62, recover: .6, damage: 1.2, big: true, tags: ["ranged", "lightning", "zone"], text: "It lifts on its wings, holds the blade to the sky and hangs there while the lightning falls in volleys: one on you and six round you, each marked. Walk out between the circles; the last volleys fall as it lands." },
+});
+// Its kit: the normal ten, the three replaced in their places (rhOverhead -> rhSkyfall, rhCleave -> rhStormSlash, rhFlight -> rhBlackRain),
+// each at the weight of the move it replaces.
+export const REND_STORM_REPLACES = Object.freeze({ rhOverhead: "rhSkyfall", rhCleave: "rhStormSlash", rhFlight: "rhBlackRain" });
+export const REND_STORM_MOVES = Object.freeze(REND_MOVES.map((id) => REND_STORM_REPLACES[id] || id));
+export const REND_STORM_WEIGHTS = Object.freeze(Object.fromEntries(REND_MOVES.map((id) => [REND_STORM_REPLACES[id] || id, REND_WEIGHTS[id]])));
+// The design's numbers, exactly (its section 2). Every bolt strikes within its mark's `r` plus the usual PAD (.3, rendhorn-moves.ts);
+// `share` is a share of the move's damage (.45 and .12 are the Sundering Slam's own eruption and burning-ground shares).
+// - skyfall: one bolt (`single`: a great mark on her, no farther than `reach` from him, following her for `track` of the warning, then
+//   holding) or, on a hashed pick under `triple.chance`, three (`triple`: the first lands as the warning ends; the second and third are
+//   each marked as the one before lands and land `every` s later; each mark follows her for its first `track`, at most `triple.reach` from
+//   him). `erupt`: s from the last strike to its recovery, as the Slam's eruption. No lava, no fissure.
+// - slash: the Great Cleave's first cut unchanged; as its sweep ends, `rows` rows of marks open in a fan aimed at her (row k `rows[k]`
+//   tiles out, `bolts[k]` bolts `angle[k]` degrees apart); the first row lands when the second cut did (REND.cleave.between later), each
+//   further row `rowEvery` s after the one before. One slash hits once at most.
+// - rain: he lifts `rise` tiles, the blade to the sky, and hangs `active` s, then recovers. `volleys` volleys, the first as the warning
+//   ends, then `every` s apart; each is one mark on her and `around` round it `spacing` tiles out (turned by a hash), shown `lead` s ahead,
+//   never following. The first bolt of a rain to hit does `first`, later ones `share`. No lava.
+// - arrives, fromQuesting, fromRendhorn: how it appears (section 4; rendhorn-hooks.ts).
+export const REND_STORM = Object.freeze({
+  version: 1,
+  skyfall: Object.freeze({ reach: 2.8, erupt: .45, // s before its recovery, as the Slam's eruption
+    single: Object.freeze({ r: 1.5, track: .55, share: 1 }),
+    triple: Object.freeze({ chance: .4, r: 1, every: .9, track: .5, reach: 3.4, share: .45 }) }),
+  slash: Object.freeze({ rows: Object.freeze([1.7, 3.3, 4.9, 6.5]), bolts: Object.freeze([3, 3, 4, 4]), angle: Object.freeze([50, 42, 42, 36]) /* degrees between bolts of a row */, r: .85, rowEvery: .16, share: 1 }),
+  rain: Object.freeze({ volleys: 4, every: .8, lead: .85, around: 6, spacing: 2.6, r: .8, first: .45, share: .12, active: 1.2, rise: .9 }),
+  arrives: .2, fromQuesting: 1 / 3, fromRendhorn: 1 / 3,
+});
+// What the design leaves to the build (not its rules): the hash resolution, the bounded pools and the look's timings and limits.
+// caps: `strikes` bolts marked and falling (the tell pool's own cap: BEAST_TELL_KINDS.rendhorn.cap), `bolts` drawn (lit, then a scorch),
+// `groups` the moves whose hits are counted together (a slash's one hit, a rain's first share). look: `lit` s a bolt is lit (reduced
+// motion: `quietLit`, a still line), its scorch `scorch` s; at most `maxLit` lit at once; `lights` washes at once and `sparks` a scorch
+// (phone, then PC: at most lights × 1 and bolts × sparks: 20 × 3 = 60 on a phone, 20 × 15 = 300 on a PC); side branches on a PC only.
+export const REND_STORM_FX = Object.freeze({
+  resolution: 1000,
+  caps: Object.freeze({ get strikes() { return BEAST_TELL_KINDS.rendhorn.cap; }, bolts: 20, groups: 4 }),
+  look: Object.freeze({ lit: .12, quietLit: .45, scorch: 1.4, maxLit: 7, lights: Object.freeze({ phone: 1, pc: 4 }), sparks: Object.freeze({ phone: 3, pc: 15 }), branches: Object.freeze({ phone: false, pc: true }) }),
+  get text() { return STORM_TEXT; },
+});
+const STORM_TEXT = Object.freeze({
+  title: "THE STORM BREAKS",
+  get banner() { return `${REND_NAME} takes its storm form!`; },
+  get fromRend() { return `${REND_NAME}'s red hide splits along its glowing cracks and falls away: dark scales underneath, and red and black lightning crawling on its blade.`; },
+  get fromQuest() { return `The Questing Beast's hide splits along every seam, and something heavier stands up out of it: ${mid()} in its storm form, at full strength.`; },
+  get rain() { return `${REND_NAME} hangs on its wings, its blade to the sky: black rain is coming.`; },
+});
+export const isRendStorm = (e) => isRendhorn(e) && !!e.rhStorm && !e.rendAlly;
+// The design's hash keys (section 4): a meeting `<seed>:rend-storm:v1:<cycle>:<rx>:<ry>`; a shift beastShiftRollKey(...) + ":storm".
+export const rendStormMeetKey = (seed, cycle, rx, ry) => `${seed}:rend-storm:v${REND_STORM.version}:${cycle}:${rx}:${ry}`;
+export const rendStormRoll = (key) => (hashSeed(key) % REND_STORM_FX.resolution) / REND_STORM_FX.resolution;
+export const rendStormMeets = (seed, cycle, rx, ry) => rendStormRoll(rendStormMeetKey(seed, cycle, rx, ry)) < REND_STORM.arrives;
+// A new hunt of it on (rx, ry) (world-beasts.ts worldBeastFor, after rendhornClaim claimed it): the storm form on its own roll (written
+// only when it is).
+export function rendhornHunt(seed, cycle, rx, ry) { const h = { rx, ry, tries: 0 }; if (rendStormMeets(seed, cycle, rx, ry)) h.storm = true; return h; }
+
+// ---------------------------------------------------------------- dormant: potential moves for a tempered or arch-tempered Rendhorn
+// Dormant: potential moves for a tempered or arch-tempered Rendhorn (Tim 2027-01-02), not used by any form yet. The four lightning moves
+// built before the storm form was designed (Red Bolt, Bolt Volley, Red Storm, Thunder Cleave): their rows, numbers, tells and code are
+// kept (rendhorn-moves.ts START/RUN rhBolt, rhVolley, rhStorm, rhThunder), but no kit holds them (REND_MOVES, REND_STORM_MOVES), so nothing
+// chooses them; only a direct call (startRendhornMove) plays one. Shares in line with its fists and sword: the bolt as the rake, the volley
+// as the flurry, the storm's bolts as the spiral's orbs (chip), the Thunder Cleave's cut as the Great Cleave, each wave a little under it.
+export const REND_TEMPERED_MOVES = Object.freeze({
+  rhBolt: { id: "rhBolt", name: "Red Bolt", dormant: true, range: [1.5, 11], cooldown: 3.4, windup: .55, minWindup: .62, recover: .35, damage: 1, tags: ["ranged", "lightning"], text: "It throws its free fist at the sky: a bolt of red and black lightning comes down on the marked circle under you. The mark follows you, then holds: roll out of it." },
+  rhVolley: { id: "rhVolley", name: "Bolt Volley", dormant: true, range: [0, 10], cooldown: 5.5, windup: .65, minWindup: .62, recover: .4, damage: .9, tags: ["ranged", "lightning"], text: "Several bolts at once: one on you and a ring of them round you, each marked. Find the gap between the circles." },
+  rhStorm: { id: "rhStorm", name: "Red Storm", dormant: true, range: [0, 12], cooldown: 11, windup: .8, minWindup: .62, active: 2.6, recover: .5, damage: .55, tags: ["ranged", "lightning", "zone"], text: "It calls the storm down over the marked ground: bolt after bolt falls, each on its own marked circle, some of them on you. Keep moving through the gaps, or get out from under it." },
+  rhThunder: { id: "rhThunder", name: "Thunder Cleave", dormant: true, range: [0, 8.5], cooldown: 7, windup: .75, minWindup: .62, recover: .55, damage: 1.15, big: true, tags: ["melee", "sword", "lightning"], text: "It cuts a wide arc with the greatsword and the cut goes on without it: waves of bolts strike out beyond the blade, each wider and farther than the last, every one marked. Roll through the cut and between the waves, or get behind it." },
+});
+// Their numbers (dormant, as REND_TEMPERED_MOVES).
+// Red Bolt: one bolt on the circle `r` under her (it follows her for `track` of the wind-up, then holds).
+// Bolt Volley: `n` bolts at once, each `r` round: one on her, the rest round her between `ring[0]` and `ring[1]` tiles out (hashed angles);
+// it follows her for `track` of the wind-up. One blow at most.
+// Red Storm: over the marked ground (`area` tiles round where she stood), `bolts` bolts one every `every` s, each marked `lead` s before it
+// falls within `r`; every `aim`th falls where she is as it is marked. Each is its own blow (chip).
+// Thunder Cleave: the cut (the Great Cleave's arc: `reach`, `inner`, `arc`), then `waves` bands of bolts out from it: wave k from
+// reach + gap + k × (depth + gap), `depth` deep, `widen` radians wider each side than the one before, `between` s after the one before,
+// each a blow of `waveShare`; every band is marked from the start, its lead its own.
+export const REND_TEMPERED = Object.freeze({
+  version: 1,
+  bolt: Object.freeze({ r: 1.05, track: .7 }),
+  volley: Object.freeze({ n: 6, r: .85, ring: Object.freeze([1.75, 2.6]), track: .6 }),
+  storm: Object.freeze({ area: 4.2, bolts: 12, every: .16, lead: .62, r: .9, aim: 3 }),
+  thunder: Object.freeze({ reach: 3.7, inner: .3, arc: 3.0, waves: 3, gap: .35, depth: 1.3, widen: .22, between: .3, waveShare: .8, track: .7, bolts: 3 }),
+});
+// Every Rendhorn row, whichever form or kit (monster-pack.ts ATTACK_MODULES spreads REND_ATTACKS, REND_STORM_ATTACKS and REND_TEMPERED_MOVES).
+export const rendAttack = (id) => REND_ATTACKS[id] || REND_STORM_ATTACKS[id] || REND_TEMPERED_MOVES[id];
+
 // ---------------------------------------------------------------- its art's sizes and colours (rendhorn-render.ts)
 // `height` tiles to the top of its shoulders standing (the Stalker stands about 1.3 at its back, the Questing Beast about 2.4 with its
 // head up); drawn at `lift` of a tile per tile up, as every walking beast; `sword` the blade's length (taller than the beast), `wing` the
@@ -174,6 +275,8 @@ export const REND_LORE = Object.freeze({
   met: "A brute that walks on goat's legs under a pair of torn wings, horns swept out like a held breath, a blade of black iron dragging behind it that is taller than it is. Where it has been, the air is cut, and the cuts take a long time to close.",
   deeper: "It does not chase. It opens the air in front of it and reaches through, and what it reaches for is already in its hand. Hunters who lived say the hand was cold, and the fist that came after it was not.",
   deepest: "The Questing Beast and the Rendhorn are two pages of one book, and the Corridor has kept them both. Neither page says whether it took up violence or was taken by it; only that it has never set it down.", // the last line (Tim 2027-01-01, chosen)
+  // the storm form, once she has met it (bestiary-lore.ts LORE_NOTES; save.codex.rendStorm)
+  storm: "Some hunters have seen it stand up in the other beast's skin, dark as a storm over ash, the cracks in it lit red. Then it does not reach for you; it calls down on you, and the sky answers in red and black.",
 });
 export const REND_EPITHET = "The Hand Through the Wound";
 
@@ -216,8 +319,23 @@ export const beastShiftRollKey = (seed, from, cycle, rx, ry, shift = 0) => `${se
 // The forms a fight has taken, in order, the one it began as first (a hunt's `forms`, written at each shift, additive at schema 14). A
 // hunt saved before `forms` was kept is read back from its count and its form: the two forms alternate, so the count and the last form
 // give the whole sequence. Bounded: never more than BEAST_SHIFT.perFight + 1 forms.
+// The storm form (REND_STORM) adds the one shift between the same kind: a normal Rendhorn becoming the storm Rendhorn. So a kept `forms`
+// is consistent when each step is to the other kind, or is a Rendhorn after a Rendhorn whose later hunt was the storm form (its own
+// `storm`, or the hunt's `formsStorm`, written at each shift) and whose earlier one was not (the storm form only ever becomes the
+// Questing Beast). A fight of Questing Beast -> Rendhorn -> storm Rendhorn reads back as itself, never as Rendhorn, Questing Beast,
+// Rendhorn (which would earn the Shatterstar by mistake).
+const stormAt = (a, n, i) => { const k = a?.formsStorm, kept = Array.isArray(k) && k.length === n + 1 && k[i] === true; return i === n ? a?.storm === true || kept : kept; };
 export function beastShiftForms(a, form) {
   const n = Math.min(BEAST_SHIFT.perFight, Math.max(0, Math.floor(Number(a?.shifts) || 0))), kept = Array.isArray(a?.forms) ? a.forms : null;
-  if (kept && kept.length === n + 1 && kept[n] === form && kept.every((f, i) => (f === REND_KIND || f === "questingBeast") && (i === 0 || BEAST_SHIFT.forms[kept[i - 1]] === f))) return kept.slice(); // kept whole and consistent
+  const step = (i) => BEAST_SHIFT.forms[kept[i - 1]] === kept[i] || (kept[i - 1] === REND_KIND && kept[i] === REND_KIND && stormAt(a, n, i) && !stormAt(a, n, i - 1));
+  if (kept && kept.length === n + 1 && kept[n] === form && kept.every((f, i) => (f === REND_KIND || f === "questingBeast") && (i === 0 || step(i)))) return kept.slice(); // kept whole and consistent
   const out = [form]; for (let k = 0; k < n; k++) out.unshift(BEAST_SHIFT.forms[out[0]]); return out;
+}
+// Which of a fight's forms (`forms`, as beastShiftForms reads them) were the storm Rendhorn, in their order (a hunt's `formsStorm`, written
+// at each shift, additive at schema 14): kept when whole and consistent (true only on a Rendhorn, the last one its hunt's own `storm`),
+// else read back as none but this hunt's own.
+export function beastShiftStorms(a, forms) {
+  const kept = a?.formsStorm, n = forms.length, last = n > 0 && forms[n - 1] === REND_KIND && a?.storm === true;
+  if (Array.isArray(kept) && kept.length === n && kept.every((v, i) => typeof v === "boolean" && (!v || forms[i] === REND_KIND)) && (n === 0 || kept[n - 1] === last)) return kept.slice();
+  const out = new Array(n).fill(false); if (last) out[n - 1] = true; return out;
 }

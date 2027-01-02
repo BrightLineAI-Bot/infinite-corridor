@@ -3,6 +3,15 @@
 ## Unreleased
 
 - Unreleased: The Cleaving Rite, in the Cleaving Manual. At the Ember Refuge's Shrine of Immersion, cut ground reached only by the Canopy Sling from your map: a page-wide block around a sling landing in three bands, 20 Divine Viscera a band (the middle, the middle and one side, or all three; a band with nothing to cut is free), chosen in the Cleaving Manual, a full-screen book whose map is the Atlas tattoo (black ink on white, pages to volumes, with square section tiles when zoomed in), sling ground hatched, with a free "Nearest sling" finder. The Atlas itself always draws the colour mosaic now: the Options toggle for its tattoo style is gone. It brings your farthest reach, and with it the Questing Beast, Rendhorn, Listener and Watcher, back down. Walked ground is never cut; what you found and earned there stays yours; your lit Wayglasses there go dark. Older landings count too: ground cut off from home with a lit Crown Rest in it or within 8 sections. The Bestiary keeps what you had reached: a cut never takes lore back.
+- **Release 1575: the Rendhorn's storm form,** built to the Unreal design.
+  - **The storm form** wears the Questing Beast's scales and brings down red and black lightning in place of the Slam, the Cleave and the Wake of Embers, with the same timing and damage:
+    - **Skyfall:** one great bolt, or three.
+    - **Storm Slash:** the first cut, then four rows of bolts.
+    - **Black Rain:** four volleys, called while it hovers.
+  - **How often:** one meeting in five, and one in three of its changes. A storm Rendhorn always changes into the Questing Beast.
+  - **Marks:** its bolts are marked in red and black.
+  - **In-game look:** the Rendhorn now has the game's cleaner finish.
+
 - **Release 1574: the Elderthorn,** a towering walking tree and a new world beast (pool version 6). It is rare anywhere and far more likely in and beside the woods.
   - **Its moves:**
     - **Root Passage:** it leaves a withering husk and rises at your side.
