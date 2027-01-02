@@ -126,6 +126,14 @@ export const BEAST_TELL_KINDS = Object.freeze({
     shift: T_("circle", "heavy") /* the shift between it and the Questing Beast (rendhorn.ts BEAST_SHIFT): the ring that heaves as the new form stands */,
     bolt: T_("circle", "blow", false, "storm"), skyBolt: T_("circle", "heavy", false, "storm"),
     volley: T_("circle", "blow"), storm: T_("circle", "zone"), sbolt: T_("circle", "blow"), tcut: T_("sector", "heavy"), twave: T_("sector", "blow") }) }),
+  // The Elderthorn (2027-01-01; elderthorn.ts): Root Passage's rising ring, the brambles' lanes, the grove's bursts and fruit landings,
+  // each bomblet's pop circle (riding with it), the swarm's cloud, the whip's sweep and lash, each tangle's head (riding with it), each
+  // detonation blast, the cage's closing wall and its tendrils, autumn's gusts (a push), winter's frost (a harmless slow) and spring's
+  // eruptions.
+  elderthorn: Object.freeze({ cap: 32, life: 12, oy: .5, steal: true, kinds: Object.freeze({
+    emerge: T_("circle", "heavy"), bramble: T_("lane", "blow"), tree: T_("circle", "blow"), fruit: T_("circle", "blow"), seed: T_("circle", "blow"),
+    swarm: T_("circle", "blow"), sweep: T_("sector", "blow"), lash: T_("capsule", "heavy"), tangle: T_("circle", "blow"), blast: T_("circle", "blow"),
+    cage: T_("ring", "blow"), tendril: T_("capsule", "blow"), gust: T_("lane", "force", true), frost: T_("circle", "status"), bloom: T_("circle", "blow") }) }),
   // Stage 2 (2027-01-01). The Aeromantle (octopus-moves.ts): its moves' own warnings are its pack telegraph (`pack.tele`, drawn as tells
   // by tells-minor.ts with the shape hints it gives); this pool holds the rest: each Rising Arm's and ink drop's circle (their hazards'
   // warning), the Maelstrom's stinging eye, the hatch drop's landing.

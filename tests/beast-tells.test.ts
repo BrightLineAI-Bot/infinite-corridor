@@ -18,6 +18,8 @@ import { ERRATA, ERRATA_CAPS, ERRATA_MOVES, ERRATA_KIND } from '../src/errata.ts
 import { STORMWHEEL, STORMWHEEL_CAPS, STORMWHEEL_MOVES, STORMWHEEL_KIND } from '../src/stormwheel.ts';
 import { SIDELONG, SIDELONG_CAPS, SIDELONG_MOVES, SIDELONG_KIND } from '../src/sidelong.ts';
 import { KAIJU, KAIJU_MOVES, KAIJU_KIND } from '../src/kaiju.ts';
+import { ELDER, ELDER_MOVES, ELDER_KIND } from '../src/elderthorn.ts'; // the Elderthorn (2027-01-01)
+import { drawElderthornGround } from '../src/elderthorn-render.ts';
 import { drawUnfolderGround } from '../src/unfolder-render.ts';
 import { drawBelfryGround } from '../src/belfry-render.ts';
 import { drawGnomonGround } from '../src/gnomon-render.ts';
@@ -57,6 +59,7 @@ const BEASTS = [
   { id: 'sidelong', kind: SIDELONG_KIND, moves: SIDELONG_MOVES, run: 'sdlRun', fx: 'sdlFx', caps: SIDELONG_CAPS, ground: drawSidelongGround },
   { id: 'kaiju', kind: KAIJU_KIND, moves: KAIJU_MOVES, run: 'kjRun', fx: 'kjFx', caps: KAIJU.caps, ground: drawKaijuGround },
   { id: 'rendhorn', kind: REND_KIND, moves: REND_MOVES, run: 'rhRun', fx: 'rhFx', caps: REND.caps, ground: drawRendhornGround }, // the Rendhorn (2026-12-31)
+  { id: 'elderthorn', kind: ELDER_KIND, moves: ELDER_MOVES, run: 'etRun', fx: 'etFx', caps: ELDER.caps, ground: drawElderthornGround }, // the Elderthorn (2027-01-01)
   // stage 2 (2027-01-01); `pack`: the move runs on e.pack (view() reads it as a run record) and its own warning is its pack telegraph;
   // `key`: its tell pool's name on its effects record
   { id: 'skyWhale', kind: SKY_WHALE_KIND, moves: SKY_WHALE_MOVES, run: 'whaleRun', fx: 'whaleFx', caps: SKY_WHALE_CAPS, ground: drawSkyWhaleGround },
@@ -90,7 +93,7 @@ test('the contract: one frozen table; no timing of its own (no floor); the damag
   for (const B of BEASTS) { const row = BEAST_TELL_KINDS[B.id]; assert.ok(row, B.id); assert.ok(row.cap > 0 && row.cap <= 32 && row.life > 0 && row.life <= 12, `${B.id}: bounded`);
     assert.equal(B.caps.marks, row.cap, `${B.id}: its caps read the tell table`);
     for (const [k, K] of Object.entries(row.kinds) as any) { assert.ok(TELL_SHAPES.includes(K.shape), `${B.id} ${k} shape`); assert.ok(TELL_SEV.includes(K.sev), `${B.id} ${k} severity`); } }
-  assert.equal(Object.keys(BEAST_TELL_KINDS).length, 15, 'stage 1: the eight newest beasts, and the Rendhorn (2026-12-31); stage 2: five more and the pack\'s (ordinary monsters)');
+  assert.equal(Object.keys(BEAST_TELL_KINDS).length, 16, 'stage 1: the eight newest beasts, and the Rendhorn (2026-12-31); stage 2: five more and the pack\'s (ordinary monsters); the Elderthorn (2027-01-01)');
 });
 
 test('the pool: made once, a stale or resized pool made again empty; lay, age, clear (with kept kinds); a full pool drops a tell, or reuses its oldest for the Joka; an unknown kind throws', () => {

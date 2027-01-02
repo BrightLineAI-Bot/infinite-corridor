@@ -160,7 +160,10 @@ test('the overworld spawner: version-pinned, any biome from ring 8, at its odds,
 // claimed, takes three of the 400 sections here (rows 155, 206, 382), and with its hunts holding the shared buffer, 17 later world-beast
 // picks shift (lodestarKeel, briarStag, machineQueen, kaiju, stormwheel, belfry, astralWorm, gnomon, psychicCrystal, voidWalker, mimicEye);
 // every changed row is a world beast's, every other creature as on main 88c45a92c2 (diffed row by row). Was '5926fdaaf710ba32'.
-const MAIN_FIELD = 'f6f7b933f093f2d2';
+// POOL version 6 (deliberate, 2027-01-01: the Elderthorn, tests/elderthorn.test.ts): one of the 3549 rows changes, a world beast's (section
+// 174's Morphing Blob hunt goes to the Elderthorn by its own roll on that wooded section); every other row is as on main f19c548ddd
+// (diffed row by row). Was 'f6f7b933f093f2d2'.
+const MAIN_FIELD = '89115323622de8e2';
 test('in the game, new ground: every other creature as on main; the pair on about 1 in 70 fresh sections; seen-before ground never gains it', { timeout: 300000 }, () => {
   const s: any = freshSave(); s.seed = 'HF'; s.perception.aperture = 3255; s.level = 25; const g: any = new Game(s, 0); let pairs = 0, n = 0, seen: any = null; const list: any[] = [];
   for (let i = 0; i < 400; i++) { const a = i * 2.399, r = 9 + (i % 60) * 6, rx = Math.round(Math.cos(a) * r), ry = Math.round(Math.sin(a) * r); g.rx = rx; g.ry = ry; g.loadArea('overworld', false); n++;

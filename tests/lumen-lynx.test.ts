@@ -49,7 +49,7 @@ test('the catalogue: a world-beast row after every older beast, at chance 0, Ape
 
 // ------------------------------------------------------------------------------------------------ the pool: version 5, older versions unchanged
 test('the pool: version 5 (a fresh journey); version 4 claims byte-identically to origin/main 254ae30015 (release 1520), and 3 and 2 as before', () => {
-  assert.equal(POOL.version, 5); assert.equal(freshSave().beastRotation.v, 5); const J = POOL_JOIN.lumenLynx; assert.equal(J.from, 5); assert.equal(J.ground, LYNX_POOL); assert.ok(J.home >= 4 * J.elsewhere);
+  assert.equal(POOL.version, 6 /* POOL version 6: the Elderthorn (2027-01-01) */); assert.equal(freshSave().beastRotation.v, 6 /* POOL version 6 (2027-01-01) */); const J = POOL_JOIN.lumenLynx; assert.equal(J.from, 5); assert.equal(J.ground, LYNX_POOL); assert.ok(J.home >= 4 * J.elsewhere);
   assert.equal(beastClaimChance(LYNX_ID, 40, 5), 0, 'it adds nothing to a section\'s claim total');
   assert.deepEqual(goldenSweep(4), { n: 6858, digest: 1444109505 }); assert.deepEqual(goldenSweep(3), GOLDEN[3]); assert.deepEqual(goldenSweep(2), GOLDEN[2]);
 });
@@ -63,7 +63,7 @@ test('version 5 against version 4: the same sections are claimed; every one Lume
 });
 test('a journey on version 4 moves to version 5 on load, claims, met and slain records kept; it gains an empty record; idempotent', () => {
   const s: any = opened('LNX-MIG'); s.beastRotation = { v: 4, sections: 500, lastMet: { voidWalker: 400 }, later: 'kept' }; s.worldBeasts.voidWalker = { ...s.worldBeasts.voidWalker, active: { rx: 30, ry: 4, tries: 0 }, cycle: 3, slain: 1 }; delete s.worldBeasts.lumenLynx;
-  const m: any = migrateSave(JSON.parse(JSON.stringify(s))); assert.equal(m.beastRotation.v, 5); assert.deepEqual(m.beastRotation.lastMet, { voidWalker: 400 }); assert.equal(m.beastRotation.later, 'kept');
+  const m: any = migrateSave(JSON.parse(JSON.stringify(s))); assert.equal(m.beastRotation.v, 6 /* POOL version 6 (2027-01-01) */); assert.deepEqual(m.beastRotation.lastMet, { voidWalker: 400 }); assert.equal(m.beastRotation.later, 'kept');
   assert.deepEqual(m.worldBeasts.voidWalker.active, s.worldBeasts.voidWalker.active); assert.ok(m.worldBeasts.lumenLynx && m.worldBeasts.lumenLynx.active === null); assert.equal(m.lynxJoined, undefined, 'no join record until it comes');
   const again: any = migrateSave(JSON.parse(JSON.stringify(m))); assert.deepEqual(again.beastRotation, m.beastRotation);
 });
