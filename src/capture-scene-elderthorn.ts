@@ -193,9 +193,9 @@ export function* elderthornSequenceGen(calm) {
   const hfr = {}; for (const [nm, p] of Object.entries(calm ? { h: hP(1) } : { dim: hP(.6), h: hP(1) })) { hfr[nm] = [paintElder(p, 180, 268, 7146)]; yield; }
   const hnear = blank(W, H); paintNear(hnear, 300, { trunks: false, seed: 7161 }); yield;
   const hero = scene("elderHero", [backL, // (the same forest, painted once: the build budget) mist(calm, "farMist", 170, 90, 7147),
-    { id: "beast", kind: "image", sprite: act(hfr, [84, 318], .8), keys: calm ? [{ t: 0, x: 92, y: 330, pose: "h" }] : [{ t: 0, x: 92, y: 336, pose: "dim" }, { t: .9, pose: "h" }, { t: s(T.hero), x: 92, y: 330 }], area: [0, 0, W, H] },
-    { kind: "glow", x: 96, y: 206, r: 54, squash: 1.4, tint: "sp0", amounts: [.12, .24], into: ["ink", "b0", "b1", "b2", "b3", "b4", "b5", "sp0", "sp1", "sp2", "sp3", "mi0", "mi1", "ms0", "ms1", "lf1", "lf2", "dd1", "dd2", "gr2", "fw2"], only: ["beast", "nearMist"], falloff: 1.3 },
-    mist(calm, "nearMist", 276, 50, 7148, ["gr2", "fw2", "mi0", "mi1"], [-3, 0]), gridSprite("ferns", hnear, W, H),
+    { id: "beast", kind: "image", sprite: act(hfr, [84, 318], .8), keys: calm ? [{ t: 0, x: 92, y: 362, pose: "h" }] : [{ t: 0, x: 92, y: 368, pose: "dim" }, { t: .9, pose: "h" }, { t: s(T.hero), x: 92, y: 362 }], area: [0, 0, W, H] },
+    { kind: "glow", x: 96, y: 238, r: 54, squash: 1.4, tint: "sp0", amounts: [.12, .24], into: ["ink", "b0", "b1", "b2", "b3", "b4", "b5", "sp0", "sp1", "sp2", "sp3", "mi0", "mi1", "ms0", "ms1", "lf1", "lf2", "dd1", "dd2", "gr2", "fw2"], only: ["beast", "nearMist"], falloff: 1.3 },
+    mist(calm, "nearMist", 284, 40, 7148, ["gr2", "fw2", "mi0", "mi1"], [-3, 0]), gridSprite("ferns", hnear, W, H),
     { kind: "particles", area: [40, 120, 110, 150], count: calm ? 0 : 24, drift: [0, -22], wobble: 5, bob: 2, ramp: ["sp0", "sp1", "sp3"], cycles: 1, spread: 2, seed: 7149 }, motes(calm, [0, 0, W, 200], 20, 7152)]);
 
   return seqOf("elderthorn", C.title, { woods, hero }, [
