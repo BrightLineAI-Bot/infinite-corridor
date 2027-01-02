@@ -64,7 +64,11 @@ export const CLEAVING_RITE = f({
   action: "cleave",
   text: f({
     name: "Cleaving Rite",
-    label: "Cleaving Rite · cut sling-reached ground from your map",
+    manual: "The Cleaving Manual",
+    nearest: "Nearest sling",
+    nearestNone: "No Crown Sling is known yet: rest on a great tree's crown (its Crown Rest) and the Manual marks its sling.",
+    nearestAt: (q) => `Nearest sling: the ${q.kind === "rest" ? "Crown Rest" : "crown marked after a sling landing"} ${q.dir} · ${q.d} (${q.rx}, ${q.ry})${q.kind === "rest" ? ", lit: Wayglass travel takes you there" : ", not yet reached"}.${q.bound ? " The sling is still bound: it answers only one who has faced the Watcher." : ""}`,
+    label: "The Cleaving Manual · cut sling-reached ground from your map",
     intro: (cost, have) => `The basin can cut ground reached only by the Crown Sling from your map, around one landing at a time: a block a page wide (51 × 51 sections), in three bands of 17 rows, north, middle and south. Cut the middle, the middle and one side, or all three, at ${cost} Divine Viscera a band (a band with nothing to cut is free). Walked ground is never cut. What you found and earned there stays yours; the ground forgets you, your lit Wayglasses there go dark, and your farthest reach falls back to what is left. You hold ${have}.`,
     none: "Nothing on your map was reached by the Crown Sling alone: every step of it joins the Refuge's ground. The Rite has nothing to cut.",
     landing: (c) => `${KIND_WORD[c.kind] || "Landing"} ${c.dir} · ${c.dist} (${c.rx}, ${c.ry}) · farthest ring ${c.far}`,
@@ -270,4 +274,19 @@ export function cleave(save, at, id, here, viscera) {
   R.anchors = R.anchors.slice(-C.anchors);
   const to = Math.floor(farthest(save)); // (this also refreshes quests.ts's memo on the new count)
   return { ok: true, changed: true, n: cut.size, cost: o.cost, from: p.from, to, message: T.done(cut.size, p.from, to, held(viscera.have())) };
+}
+
+// ------------------------------------------------------------------------------------------------ the sling finder
+// The nearest Crown Sling she knows of, from `from` ({ rx, ry }): the slings stand on every great tree's crown that has a Crown Rest
+// (crown-sling.ts layCrownSling, not a keep's), laid at load and never stored, so the known ones are her lit Crown Rests
+// (save.checkpoints, `crown`, not "Keep Rest": Wayglass travel reaches them) and the crowns the sling marked after a landing blown
+// off course (save.crownSling.log[].crown: seen from afar, not reached). A tree she has never climbed is not known, and finding one
+// would mean building sections, so it is not searched for. Returns { rx, ry, kind: "rest" | "crown", d, dir, bound } or null. Pure.
+export function nearestSling(save, from = { rx: 0, ry: 0 }, bound = false) {
+  const out = [], cps = plain(save?.checkpoints) ? save.checkpoints : {};
+  for (const k of Object.keys(cps)) { const c = cps[k]; if (plain(c) && c.crown === true && c.name !== "Keep Rest" && intIn(c.rx) && intIn(c.ry)) out.push({ rx: c.rx, ry: c.ry, kind: "rest" }); }
+  for (const q of Array.isArray(save?.crownSling?.log) ? save.crownSling.log : []) if (Array.isArray(q?.crown) && intIn(q.crown[0]) && intIn(q.crown[1])) out.push({ rx: q.crown[0], ry: q.crown[1], kind: "crown" });
+  let best = null, bd = Infinity;
+  for (const q of out) { const d = Math.hypot(q.rx - from.rx, q.ry - from.ry); if (d < bd || (d === bd && best && (q.kind === "rest" && best.kind !== "rest" || q.rx < best.rx || (q.rx === best.rx && q.ry < best.ry)))) { bd = d; best = q; } }
+  return best ? { ...best, d: Math.round(bd), dir: compassWord(best.rx - from.rx, best.ry - from.ry), bound: !!bound } : null;
 }

@@ -232,3 +232,19 @@ test('older landings: a piece cut off from home with a lit Crown Rest in it, or 
   assert.deepEqual(s.cleavingRite.anchors.filter((a) => a.kind === 'rest'), [], 'rest anchors are read, never stored');
 });
 const T_word = (c) => CLEAVING_RITE.text.landing(c).split(' ').slice(0, 2).join(' ');
+
+test('the sling finder: the nearest known Crown Sling (a lit Crown Rest, or a crown marked after a landing), never a keep\'s rest', async () => {
+  const { nearestSling } = await import('../src/cleaving-rite.ts');
+  const s: any = freshSave(); s.seed = 'NEAR';
+  assert.equal(nearestSling(s, { rx: 0, ry: 0 }), null, 'none known');
+  s.checkpoints[K(0, 40)] = { rx: 0, ry: 40, x: 12, y: 12, name: 'Keep Rest', crown: true };
+  s.checkpoints[K(120, 0)] = { rx: 120, ry: 0, x: 12, y: 12, name: 'Crown Rest', crown: true };
+  s.checkpoints[K(10, 10)] = { rx: 10, ry: 10, x: 12, y: 12, name: 'Wayglass' };
+  let q = nearestSling(s, { rx: 0, ry: 0 }); assert.deepEqual([q.rx, q.ry, q.kind, q.d, q.dir], [120, 0, 'rest', 120, 'E']);
+  s.crownSling = { v: 1, launches: 1, log: [{ from: [0, 0], to: [300, 0], crown: [-60, -60], tree: false }] };
+  q = nearestSling(s, { rx: 0, ry: 0 }); assert.deepEqual([q.rx, q.ry, q.kind, q.dir], [-60, -60, 'crown', 'NW'], 'a marked crown, nearer');
+  assert.match(CLEAVING_RITE.text.nearestAt(q), /not yet reached/); assert.match(CLEAVING_RITE.text.nearestAt(nearestSling(s, { rx: 110, ry: 0 })), /Wayglass travel/);
+  assert.match(CLEAVING_RITE.text.nearestAt({ ...q, bound: true }), /still bound/);
+  const { drawManualTattoo } = await import('../src/menu-cleaving-rite.ts');
+  assert.equal(drawManualTattoo({} as any, 10, 10, null, { cx: 0, cy: 0, scale: 1 }, null, null, {}), false, 'no mural: the caller draws the ink tiles');
+});

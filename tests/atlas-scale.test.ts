@@ -55,7 +55,7 @@ test('each layer has its own look, and landmarks belong to the first layer alone
   // the larger layers' looks, asked for by the overview
   assert.deepEqual([muralOpts(20, 0, 0, 100, 100, { organic: true, organicStyle: 'stars' }).organicStyle, muralOpts(20, 0, 0, 100, 100, { organic: true }).organic], ['stars', true]); assert.equal('organic' in muralOpts(20, 0, 0, 100, 100, {}), false);
   assert.match(MAIN, /const atlasLook=\(\)=>tierLook\(atlasTier\),atlasOrganic=\(\)=>!!atlasMural&&atlasLook\(\)!=="mosaic";/);
-  assert.match(MAIN, /const atlasTattoo=\(\)=>!!atlasMural&&atlasLook\(\)==="mosaic"&&settings\.atlasTattoo===true;/, 'the first layer is the colour mosaic unless the Options setting asks for the tattoo');
+  assert.match(MAIN, /const atlasTattoo=\(\)=>false;/, 'the first layer is the colour mosaic (the tattoo is the Cleaving Manual\'s alone)');
 });
 
 test('the larger layers are deterministic and bounded, drawn in a few batched calls, the Refuge always marked', () => {
