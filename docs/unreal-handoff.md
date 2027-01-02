@@ -89,6 +89,12 @@ Each beast's kinds and pool size are in `BEAST_TELL_KINDS[beast]`.
 
 Kept current by the worker session as changes merge. Numbers are web release numbers.
 
+- **1575:** the Rendhorn's storm form, built to `docs/unreal-empowered-rendhorn.md` with its numbers (`REND_STORM`; red and black marks through `kindStyle.storm`; tell cap 20), plus the Rendhorn's in-game house style.
+  - **Web-only additions:** `REND_STORM_FX` (pool caps and look timings); a still bolt stays on screen .45 s under reduced motion; "full" quality counts as PC and everything else as phone.
+  - **Questing Beast busy:** if a normal Rendhorn's shift picks the Questing Beast while the Questing Beast is hunting elsewhere, no shift happens. It doesn't fall back to the storm form.
+  - **Lore gate:** a Rendhorn → storm fight also sets `codex.shiftFelled`, which opens the lore gate.
+  - **Dormant tempered moves:** `REND_TEMPERED_MOVES` keeps four extra lightning moves (Red Bolt, Bolt Volley, Red Storm, Thunder Cleave) for a future tempered Rendhorn. No form uses them.
+- **1574:** the Elderthorn, a new pool world beast at POOL version 6 (`src/elderthorn*.ts`). It is rare anywhere and far more likely in and beside the woods, and it has nine moves (see its file header and `ELDER_ATTACKS`). Close View shows it on a card.
 - **1573** (web-game session): the Atlas colour mosaic by default, the tattoo moved to Options. No creature change. Live: r1573.
 - **1572:** the Rendhorn's deepest lore opens only after felling a Questing Beast or Rendhorn that has shifted (`save.codex.shiftFelled`, `bestiary-lore.ts` `LORE_GATES`). Until then the page reads "The last page is reserved for hunters who know the beast's true nature."
 - **1571:**
@@ -107,7 +113,7 @@ Kept current by the worker session as changes merge. Numbers are web release num
 
 **In progress (web):** none.
 
-## 6. Notes for the empowered Rendhorn (the Unreal session's design, in progress; don't build it on web yet)
+## 6. Notes for the empowered Rendhorn (superseded: built on web as 1575 to docs/unreal-empowered-rendhorn.md)
 
 The Unreal session is designing an empowered Rendhorn: the Questing Beast's skin, and red and black lightning (single bolts, several bolts or a rain from the sky, and a slash sending bolts out in widening waves). It is different, not stronger. It can appear in this form, change into it mid-fight, or come from the Questing Beast's change at 50%. Points the design needs to settle so both versions share rules:
 
