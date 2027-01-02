@@ -12,7 +12,7 @@ import { Game } from '../src/game.ts';
 import { ensureWorldBeasts, WORLD_BEASTS } from '../src/world-beasts.ts';
 import { QUESTING_BEAST } from '../src/questing-beast.ts';
 import { BEAST_SHIFT, REND_ID, REND_KIND, REND_PROFILE, beastShiftRollKey } from '../src/rendhorn.ts';
-import { beastShiftRolls, beastShiftCheck, beastShiftFrame } from '../src/rendhorn-hooks.ts';
+import { beastShiftRolls, beastShiftCheck, beastShiftFrame, beastShiftToStorm } from '../src/rendhorn-hooks.ts';
 import { researchKills } from '../src/bestiary-lore.ts';
 import { rendhornPools, rendhornLive } from '../src/rendhorn-moves.ts';
 import { drawBeastShift, drawBeastShiftGround, SHIFT_LOOK } from '../src/rendhorn-render.ts';
@@ -33,7 +33,8 @@ const SECTIONS = new Map();
 const OTHER = { questingBeast: REND_KIND, [REND_KIND]: 'questingBeast' };
 function sectionFor(seed, from, want, then = undefined) {
   const key = `${seed}:${from}:${want}:${then}`; if (SECTIONS.has(key)) return SECTIONS.get(key);
-  for (let ry = 4; ry < 200; ry++) { if (beastShiftRolls(seed, from, 0, 20, ry) !== want) continue; if (then !== undefined && beastShiftRolls(seed, OTHER[from], 0, 20, ry, 1) !== then) continue; const s: any = freshSave(); s.seed = seed; const g: any = new Game(s, 0); g.rx = 20; g.ry = ry; g.loadArea('overworld', false); if (g.map.settlement || g.map.hamlet || g.map.farDomain) continue; SECTIONS.set(key, ry); return ry; }
+  for (let ry = 4; ry < 400; ry++) { if (beastShiftRolls(seed, from, 0, 20, ry) !== want) continue; if (then !== undefined && beastShiftRolls(seed, OTHER[from], 0, 20, ry, 1) !== then) continue;
+    if (want && beastShiftToStorm(seed, from, 0, 20, ry)) continue; if (then && beastShiftToStorm(seed, OTHER[from], 0, 20, ry, 1)) continue; /* the storm form's 1 in 3 (rendhorn.ts REND_STORM, 2027-01-02): these fights are the normal forms' */ const s: any = freshSave(); s.seed = seed; const g: any = new Game(s, 0); g.rx = 20; g.ry = ry; g.loadArea('overworld', false); if (g.map.settlement || g.map.hamlet || g.map.farDomain) continue; SECTIONS.set(key, ry); return ry; }
   throw new Error('no section');
 }
 // A journey with the `from` beast's hunt on section (20, ry), loaded, the Wayfarer beside it.
