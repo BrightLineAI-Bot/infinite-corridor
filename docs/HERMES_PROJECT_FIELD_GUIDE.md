@@ -8,7 +8,7 @@ Operator decision 2026-10-11: Test Bot makes all code changes through approved c
 
 
 
-## Unreleased — The Cleaving Rite
+## Release 1576 — The Cleaving Rite
 
 Tim (2027-01-02): flinging far with the Canopy Sling can push farthest reach (and the Questing Beast, Rendhorn, Listener and Watcher that scale with it) beyond what the player can handle; a forgiveness rite at the Immersion site cuts sling-reached ground off the map, a page-wide block around the landing in thirds at 20 Divine Viscera each ("you really shouldn't be doing that"), chosen on a stripped-down tattoo-style map with the sling ground hatched; walked ground is never cut.
 
