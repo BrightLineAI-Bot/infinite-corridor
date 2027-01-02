@@ -84,7 +84,7 @@ export const REND_INK = f_({ // pass 4 (house style): harmonised toward its peer
   fur: f_({ deep: "#0f0809", shade: "#1f1315", base: "#382321", lit: "#5c392e", hi: "#5c392e", rim: "#c4532e" }),
   skin: f_({ deep: "#1c0e0e", shade: "#381c1a", base: "#562e28", lit: "#7e4a3e", hi: "#7e4a3e", rim: "#d45e34" }),
   horn: f_({ deep: "#3e3226", shade: "#6e604c", base: "#a39479", lit: "#cbbfa4", hi: "#cbbfa4", rim: "#d88a58", tip: "#2a201a" }),
-  wing: f_({ deep: "#1e0a0b", shade: "#331110", base: "#4e1a16", lit: "#6e2a1f", glow: "#6e2a1f", edge: "#8e3c26", vein: "#2a0c0b", bone: "#8a6e58", boneLit: "#8a6e58", knuckle: "#8a6e58" }),
+  wing: f_({ deep: "#1e0a0b", shade: "#331110", base: "#4e1a16", lit: "#6e2a1f", glow: "#6e2a1f", edge: "#8e3c26", vein: "#2a0c0b", bone: "#73584a", boneLit: "#73584a", knuckle: "#73584a" }),
   iron: f_({ deep: "#09090c", base: "#1b1c21", lit: "#2f3138", sheen: "#2f3138", bevel: "#5f6470", edge: "#c9ced8", rim: "#c4532e", grip: "#3a2416", wrap: "#3a2416" }),
   hoof: "#17110f", hoofLit: "#17110f", eye: "#ffb347", eyeCore: "#fff1c4", eyeGlow: "rgba(255,140,40,.3)", tooth: "#ddd0b4", mouth: "#0a0304",
 });
@@ -96,7 +96,7 @@ export const REND_INK_EMPOWERED = f_({ // pass 4 (house style): the Questing Bea
   fur: f_({ deep: "#0f0d13", shade: "#1e1b24", base: "#38343f", lit: "#524d5a", hi: "#524d5a", rim: "#b8333a" }),
   skin: f_({ deep: "#141218", shade: "#28242d", base: "#3e3a45", lit: "#5a5562", hi: "#5a5562", rim: "#c23a3a" }),
   horn: f_({ deep: "#110e14", shade: "#1c1920", base: "#2a2530", lit: "#8c8478", hi: "#8c8478", rim: "#c23a3a", tip: "#f2ece0" }),
-  wing: f_({ deep: "#0c0a0f", shade: "#141218", base: "#221d27", lit: "#332b39", glow: "#4a1c26", edge: "#6e2030", vein: "#09070b", bone: "#5a5464", boneLit: "#5a5464", knuckle: "#5a5464" }),
+  wing: f_({ deep: "#0c0a0f", shade: "#141218", base: "#221d27", lit: "#332b39", glow: "#4a1c26", edge: "#6e2030", vein: "#09070b", bone: "#4c4756", boneLit: "#4c4756", knuckle: "#4c4756" }),
   iron: f_({ deep: "#08080b", base: "#19191e", lit: "#2c2d34", sheen: "#2c2d34", bevel: "#5c606c", edge: "#d8d6e0", rim: "#c23a3a", grip: "#2e2430", wrap: "#2e2430" }),
   hoof: "#0e0c10", hoofLit: "#0e0c10", eye: "#ff4a3a", eyeCore: "#fff1d8", eyeGlow: "rgba(255,52,48,.35)", tooth: "#f2ece0", mouth: "#07040a",
   vein: "#e0443a", veinCore: "#e0443a", veinGlow: "rgba(255,58,48,0)",
@@ -316,7 +316,7 @@ function crackle(ctx, x, y, R, k, t, quiet, seed, x1 = NaN, y1 = NaN) { const Bl
     ctx.stroke(); }
   ctx.globalAlpha = ga; }
 function bloodFlame(ctx, ix, k, t, quiet) { const cx = PX[ix], cy = PY[ix], R = PU * (.2 + .12 * k), ga = ctx.globalAlpha;
-  ctx.fillStyle = A.bloodGlow; ctx.globalAlpha = ga * k; ctx.beginPath(); ctx.arc(cx, cy, R * 2, 0, TAU); ctx.fill();
+  // pass 4 (house style): the flames and their core, no glow disc
   for (let j = 0; j < 5; j++) { const fl = quiet ? .8 : .65 + .35 * Math.sin(t * 14 + j * 1.9), a = -Math.PI / 2 + (j - 2) * .45, h = R * (1.1 + .5 * fl), bx = cx + Math.cos(a + Math.PI / 2) * R * .35;
     ctx.globalAlpha = ga * k * .9; ctx.fillStyle = j % 2 ? A.blood : "#ff3a2a"; ctx.beginPath(); ctx.moveTo(bx - R * .3, cy); ctx.quadraticCurveTo(bx + Math.cos(a) * h * .4 - R * .2, cy + Math.sin(a) * h * .5, bx + Math.cos(a) * h, cy + Math.sin(a) * h); ctx.quadraticCurveTo(bx + Math.cos(a) * h * .4 + R * .2, cy + Math.sin(a) * h * .5, bx + R * .3, cy); ctx.closePath(); ctx.fill(); }
   ctx.globalAlpha = ga * k; ctx.fillStyle = A.bloodCore; ctx.beginPath(); ctx.arc(cx, cy - R * .2, R * .35, 0, TAU); ctx.fill(); ctx.globalAlpha = ga;
@@ -433,9 +433,8 @@ function sword(ctx, far) {
 }
 // The air rent beside it: drawn where it hangs relative to the figure (its depth tilted as the figure's), so the reaching fist meets it.
 function airRent(ctx, Rt, t, quiet) { if (!Rt?.on || !(Rt.k > .01)) return; const wy = (Rt.y - B.y), cx = (Rt.x + .5) * S_ + OX, cy = (B.y + .6) * S_ + OY + (wy * L.tilt - 1.45 * B.k) * PU, H = S_ * (.5 + .55 * Rt.k), W = S_ * .1 * Rt.k, ga = ctx.globalAlpha, jit = quiet ? 0 : Math.sin(t * 23) * .12;
-  ctx.fillStyle = A.rent; ctx.globalAlpha = ga * .35; ctx.beginPath(); ctx.ellipse(cx, cy, W * 3.5, H * 1.15, .25, 0, TAU); ctx.fill();
-  ctx.globalAlpha = ga; ctx.fillStyle = A.rentVoid; ctx.beginPath(); ctx.moveTo(cx - W * .3, cy - H); ctx.quadraticCurveTo(cx + W * (1.4 + jit), cy - H * .2, cx + W * .2, cy + H); ctx.quadraticCurveTo(cx - W * (1.4 - jit), cy + H * .1, cx - W * .3, cy - H); ctx.fill();
-  ctx.strokeStyle = A.rent; ctx.lineWidth = Math.max(1, S_ * .045); ctx.stroke(); ctx.strokeStyle = A.rentCore; ctx.lineWidth = Math.max(1, S_ * .015); ctx.stroke(); }
+  ctx.globalAlpha = ga; ctx.fillStyle = A.rentVoid; // pass 4: the void and its one lit lip, no glow ctx.beginPath(); ctx.moveTo(cx - W * .3, cy - H); ctx.quadraticCurveTo(cx + W * (1.4 + jit), cy - H * .2, cx + W * .2, cy + H); ctx.quadraticCurveTo(cx - W * (1.4 - jit), cy + H * .1, cx - W * .3, cy - H); ctx.fill();
+  ctx.strokeStyle = A.rent; ctx.lineWidth = Math.max(1, S_ * .045); ctx.stroke(); }
 
 // ---------------------------------------------------------------- the figure
 const ORDER = new Array(12).fill(null).map(() => ({ id: 0, d: 0 })); // the draw list (preallocated, sorted in place)
@@ -506,17 +505,15 @@ export function drawRendhornGround(ctx, e, s, now, opts = null) {
     ctx.strokeStyle = A.lavaCore; ctx.lineWidth = Math.max(1, s * .06); ctx.stroke(); ctx.globalAlpha = ga; }
   // the rent under her and the hand coming out of it
   const G = Fx.grip; if (G.on && G.k > .01) { const c = scr(G.x, G.y, 0), cx = c.x, cy = c.y, R = U.rend.r * s * (.35 + .65 * G.k), jit = quiet ? 0 : Math.sin(t * 19) * .06;
-    ctx.fillStyle = A.rent; ctx.globalAlpha = ga * .3; ctx.beginPath(); ctx.ellipse(cx, cy, R * 1.1, R * .5, 0, 0, TAU); ctx.fill();
     ctx.globalAlpha = ga; ctx.fillStyle = A.rentVoid; ctx.beginPath(); ctx.moveTo(cx - R, cy); ctx.quadraticCurveTo(cx, cy - R * (.22 + jit), cx + R, cy); ctx.quadraticCurveTo(cx, cy + R * (.25 - jit), cx - R, cy); ctx.fill();
-    ctx.strokeStyle = A.rent; ctx.lineWidth = Math.max(1, s * .05); ctx.stroke(); ctx.strokeStyle = A.rentCore; ctx.lineWidth = Math.max(1, s * .015); ctx.stroke();
+    ctx.strokeStyle = A.rent; ctx.lineWidth = Math.max(1, s * .05); ctx.stroke(); // pass 4: the void and its one lit lip, no glow
     if (G.hand > .02) { const h = s * .9 * G.hand; ctx.fillStyle = A.skin[1]; ctx.strokeStyle = A.ink; ctx.lineWidth = Math.max(1, s * .035); // the forearm rising out of the rent, the fingers closed round her
       ctx.beginPath(); ctx.moveTo(cx - s * .13, cy); ctx.lineTo(cx - s * .1, cy - h * .7); ctx.lineTo(cx + s * .1, cy - h * .7); ctx.lineTo(cx + s * .13, cy); ctx.closePath(); ctx.stroke(); ctx.fill();
-      for (let k = 0; k < 4; k++) { const fx = cx - s * .16 + k * s * .105; ctx.beginPath(); ctx.moveTo(fx, cy - h * .68); ctx.quadraticCurveTo(fx - s * .02, cy - h * 1.05, fx + s * .05, cy - h * 1.12); ctx.lineWidth = Math.max(1.5, s * .07); ctx.strokeStyle = A.ink; ctx.stroke(); ctx.lineWidth = Math.max(1, s * .045); ctx.strokeStyle = A.skin[0]; ctx.stroke(); } } }
+      ctx.beginPath(); for (let k = 0; k < 4; k++) { const fx = cx - s * .16 + k * s * .105; ctx.moveTo(fx, cy - h * .68); ctx.quadraticCurveTo(fx - s * .02, cy - h * 1.05, fx + s * .05, cy - h * 1.12); } ctx.lineWidth = Math.max(1.5, s * .07); ctx.strokeStyle = A.ink; ctx.stroke(); ctx.lineWidth = Math.max(1, s * .045); ctx.strokeStyle = A.skin[0]; ctx.stroke(); } }
   // the blood-fire orbs
   for (const q of Fx.orbs) { if (!q.on) continue; const c = scr(q.x, q.y, .9), cx = c.x, cy = c.y, R = U.spiral.r * s, sh = scr(q.x, q.y, 0);
     ctx.globalAlpha = ga * .25; ctx.fillStyle = "#000"; ctx.beginPath(); ctx.ellipse(sh.x, sh.y, R * .9, R * .4, 0, 0, TAU); ctx.fill();
-    ctx.globalAlpha = ga * .55; ctx.fillStyle = A.blood; ctx.beginPath(); ctx.arc(cx, cy, R * 1.25, 0, TAU); ctx.fill(); ctx.globalAlpha = ga; ctx.fillStyle = "#ff4a3a"; ctx.beginPath(); ctx.arc(cx, cy, R * .8, 0, TAU); ctx.fill();
-    ctx.fillStyle = A.bloodCore; ctx.beginPath(); ctx.arc(cx, cy, R * .35, 0, TAU); ctx.fill(); }
+    ctx.globalAlpha = ga; ctx.fillStyle = A.blood; ctx.beginPath(); ctx.arc(cx, cy, R, 0, TAU); ctx.fill(); ctx.fillStyle = "#ff4a3a"; ctx.beginPath(); ctx.arc(cx, cy, R * .62, 0, TAU); ctx.fill(); }
   // bursts: impacts (dust), the eruptions' spouts, the blood blast, sparks
   for (const q of Fx.bursts) { if (!q.on) continue; const k = clamp01(q.t / (q.total || 1)), c = scr(q.x, q.y, 0), cx = c.x, cy = c.y; ctx.globalAlpha = ga * (1 - k);
     if (q.kind === 6) { const h = s * (1.4 * (1 - (1 - k) * (1 - k))); ctx.fillStyle = A.lava; ctx.beginPath(); ctx.moveTo(cx - q.r * s * .5, cy); ctx.quadraticCurveTo(cx, cy - h * 1.4, cx + q.r * s * .5, cy); ctx.fill(); ctx.fillStyle = A.lavaCore; ctx.beginPath(); ctx.moveTo(cx - q.r * s * .2, cy); ctx.quadraticCurveTo(cx, cy - h, cx + q.r * s * .2, cy); ctx.fill(); }
@@ -535,26 +532,26 @@ export function drawRendhornGround(ctx, e, s, now, opts = null) {
 const BP = new Float64Array(2 * 12);
 function scorch(ctx, q, s, quiet) { const Bl = REND_BOLT_LOOK, k = clamp01(q.t / (q.life || 1)), c = scr(q.x, q.y, 0), cx = c.x, cy = c.y, R = Bl.scorchR * s * (q.kind === 1 ? .8 : 1), ga = ctx.globalAlpha;
   ctx.globalAlpha = ga * (1 - k); ctx.fillStyle = Bl.scorch; ctx.beginPath(); ctx.ellipse(cx, cy, R, R * .5, ((q.seed % 7) - 3) * .04, 0, TAU); ctx.fill();
-  ctx.fillStyle = Bl.ember; ctx.globalAlpha = ga * (1 - k) * (1 - k) * .9; for (let i = 0; i < 4; i++) { const a = q.seed * .37 + i * 1.7, d = R * (.35 + .4 * fr(q.seed * .11 + i * .29)); ctx.beginPath(); ctx.arc(cx + Math.cos(a) * d, cy + Math.sin(a) * d * .5, Math.max(.8, s * .035), 0, TAU); ctx.fill(); }
+  ctx.fillStyle = Bl.ember; ctx.globalAlpha = ga * (1 - k) * (1 - k) * .9; for (let i = 0; i < Bl.embers; i++) { const a = q.seed * .37 + i * 1.7, d = R * (.35 + .4 * fr(q.seed * .11 + i * .29)); ctx.beginPath(); ctx.arc(cx + Math.cos(a) * d, cy + Math.sin(a) * d * .5, Math.max(.8, s * .035), 0, TAU); ctx.fill(); }
   ctx.globalAlpha = ga; }
 function drawBolt(ctx, q, s, t, quiet, capture) {
   const Bl = REND_BOLT_LOOK, L_ = REND_EMPOWERED.look, life = quiet ? L_.quietLife : L_.life; if (!(q.t < life)) return;
   const k = quiet ? .85 : 1 - (q.t / life) * (q.t / life), ph = quiet ? 0 : Math.floor(q.t * Bl.flicker), g = scr(q.x, q.y, 0), gx = g.x, gy = g.y, ga = ctx.globalAlpha, h = (i) => fr(Math.sin(q.seed * 12.9898 + ph * 4.1 + i * 78.233) * 43758.5453) - .5;
-  if (!quiet && q.t * 1000 < Bl.washMs) { const w = Bl.washPeak * (1 - q.t * 1000 / Bl.washMs), R = Bl.washR * s; ctx.fillStyle = Bl.wash; for (let i = 0; i < 3; i++) { ctx.globalAlpha = ga * w * (.25 + i * .25); ctx.beginPath(); ctx.ellipse(gx, gy, R * (1 - i * .3), R * (1 - i * .3) * .55, 0, 0, TAU); ctx.fill(); } } // the sky's flash, where it lands
+  if (!quiet && q.t * 1000 < Bl.washMs) { const w = Bl.washPeak * (1 - q.t * 1000 / Bl.washMs), R = Bl.washR * s; ctx.fillStyle = Bl.wash; ctx.globalAlpha = ga * w * .6; ctx.beginPath(); ctx.ellipse(gx, gy, R * .8, R * .44, 0, 0, TAU); ctx.fill(); } // one flat wash // the sky's flash, where it lands
   let n;
   if (capture) { // Close View's floor: the bolt's discharge on the ground, a forked star
     n = 0; for (let j = 0; j < 5; j++) { const a = (j / 5) * TAU + h(j) * .8; BP[n++] = a; BP[n++] = (.55 + .35 * (h(j + 9) + .5)) * s; }
-    for (let pass = 0; pass < 3; pass++) { ctx.strokeStyle = pass === 0 ? Bl.edge : pass === 1 ? Bl.body : Bl.core; ctx.globalAlpha = ga * k; ctx.lineWidth = Math.max(pass === 2 ? .8 : 1.2, s * (pass === 0 ? Bl.edgeW * .6 : pass === 1 ? Bl.bodyW * .7 : Bl.coreW)); ctx.beginPath();
+    for (let pass = 0; pass < 2; pass++) { ctx.strokeStyle = pass === 0 ? Bl.edge : Bl.body; ctx.globalAlpha = ga * k; ctx.lineWidth = Math.max(pass ? .8 : 1.2, s * (pass === 0 ? Bl.edgeW * .7 : Bl.bodyW)); ctx.beginPath();
       for (let j = 0; j < 5; j++) { const a = BP[j * 2], R = BP[j * 2 + 1]; ctx.moveTo(gx, gy); ctx.lineTo(gx + Math.cos(a + .35) * R * .5, gy + Math.sin(a + .35) * R * .25); ctx.lineTo(gx + Math.cos(a - .2) * R, gy + Math.sin(a - .2) * R * .5); } ctx.stroke(); }
     ctx.globalAlpha = ga; return; }
   // the column: from high over it down to the ground, jagged, with two forks
   const top = scr(q.x, q.y, q.kind === 1 ? Bl.sky * .6 : Bl.sky), tx = top.x, ty = top.y, N = Bl.segs; n = 0;
   for (let i = 0; i <= N; i++) { const f = i / N, j = i === 0 || i === N ? 0 : h(i) * 2 * Bl.jag * s * (1.1 - f * .5); BP[n++] = lerp(tx, gx, f) + j; BP[n++] = lerp(ty, gy, f); }
-  for (let pass = 0; pass < 3; pass++) { ctx.strokeStyle = pass === 0 ? Bl.edge : pass === 1 ? Bl.body : Bl.core; ctx.globalAlpha = ga * k * (pass === 0 ? .85 : 1); ctx.lineWidth = Math.max(pass === 2 ? .8 : 1.2, s * (pass === 0 ? Bl.edgeW : pass === 1 ? Bl.bodyW : Bl.coreW)); ctx.beginPath();
+  for (let pass = 0; pass < 2; pass++) { ctx.strokeStyle = pass === 0 ? Bl.edge : Bl.body; ctx.globalAlpha = ga * k; ctx.lineWidth = Math.max(pass ? .8 : 1.2, s * (pass === 0 ? Bl.edgeW : Bl.bodyW)); ctx.beginPath(); // pass 4: its red edge, its one bright core
     ctx.moveTo(BP[0], BP[1]); for (let i = 1; i <= N; i++) ctx.lineTo(BP[i * 2], BP[i * 2 + 1]);
     for (let f = 0; f < 2; f++) { const i = 3 + f * 2, sx = BP[i * 2], sy = BP[i * 2 + 1], side = h(i + 20) < 0 ? -1 : 1, len = (gy - ty) / N * Bl.fork * 3; ctx.moveTo(sx, sy); ctx.lineTo(sx + side * s * .5, sy + len * .4); ctx.lineTo(sx + side * s * (.7 + h(i + 30) * .3), sy + len * .75); }
     ctx.stroke(); }
-  ctx.fillStyle = Bl.core; ctx.globalAlpha = ga * k * .8; ctx.beginPath(); ctx.ellipse(gx, gy, s * .32, s * .14, 0, 0, TAU); ctx.fill(); // where it strikes
+  ctx.fillStyle = Bl.body; ctx.globalAlpha = ga * k * .8; ctx.beginPath(); ctx.ellipse(gx, gy, s * .32, s * .14, 0, 0, TAU); ctx.fill(); // where it strikes
   ctx.globalAlpha = ga; }
 
 
@@ -647,11 +644,11 @@ export function drawBeastShiftGround(ctx, e, s, now, opts = null) {
 // The called Rendhorn is the same figure (drawRendhorn) with its ground (drawRendhornGround, `ally`: no warnings drawn). Under it a faint
 // ember-gold ring, its one ally mark, kept low and quiet so it stays the beast it is. Its landing: a ring of torn earth thrown out to the
 // shockwave's reach, the ground's own colours. The horn's note round her: two thin rings widening and fading. Drawing only; nothing allocated.
-export const CALL_LOOK = f_({ ring: "rgba(255,196,96,.42)", ringCore: "rgba(255,236,190,.5)", ringR: .95, shock: "#c9a070", shockCore: "rgba(255,210,122,.8)", note: "rgba(255,170,70,.8)", noteCore: "rgba(255,244,214,.95)", noteR: 3.4 });
+// pass 4 (house style): the ally's mark one clean gold line, the note one line a ring
+export const CALL_LOOK = f_({ ring: "rgba(232,180,92,.5)", ringR: .95, shock: "#c9a070", shockCore: "rgba(255,210,122,.8)", note: "rgba(255,196,110,.85)", noteR: 3.4 });
 export function drawCallMark(ctx, e, s, now, k = 1, quiet = false) {
   if (!e || !(k > 0)) return false; S_ = s; OX = 0; OY = 0; const c = scr(Number(e.x) || 0, Number(e.y) || 0, 0), cx = c.x, cy = c.y, R = CALL_LOOK.ringR * s, pulse = quiet ? 1 : .85 + .15 * Math.sin(now / 420);
-  ctx.save(); ctx.globalAlpha *= k * pulse; ctx.strokeStyle = CALL_LOOK.ring; ctx.lineWidth = Math.max(1.5, s * .07); ctx.beginPath(); ctx.ellipse(cx, cy, R, R * .42, 0, 0, TAU); ctx.stroke();
-  ctx.strokeStyle = CALL_LOOK.ringCore; ctx.lineWidth = Math.max(1, s * .022); ctx.stroke(); ctx.restore(); return true;
+  ctx.save(); ctx.globalAlpha *= k * pulse; ctx.strokeStyle = CALL_LOOK.ring; ctx.lineWidth = Math.max(1.5, s * .07); ctx.beginPath(); ctx.ellipse(cx, cy, R, R * .42, 0, 0, TAU); ctx.stroke(); ctx.restore(); return true;
 }
 // `k` 0..1 through the shockwave; `r` its reach in tiles.
 export function drawCallShock(ctx, x, y, s, k, r, quiet = false) {
@@ -660,12 +657,11 @@ export function drawCallShock(ctx, x, y, s, k, r, quiet = false) {
   ctx.strokeStyle = CALL_LOOK.shockCore; ctx.lineWidth = Math.max(1, s * .05); ctx.stroke(); ctx.restore(); return true;
 }
 // The horn's note round her at (x, y) (entity space, as the beast's), `k` 0..1 through it: three rings of warm light widening from her
-// and fading, each with a bright core line. Reduced motion: one still ring, fading.
+// and fading (pass 4: one clean line each). Reduced motion: one still ring, fading.
 export function drawCallNote(ctx, x, y, s, k, quiet = false) {
   if (!(k >= 0 && k < 1)) return false; S_ = s; OX = 0; OY = 0; const c = scr(x, y, 0), cx = c.x, cy = c.y - s * .35, L = CALL_LOOK;
   ctx.save();
   for (let i = 0; i < (quiet ? 1 : 3); i++) { const q = quiet ? .55 : clamp01(k * 1.6 - i * .3); if (!(q > 0 && q < 1)) continue; const R = L.noteR * s * (.25 + .75 * q), a = quiet ? 1 - k : 1 - q;
-    ctx.globalAlpha = a * .9; ctx.strokeStyle = L.note; ctx.lineWidth = Math.max(2, s * .12 * (1 - q * .6)); ctx.beginPath(); ctx.ellipse(cx, cy, R, R * .5, 0, 0, TAU); ctx.stroke();
-    ctx.globalAlpha = a; ctx.strokeStyle = L.noteCore; ctx.lineWidth = Math.max(1, s * .035); ctx.stroke(); }
+    ctx.globalAlpha = a * .9; ctx.strokeStyle = L.note; ctx.lineWidth = Math.max(1.5, s * .08 * (1 - q * .6)); ctx.beginPath(); ctx.ellipse(cx, cy, R, R * .5, 0, 0, TAU); ctx.stroke(); } // pass 4: one clean line a ring
   ctx.restore(); return true;
 }
