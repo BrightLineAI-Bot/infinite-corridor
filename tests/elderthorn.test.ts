@@ -61,12 +61,16 @@ test('the catalogue: the last world-beast row (id `elderthorn`), its name in one
 test('version 5 (pinned) claims exactly as release 1573 did before the Elderthorn joined (golden digests recorded at origin/main f19c548ddd); versions 4 and 3 too', () => {
   assert.deepEqual(goldenSweep(5), { n: 6858, digest: 1410859439 }); assert.deepEqual(goldenSweep(4), { n: 6858, digest: 1444109505 }); assert.deepEqual(goldenSweep(3), { n: 6858, digest: 1323291697 });
 });
-test('version 6: the same sections are claimed as on version 5; every section it does not take keeps the beast version 5 gave it; it is met only in and beside wooded country, never before its `from`', () => {
-  const s: any = opened('ELDER-POOL'); assert.equal(POOL.version, 6); assert.equal(POOL_JOIN.elderthorn.from, 6); assert.equal(POOL_JOIN.elderthorn.ground, ELDER_POOL); assert.equal(POOL_JOIN.elderthorn.elsewhere, 0);
-  let claims = 0, met = 0, same = true, v5 = 0, wooded = 0;
+// Tim (2027-01-02): it roams the world as the others do: rare anywhere, several times as likely in and beside the woods (was: woods only).
+test('version 6: the same sections are claimed as on version 5; every section it does not take keeps the beast version 5 gave it; it is met in and beside wooded country far more often than elsewhere, never before its `from`', () => {
+  const s: any = opened('ELDER-POOL'); assert.equal(POOL.version, 6); assert.equal(POOL_JOIN.elderthorn.from, 6); assert.equal(POOL_JOIN.elderthorn.ground, ELDER_POOL);
+  assert.ok(POOL_JOIN.elderthorn.elsewhere > 0 && POOL_JOIN.elderthorn.home >= 4 * POOL_JOIN.elderthorn.elsewhere, 'rare elsewhere, strongly favoured at home');
+  let claims = 0, met = 0, same = true, v5 = 0, wooded = 0, homeSec = 0, awaySec = 0, atHome = 0, away = 0;
   for (let i = 0; i < 16000; i++) { const x = 10 + (i % 400), y = -20 + Math.floor(i / 400); const a = poolClaim(s, x, y, () => true, undefined, 6), b = poolClaim(s, x, y, () => true, undefined, 5); if (!!a !== !!b) same = false; if (b === ELDER_ID) v5++;
-    if (!a) continue; claims++; if (a === ELDER_ID) { met++; assert.ok(poolJoinHome(s, ELDER_ID, x, y), `${x},${y}: in or beside the woods`); if (poolJoinGround(s, ELDER_ID, x, y)) wooded++; } else assert.equal(a, b, 'a section it does not take goes to the beast version 5 gave it'); }
+    if (!a) continue; claims++; const home = poolJoinHome(s, ELDER_ID, x, y); if (home) homeSec++; else awaySec++;
+    if (a === ELDER_ID) { met++; if (home) atHome++; else away++; if (poolJoinGround(s, ELDER_ID, x, y)) wooded++; } else assert.equal(a, b, 'a section it does not take goes to the beast version 5 gave it'); }
   assert.ok(same, 'the same sections are claimed'); assert.equal(v5, 0, 'none before version 6'); assert.ok(met > 0, `met ${met} of ${claims}`); assert.ok(wooded > 0);
+  const hs = atHome / Math.max(1, homeSec), as = away / Math.max(1, awaySec); assert.ok(away > 0, `met elsewhere too (${away})`); assert.ok(hs > 3 * as, `its share at home ${hs.toFixed(3)} against ${as.toFixed(3)} elsewhere`);
 });
 test('its ground is the wooded regions (the Deepwood, the jungles, the Amberwood, the Karst Jungle, the Petrified Wood) at the region version its row names', () => {
   assert.deepEqual([...ELDER_POOL.regions], ['forest', 'jungle', 'amber', 'karst', 'petrified']); const s: any = opened('ELDER-WOOD'); let woods = 0, other = 0;

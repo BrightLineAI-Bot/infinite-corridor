@@ -61,6 +61,8 @@ export const ELDER_LOOK = f_({
   // A leaf mass: a few round lobes [x, y (radii), size], one body, a shade tone under it and one highlight.
   lobes: f_([f_([0, -.42, .56]), f_([-.5, -.08, .5]), f_([.52, -.1, .5]), f_([-.12, .3, .52]), f_([.34, .34, .4])]),
   ridgesShown: 5, knotsShown: f_([1, 3, 4]), eye: 1.45, // the bold bark ridges drawn, which of `knots` are drawn (none low on its front), the eye-knots' size (x face.r)
+  // the whip's look: its joints, the S's bend (a share of its length), the flowing wave's size and speed, its half-width at the shoulder and tip, its arch
+  whip: f_({ seg: 14, s: .2, flow: .06, speed: 7, w0: .19, tip: .018, arch: .9 }),
   swarm: f_({ specks: 64, lit: 6, cloud: 4, size: .085 }), // the swarm: its specks (every `lit`th catching light), the cloud's lobes, a speck's size (tiles)
   // bark: the lit edge, lit, base, shade, deep (far parts), deepest; harmonised with the Briar Stag's hide and the forest's trunks
   bark: f_(["#a88660", "#7e6042", "#5c4430", "#3f2f25", "#2c221d", "#1e1714"]),
@@ -223,15 +225,19 @@ function arm(ctx, side, far, reach) {
   else { ctx.beginPath(); for (let i = 0; i < Fn; i++) { fingerChain(side, i, reach); chainPath(ctx, 0, 0); } ctx.fillStyle = far ? P[4] : P[3]; ctx.fill();
     ctx.strokeStyle = far ? P[3] : P[1]; ctx.lineWidth = Math.max(1, PU * .025); ctx.beginPath(); for (let i = 0; i < Fn; i++) { fingerChain(side, i, reach); lightAdd(ctx); } ctx.stroke(); }
   return Ar; }
-// The whip: the right arm unspooled, from the shoulder out along etWhipA to `len` tiles, a travelling wave in it: one tapering root.
+// The whip: the right arm unspooled from the shoulder out along etWhipA to `len` tiles, one tapering root. Through the windup and the
+// sweep it flows in an S (two opposed bends, a wave travelling down it to the tip); as the lash leads in the S straightens, and on the
+// crack (etLash 1) it snaps out straight down its lane. Its shape only: the hit test is elderthorn-moves.ts's.
 function whip(ctx, e, k, lash) {
-  const a = Number(e.etWhipA) || 0, len = (lash > .5 ? U.whip.len : U.whip.reach) * k; armChain(1, 0); const sx = CH.x[0], sy = CH.y[0], s0 = CH.w[0];
-  const ex = B.x + Math.cos(a) * len, ey = B.y + Math.sin(a) * len, end = ground(ex, ey), endX = end.x, endY = end.y - .2 * PU, mx = (sx + endX) / 2, my = Math.min(sy, endY) - (1.2 - lash) * .9 * PU, w = J.quiet ? 0 : Math.sin(J.t * 9) * .3 * PU, N = 12;
+  const Wl = L.whip, a = Number(e.etWhipA) || 0, len = (lash > .5 ? U.whip.len : U.whip.reach) * k; armChain(1, 0); const sx = CH.x[0], sy = CH.y[0], s0 = CH.w[0];
+  const end = ground(B.x + Math.cos(a) * len, B.y + Math.sin(a) * len), endX = end.x, endY = end.y - .2 * PU, dx = endX - sx, dy = endY - sy, m = Math.sqrt(dx * dx + dy * dy) || 1, nx = -dy / m, ny = dx / m;
+  const bend = clamp01(1 - lash) * k, S = Wl.s * m * bend, flow = J.quiet ? 0 : Wl.flow * m * bend, ph = J.quiet ? 0 : J.t * Wl.speed, arch = (1 - lash) * Wl.arch * PU, N = Wl.seg;
   CH.n = N + 1; CH.x[0] = sx; CH.y[0] = sy; CH.w[0] = s0; CH.b[0] = 1;
-  for (let i = 1; i <= N; i++) { const t = i / N, u = 1 - t, wv = w * Math.sin(t * Math.PI * 2); CH.x[i] = u * u * sx + 2 * u * t * (mx + wv) + t * t * endX; CH.y[i] = u * u * sy + 2 * u * t * my + t * t * endY; CH.w[i] = (.2 - .17 * t) * PU; CH.b[i] = i % 3 === 1 ? 1.25 : 1; }
+  for (let i = 1; i <= N; i++) { const t = i / N, sw = Math.sin(t * TAU) * S * (1 - t * .35) + Math.sin(t * TAU * 1.5 - ph) * flow * t, up = Math.sin(t * Math.PI) * arch;
+    CH.x[i] = sx + dx * t + nx * sw; CH.y[i] = sy + dy * t + ny * sw - up; CH.w[i] = (Wl.w0 * Math.pow(1 - t, .85) + Wl.tip) * PU; CH.b[i] = 1; }
   if (SIL) { silChain(ctx); return; }
   shade(ctx, chainPath, P[2], P[3], false, CH.w[2] * 2); chainLight(ctx, P[1], null, null, false); ctx.restore();
-  ctx.fillStyle = A.ink; ctx.beginPath(); for (let i = 2; i < N; i += 2) { const s = i % 4 ? 1 : -1, x = CH.x[i], y = CH.y[i], r = CH.w[i]; ctx.moveTo(x - r * .4, y - s * r * .8); ctx.lineTo(x + r * .2, y - s * r * 2.2); ctx.lineTo(x + r * .5, y - s * r * .7); ctx.closePath(); } ctx.fill(); // thorns
+  ctx.fillStyle = A.ink; ctx.beginPath(); for (let i = 2; i < N - 1; i += 2) { const s = i % 4 ? 1 : -1, x = CH.x[i], y = CH.y[i], r = CH.w[i]; ctx.moveTo(x - r * .4, y - s * r * .8); ctx.lineTo(x + r * .2, y - s * r * 2.2); ctx.lineTo(x + r * .5, y - s * r * .7); ctx.closePath(); } ctx.fill(); // thorns
   const ga = ctx.globalAlpha; ctx.fillStyle = A.sap; ctx.globalAlpha = ga * (.4 + lash * .6); ctx.beginPath(); ctx.arc(endX, endY, (.08 + lash * .08) * PU, 0, TAU); ctx.fill(); ctx.globalAlpha = ga;
 }
 

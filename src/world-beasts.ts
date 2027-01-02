@@ -505,8 +505,9 @@ export const POOL_JOIN = Object.freeze({
   lumenLynx: Object.freeze({ from: 5, home: 4, elsewhere: .5, reach: 0, ground: LYNX_POOL }), // Lumenlynx (2026-12-29): the lunar, frost and crystal lands and the alien biome
   kaiju: Object.freeze({ from: 5, home: 4, elsewhere: .5, reach: 1, ground: KAIJU_POOL }), // the Joka (POOL version 5): the ash lands and the coasts, and a section round them
   // POOL version 6 (2027-01-01): the Elderthorn, only from version 6 (so version 5 claims exactly as release 1573 did: a golden digest,
-  // tests/elderthorn.test.ts). `elsewhere` 0: a tree walks where trees are, in and a section beside wooded country, never elsewhere.
-  [ELDER_ID]: Object.freeze({ from: 6, home: 4, elsewhere: 0, reach: 1, ground: ELDER_POOL }),
+  // tests/elderthorn.test.ts). Tim (2027-01-02: "like the other world beasts, it can roam the world"): rare anywhere (`elsewhere` .5, the
+  // world bosses' "rare elsewhere"), eight times as likely in and a section beside wooded country (`home` 4), as the Sidelong by its fens.
+  [ELDER_ID]: Object.freeze({ from: 6, home: 4, elsewhere: .5, reach: 1, ground: ELDER_POOL }),
 });
 // The new kin (Tim, 2026-12-29): three world beasts that answer one another's fights (each its own module's join: gnashmane.ts GNASH_JOIN
 // for Gnashmane). The shared marker on a joiner is `kinJoinOf` (its prey's id). The two cats (Lumenlynx and Gnashmane) are
