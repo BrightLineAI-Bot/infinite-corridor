@@ -12,7 +12,7 @@ import { freshSave, migrateSave } from '../src/types.ts';
 import { Game } from '../src/game.ts';
 import { ensureWorldBeasts, WORLD_BEASTS } from '../src/world-beasts.ts';
 import { REND_ID, REND_KIND, REND, beastShiftForms } from '../src/rendhorn.ts';
-import { beastShiftRolls, beastShiftCheck } from '../src/rendhorn-hooks.ts';
+import { beastShiftRolls, beastShiftCheck, beastShiftToStorm } from '../src/rendhorn-hooks.ts';
 import { REND_CALL, rendCallEarned, rendCallDelay, rendCallState, ensureRendCall, blowRendHorn, callPlaceOk, rendCallShown, kinFightOn, scriptedFight, rendCallMoved, rendCallWithHer } from '../src/rendhorn-call.ts';
 import { crownSpot } from '../src/game.ts';
 import { looseCrownSling } from '../src/crown-sling.ts';
@@ -75,7 +75,7 @@ test('earned only by Rendhorn -> Questing Beast -> Rendhorn ending in the Rendho
 });
 
 test('the real fight: the Rendhorn shifts to the Questing Beast and back, and its fall gives the Shatterstar once, with a banner and a Journal line', () => noRandom(() => {
-  const seed = 'CALL-EARN'; let ry = 4; while (!(beastShiftRolls(seed, REND_KIND, 0, 20, ry) && beastShiftRolls(seed, 'questingBeast', 0, 20, ry, 1))) ry++;
+  const seed = 'CALL-EARN'; let ry = 4; while (!(beastShiftRolls(seed, REND_KIND, 0, 20, ry) && !beastShiftToStorm(seed, REND_KIND, 0, 20, ry) && beastShiftRolls(seed, 'questingBeast', 0, 20, ry, 1))) ry++; // its first shift to the Questing Beast, not the storm form (REND_STORM)
   const { g, s, p } = journey({ seed, won: false, ry, before: (s) => { s.worldBeasts[REND_ID].active = { rx: 20, ry, tries: 0 }; s.worldBeasts[REND_ID].cooldown = 0; s.questingBeast.cooldown = 0; } });
   let e = g.enemies.find((q) => q.kind === REND_KIND); assert.ok(e, 'the Rendhorn');
   g.enemies = [e]; e.aggro = true; p.x = e.x; p.y = e.y + 2; keepHer(g); let now = 1000;

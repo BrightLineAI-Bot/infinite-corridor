@@ -8,6 +8,34 @@ Operator decision 2026-10-11: Test Bot makes all code changes through approved c
 
 
 
+## Release 1575 — The Rendhorn's storm form
+
+**CODE:**
+- **The storm form's data** (`rendhorn.ts`, design `docs/unreal-empowered-rendhorn.md`):
+  - `REND_STORM_ATTACKS`, `REND_STORM_MOVES` and `REND_STORM_WEIGHTS` add three rows that copy rhOverhead, rhCleave and rhFlight.
+  - `REND_STORM` holds the design's numbers; `REND_STORM_FX` holds the caps and look.
+  - Meetings: `rendStormMeetKey` / `rendhornHunt`, 20%.
+  - Shift history: `beastShiftForms` / `beastShiftStorms` with `formsStorm`. A Rendhorn may follow a Rendhorn only when the later hunt is storm.
+- **`rendhorn-hooks.ts`:**
+  - `beastShiftTarget` applies the 1-in-3 second hash; a storm Rendhorn always becomes the Questing Beast.
+  - Also here: the same-kind shift and `syncRendStorm`.
+- **`rendhorn-moves.ts`:**
+  - `stormRendhorn`.
+  - The strike pool: each bolt is marked for its real lead and lands within r + PAD.
+  - `rainTick`.
+  - `dropStrikes` on early endings.
+- **Marks:** `beast-tells.ts` kinds `bolt` and `skyBolt` (cap 20) and `kindStyle.storm`, drawn by `beast-tells-draw.ts` `drawStyledTell` as the red and black marks.
+- **Dormant moves:** `REND_TEMPERED_MOVES` holds Red Bolt, Bolt Volley, Red Storm and Thunder Cleave, for a future tempered Rendhorn. No form uses them.
+- **Look:** `rendhorn-render.ts` has the house-style finish (flat tones, thin even outline).
+
+**BOUNDARY:**
+- **Balance:** a different fight, not a harder one. Health, damage per blow, warnings, cooldowns and pauses are the same as the normal form's.
+- **Saves:** additive at schema 14 (hunt `storm`, `formsStorm`, `codex.rendStorm`).
+- **Spawns:** claims and pool picks are unchanged (golden digests hold).
+- **The ally** stays normal.
+- **The Shatterstar** needs Rendhorn, Questing Beast, Rendhorn, with storm counting as a Rendhorn in either place.
+- **Pools** are bounded, and nothing is allocated per frame.
+
 ## Release 1574 — The Elderthorn
 
 **CODE:**

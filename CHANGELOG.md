@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- **Release 1575: the Rendhorn's storm form,** built to the Unreal design.
+  - **The storm form** wears the Questing Beast's scales and brings down red and black lightning in place of the Slam, the Cleave and the Wake of Embers, with the same timing and damage:
+    - **Skyfall:** one great bolt, or three.
+    - **Storm Slash:** the first cut, then four rows of bolts.
+    - **Black Rain:** four volleys, called while it hovers.
+  - **How often:** one meeting in five, and one in three of its changes. A storm Rendhorn always changes into the Questing Beast.
+  - **Marks:** its bolts are marked in red and black.
+  - **In-game look:** the Rendhorn now has the game's cleaner finish.
+
 - **Release 1574: the Elderthorn,** a towering walking tree and a new world beast (pool version 6). It is rare anywhere and far more likely in and beside the woods.
   - **Its moves:**
     - **Root Passage:** it leaves a withering husk and rises at your side.
